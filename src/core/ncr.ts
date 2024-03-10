@@ -21,6 +21,7 @@ function getAllCombinations<T>({array, length, previousArray=[]}: PropsType<T>):
       })
     ]
   }
+
   return combinations;
 }
 
