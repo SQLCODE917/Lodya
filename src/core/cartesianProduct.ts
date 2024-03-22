@@ -4,11 +4,12 @@ type CartesianRecursion<T> = (r:CartesianProductReturn<T>) => CartesianProductRe
 
 function bind<T>(x:CartesianProductReturn<T>, f:CartesianRecursion<T>) { return f(x) }
 
-function cartesianProduct<T>(head:Array<T>, ...tail:Array<Array<T>>):Array<Array<T>> { 
+function cartesianProduct<T>(...props:Array<Array<T>>):Array<Array<T>> { 
+  const [head, ...tail] = props;
   if(head == null) {
     return [[]]
   } else {
-    return bind(cartesianProduct(tail[0], ...tail.slice(1)), (r:CartesianProductReturn<T>) => head.flatMap(v => r.map(c => [v,...c])))
+    return bind(cartesianProduct<T>(...tail), (r:CartesianProductReturn<T>) => head.flatMap(v => r.map(c => [v,...c])))
   }
 }
 
