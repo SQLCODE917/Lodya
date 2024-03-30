@@ -22,7 +22,7 @@ function getAllDietDayCombinations({ dietDay, recipeIdsByMeal }: GetAllDietDayCo
 
   const allMealCombinations: Partial<Record<Meal, Array<Array<RecipeIDType>>>> = {};
 
-  for (const [key, meal] of entries(MealEnum)) {
+  for (const [, meal] of entries(MealEnum)) {
     const { totalRecipes, recipeIds} = dietDay.meals[meal];
     const numberOfRecipesToFill = totalRecipes - recipeIds.length;
     if (numberOfRecipesToFill > 0) {
