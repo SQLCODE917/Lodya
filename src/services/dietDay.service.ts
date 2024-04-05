@@ -1,7 +1,7 @@
 import { DietDay, Meal, MealEnum, Recipe } from '../types';
 import { getAllCombinations } from '../core/ncr';
 import { cartesianProduct } from '../core/cartesianProduct';
-import { entries } from '../core/utils.ts';
+import { entries } from '../core/utils';
 
 export type GetAllDietDayCombinationsProps = {
   dietDay: DietDay,
@@ -15,7 +15,7 @@ function getAllDietDayCombinations({ dietDay, recipeIdsByMeal }: GetAllDietDayCo
   const allMealCombinations: Partial<Record<Meal, Array<Array<RecipeIDType>>>> = {};
 
   for (const [, meal] of entries(MealEnum)) {
-    const { totalRecipes, recipeIds} = dietDay.meals[meal];
+    const { totalRecipes, recipeIds } = dietDay.meals[meal];
     const numberOfRecipesToFill = totalRecipes - recipeIds.length;
     if (numberOfRecipesToFill > 0) {
       const recipeIdsArray:string[] = recipeIdsByMeal[meal];
