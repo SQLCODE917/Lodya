@@ -1,6 +1,7 @@
 import { DietDay, Meal, MealEnum, Recipe } from '../types';
 import { getAllCombinations } from '../core/ncr';
 import { cartesianProduct } from '../core/cartesianProduct';
+import { entries } from '../core/utils.ts';
 
 export type GetAllDietDayCombinationsProps = {
   dietDay: DietDay,
@@ -8,15 +9,6 @@ export type GetAllDietDayCombinationsProps = {
 }
 
 export type RecipeIDType = Recipe["id"];
-
-/**
- * TypeScript's definition for Object.entries loses key type info by returning them all as Strings
- * entries Returns an array of key/values of the enumerable properties of an object
- */
-function entries<T>(o: T): [keyof T, T[keyof T]][] {
-  //@ts-ignore "No overload matches this call" on o
-  return Object.entries(o) as unknown as [keyof T, T[keyof T]][];
-}
 
 function getAllDietDayCombinations({ dietDay, recipeIdsByMeal }: GetAllDietDayCombinationsProps): Array<DietDay> {
 
