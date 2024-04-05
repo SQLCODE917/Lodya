@@ -67,9 +67,28 @@ export type HistoryNode = {
   dietDay: DietDay | null;
 };
 
+export type Subscription = {
+  startDate: string;
+  endDate: string;
+  dietId: string;
+  diet: Diet;
+}
+
 export type Person = {
   id: string;
   name: string;
-  startDate: string; // "YYYY-MM-DD"
+  startDate: string;
   dietId: string;
 };
+
+export enum DietaryRestrictionEnum {
+  NO_MEAT = "NO_MEAT",
+  NO_PORK = "NO_PORK",
+  NO_LACTOSE = "NO_LACTOSE"
+}
+export type DietaryRestriction = keyof typeof DietaryRestrictionEnum;
+
+export type DietaryRestrictionsForPerson = {
+  personId: string;
+  dietaryRestrictions: Array<DietaryRestriction>;
+}

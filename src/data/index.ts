@@ -1,4 +1,5 @@
 import moment from "moment";
+import { DATE_FORMAT } from "../const";
 import { Diet, DietDay, DietSchedule, Person } from "../types";
 import { recipes } from "./recipes";
 
@@ -86,7 +87,7 @@ export const dietSchedule: DietSchedule = {
 export const personStartingToday: Person = {
   id: "person1",
   name: "Persons Name",
-  startDate: moment().format("YYYY-MM-DD"),
+  startDate: moment().format(DATE_FORMAT),
   dietId: "diet1",
 };
 
