@@ -38,8 +38,8 @@ Every directory that contains files worth testing also contains unit test suites
 
 For every day we are planning,
 For ever customer we have that day,
-We need to get all possible combinations of recipes that could make up a meal ([nCr](../blob/master/src/core/ncr.ts)),
-and then we need to get all possible combinations of meals that could make up a diet day ([cartesian product](../blob/master/src/core/cartesianProduct.ts)).
+We need to get all possible combinations of recipes that could make up a meal ([nCr](../blob/master/src/services/core/ncr.ts)),
+and then we need to get all possible combinations of meals that could make up a diet day ([cartesian product](../blob/master/src/services/core/cartesianProduct.ts)).
 It is the [dietDay service](../blob/master/services/dietDay.service.ts), `getAllDietDayCombinations` function that,
 given a base diet day object and a map of recipe ids by meal,
 create all possible diet days.

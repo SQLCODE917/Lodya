@@ -1,7 +1,7 @@
 import { DietDay, Meal, MealEnum, Recipe } from '../types';
-import { getAllCombinations } from '../core/ncr';
-import { cartesianProduct } from '../core/cartesianProduct';
-import { entries } from '../core/utils';
+import { getAllCombinations } from './core/ncr';
+import { cartesianProduct } from './core/cartesianProduct';
+import { entries } from './core/utils';
 
 export type GetAllDietDayCombinationsProps = {
   dietDay: DietDay,

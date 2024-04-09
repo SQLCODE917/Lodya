@@ -1,5 +1,5 @@
 import { DietDay, Meal, MealEnum, NonRepeatableBetweenDays, Recipe } from '../types';
-import { entries } from '../core/utils';
+import { entries } from './core/utils';
 import { recipesByIds } from '../repositories/recipe';
 
 type RemoveRepetitionBetweenDaysRecipesProps = {
