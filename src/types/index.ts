@@ -45,7 +45,7 @@ export type Diet = {
   id: string;
   title: string;
   duration: number;
-  mealsByDay: Array<DietDay>;
+  dietDays: Array<DietDay>;
 };
 
 export type DaysOfTheWeek =
@@ -68,17 +68,27 @@ export type HistoryNode = {
 };
 
 export type Subscription = {
+  customerId: string;
   startDate: string;
   endDate: string;
   dietId: string;
-  diet: Diet;
+}
+
+export type SubscriptionDTO = {
+  customerName: string;
+  startDate: string;
+  endDate: string;
+  diet: {
+    title: string;
+    dietDays: Array<DietDay>;
+  };
+  customerRestrictions: Array<DietaryRestriction>;
 }
 
 export type Person = {
   id: string;
   name: string;
-  startDate: string;
-  dietId: string;
+  restrictions: Array<DietaryRestriction>;
 };
 
 export enum DietaryRestrictionEnum {

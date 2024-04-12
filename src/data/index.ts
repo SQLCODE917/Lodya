@@ -1,5 +1,11 @@
 import moment from "moment";
-import { DATE_FORMAT } from "../const";
+
+import { 
+  CUSTOMER_STARTING_TODAY_ID,
+  DATE_FORMAT,
+  DIET_STARTING_TODAY_ID,
+  TODAYS_DATE
+} from "../const";
 import { Diet, DietDay, DietSchedule, Person } from "../types";
 import { recipes } from "./recipes";
 
@@ -39,7 +45,7 @@ export const diets: Record<string, Diet> = {
     id: "diet1",
     title: "30day",
     duration: 30,
-    mealsByDay: [
+    dietDays: [
       dietDay,
       dietDay,
       dietDay,
@@ -84,11 +90,10 @@ export const dietSchedule: DietSchedule = {
   SATURDAY: true,
 };
 
-export const personStartingToday: Person = {
-  id: "person1",
-  name: "Persons Name",
-  startDate: moment().format(DATE_FORMAT),
-  dietId: "diet1",
+export const customerStartingToday: Person = {
+  id: CUSTOMER_STARTING_TODAY_ID,
+  name: "Customer Starting Today",
+  restrictions: []
 };
 
 /*

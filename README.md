@@ -50,3 +50,13 @@ Which particular categories mark a dish for this kind of restriction are stored 
 To enforce the `nonRepeatableBetweenDays` restriction, we simply filter out the recipe ids from the map before it is used in the dietDay service.
 The logic for this is in the [restrictions service](../blob/master/services/restrictions.service.ts), `removeRepetitionBetweenDaysRecipes` function.
 
+In order to feed the Filtering Logic with all previously created Meal Plans and Customer Preferences easily, we create the `Subscription` object.
+This object is a "DTO" - it contains IDs that are mapped to underlying DB tables
+The `customerId` is used to resolve the `customerRestrictions` object
+The `dietId` is used to resolve the `diet` object - a history of all the meals made as part of that subscription, represented as an Array of `DietDay`s
+
+The DTO architecture, illustrated by the `Subscription`:
+
+1. Subscription Repository defines the getter for SubscriptionDTOs (by start and end dates)
+2. The getter gets the Subscription object and maps the customerId and dietId to their data by invoking the Customer and Diet Repositories
+3. The Subscription getter creates and returns the SubscriptionDTO, an object enriched with customer restrictions and the meals hsitory
