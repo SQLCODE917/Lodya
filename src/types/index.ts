@@ -102,3 +102,9 @@ export type DietaryRestrictionsForPerson = {
   personId: string;
   dietaryRestrictions: Array<DietaryRestriction>;
 }
+
+export type CombinationsAlgorithmInput = {
+  intersectingDates: Array<string>;
+  dietDaysByDate: Record<string, DietDay>;
+  recipeIdsByMealByDate: Record<string, Record<Meal, Array<string>>>;
+}

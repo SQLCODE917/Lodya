@@ -1,4 +1,5 @@
 import {
+  customerStartingToday,
   NullDietDay
 } from '../data';
 
@@ -10,7 +11,8 @@ import {
 } from '../const';
 import { 
   Diet,
-  Subscription
+  Subscription,
+  SubscriptionDTO,
 } from '../types';
 
 export const subscriptionStartingToday: Subscription = {
@@ -56,4 +58,16 @@ export const dietStartingToday: Diet = {
     NullDietDay,
     NullDietDay,
   ]
-}
+};
+
+export const subscriptionDTOStartingToday: SubscriptionDTO = {
+  customerName: customerStartingToday.name,
+  startDate: TODAYS_DATE,
+  endDate: THIRTY_DAYS_FROM_NOW,
+  diet: {
+    title: dietStartingToday.title,
+    dietDays: dietStartingToday.dietDays
+  },
+  customerRestrictions: customerStartingToday.restrictions
+};
+

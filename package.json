@@ -10,7 +10,9 @@
     "build": "tsc",
     "dev": "concurrently \"nodemon\" \"nodemon -x tsoa spec\"",
     "swagger": "tsoa spec",
-    "test": "jest"
+    "test": "jest",
+    "test-debug": "node inspect node_modules/.bin/jest --no-cache",
+    "test-debug-suite": "node inspect node_modules/.bin/jest --no-cache --runTestsByPath"
   },
   "nodemonConfig": {
     "watch": [

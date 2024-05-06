@@ -7,10 +7,11 @@ import {
 
 import { customerStartingToday } from '../data';
 import * as subscriptionsData from '../data/subscriptions';
-import {Diet, Person, Subscription, SubscriptionDTO} from '../types';
+import {Diet, Subscription, SubscriptionDTO} from '../types';
 
-import { GetCustomersProps, getCustomers } from './customers.repository';
-import { getDiets } from './diets.repository';
+import * as CustomersRepository from './customers.repository';
+import { GetCustomersProps } from './customers.repository';
+import * as DietsRepository from './diets.repository';
 import { getSubscriptions } from './subscriptions.repository';
 
 jest.mock('./customers.repository');
@@ -20,8 +21,6 @@ jest.mock('../data/subscriptions',() => ({
   subscriptionStartingToday: undefined
 }));
 
-const mockedGetCustomers = jest.mocked(getCustomers);
-const mockedGetDiets = jest.mocked(getDiets);
 // tsserver complains when `subscriptionStartingToday` gets 
 const mockedSubscriptionsData = subscriptionsData as { subscriptionStartingToday: any };
 
@@ -39,7 +38,15 @@ const DIET_STARTING_TODAY:Diet = {
   dietDays: []
 };
 
+let getCustomersSpy:ReturnType<typeof jest.spyOn>;
+let getDietsSpy:ReturnType<typeof jest.spyOn>;
+
 describe("Subscriptions Repository", () => {
+  beforeAll(() => {
+    getCustomersSpy = jest.spyOn(CustomersRepository, 'getCustomers');
+    getDietsSpy = jest.spyOn(DietsRepository, 'getDiets');
+  });
+
   describe("getSubscriptions", () => {
     it.todo('should error out if no subscriptions are returned');
 
@@ -47,7 +54,7 @@ describe("Subscriptions Repository", () => {
       mockedSubscriptionsData.subscriptionStartingToday = {
         customerId: "DOES NOT EXIST",
       };
-      mockedGetCustomers.mockImplementation((props:GetCustomersProps) => Promise.resolve({}));
+      getCustomersSpy.mockImplementation((props:GetCustomersProps) => Promise.resolve({}));
       await expect(
         getSubscriptions({ date: TODAYS_DATE })
       ).rejects.toEqual(new Error('Strange state - expected customer DOES NOT EXIST to exist'));
@@ -55,10 +62,10 @@ describe("Subscriptions Repository", () => {
 
     it('should error out if the diet ID does not resolve to a diet', async () => {
       mockedSubscriptionsData.subscriptionStartingToday = SUBSCRIPTION_STARTING_TODAY;
-      mockedGetCustomers.mockResolvedValueOnce({
+      getCustomersSpy.mockResolvedValueOnce({
         [customerStartingToday.id]: customerStartingToday
       });
-      mockedGetDiets.mockResolvedValueOnce({});
+      getDietsSpy.mockResolvedValueOnce({});
 
       await expect(
         getSubscriptions({ date: TODAYS_DATE })
@@ -67,10 +74,10 @@ describe("Subscriptions Repository", () => {
 
     it('should return an enriched DTO', async () => {
       mockedSubscriptionsData.subscriptionStartingToday = SUBSCRIPTION_STARTING_TODAY;
-      mockedGetCustomers.mockResolvedValueOnce({
+      getCustomersSpy.mockResolvedValueOnce({
         [customerStartingToday.id]: customerStartingToday
       });
-      mockedGetDiets.mockResolvedValueOnce({
+      getDietsSpy.mockResolvedValueOnce({
         [DIET_STARTING_TODAY.id]: DIET_STARTING_TODAY
       });
 

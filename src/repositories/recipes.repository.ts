@@ -30,3 +30,21 @@ export const recipesByMeal = async () => {
   };
   return mealRecipeMap;
 };
+
+
+export const recipeIdsForMeal = async (meal: Meal): Promise<Array<string>> => {
+  const recipes = await recipesForMeal(meal);
+  const recipeIds = recipes.map(({ id }) => id);
+  return recipeIds;
+};
+
+export const getRecipeIdsByMeal = async () => {
+  const mealRecipeMap: Record<Meal, Array<string>> = {
+    BREAKFAST: await recipeIdsForMeal("BREAKFAST"),
+    LUNCH: await recipeIdsForMeal("LUNCH"),
+    DINNER: await recipeIdsForMeal("DINNER"),
+    SNACK: await recipeIdsForMeal("SNACK"),
+    DRINK: await recipeIdsForMeal("DRINK"),
+  };
+  return mealRecipeMap;
+};

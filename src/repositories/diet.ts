@@ -29,6 +29,7 @@ export const getDietDayIndex = (
   return todaysDateMoment.diff(startDateMoment, "days");
 };
 
+/*
 export const getDietDay = async (
   personId: string,
   dateString: string = moment().format("YYYY-MM-DD")
@@ -48,6 +49,7 @@ export const getDietDay = async (
     return Promise.reject(null);
   }
 };
+*/
 
 export const getRandom = <T>(
   items: Array<T>

@@ -6,7 +6,7 @@ import {
   NonRepeatableWithinMeals,
   Recipe,
 } from "../types";
-import { recipesByIds } from "./recipe";
+import { recipesByIds } from "./recipes.repository";
 
 export const repetitionWithinMeals = async (
   dietDay: DietDay,

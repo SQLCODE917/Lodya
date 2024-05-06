@@ -1,10 +1,9 @@
-import { recipesByIds } from '../repositories/recipe';
+import * as RecipesRepository from '../repositories/recipes.repository';
 import { DietDay, MealEnum, Recipe } from '../types';
 
 import { removeRepetitionBetweenDaysRecipes } from './restrictions.service';
 
-jest.mock('../repositories/recipe');
-const mockedRecipesByIds = jest.mocked(recipesByIds);
+jest.mock('../repositories/recipes.repository');
 
 const RECIPES:Record<string, Recipe> = {
   "1": {
@@ -26,7 +25,8 @@ const RECIPES:Record<string, Recipe> = {
 describe('restrictions service', () => {
   describe('removeRepetitionBetweenDaysRecipes', () => {
     beforeAll(() => {
-      mockedRecipesByIds.mockImplementation((ids: string[]):Promise<Array<Recipe>> => {
+      const recipesByIdsSpy = jest.spyOn(RecipesRepository, 'recipesByIds');
+      recipesByIdsSpy.mockImplementation((ids: string[]):Promise<Array<Recipe>> => {
         const resolvedRecipes = ids.map(id => RECIPES[id]);
         return Promise.resolve(resolvedRecipes);
       });

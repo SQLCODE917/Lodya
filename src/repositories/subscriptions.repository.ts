@@ -16,7 +16,6 @@ export type GetSubscriptionsProps = {
   date: string;
 }
 export const getSubscriptions = async (props: GetSubscriptionsProps):Promise<Array<SubscriptionDTO>> => {
-  console.log(`\nsubscriptions.repository::getSubscriptions({ date: "${props.date}" })`);
   // query the DB for Subscriptions active on the passed in date
   const subscriptions:Array<Subscription> = await Promise.resolve([subscriptionStartingToday]);
   if(!subscriptions || !subscriptions.length) {

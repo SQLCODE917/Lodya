@@ -2,9 +2,7 @@ import moment from "moment";
 
 import { 
   CUSTOMER_STARTING_TODAY_ID,
-  DATE_FORMAT,
-  DIET_STARTING_TODAY_ID,
-  TODAYS_DATE
+  CUSTOMER_STARTING_TODAY_NAME,
 } from "../const";
 import { Diet, DietDay, DietSchedule, Person } from "../types";
 import { recipes } from "./recipes";
@@ -92,7 +90,7 @@ export const dietSchedule: DietSchedule = {
 
 export const customerStartingToday: Person = {
   id: CUSTOMER_STARTING_TODAY_ID,
-  name: "Customer Starting Today",
+  name: CUSTOMER_STARTING_TODAY_NAME,
   restrictions: []
 };
 
