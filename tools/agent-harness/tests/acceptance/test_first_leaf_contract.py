@@ -239,7 +239,7 @@ class HarnessContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             repository = Path(directory)
             baseline = initialize_repository(repository)
-            manifest = write_manifest(repository, baseline, maximum_lines=1)
+            manifest = write_manifest(repository, baseline, maximum_lines=2)
             validation = run("validate-task", str(manifest), cwd=repository)
             self.assertEqual(validation.returncode, 0, validation.stderr)
             preflight = run("preflight-task", str(manifest), cwd=repository)
@@ -253,7 +253,23 @@ class HarnessContractTests(unittest.TestCase):
             self.assertEqual(json.loads(scope.stdout)["status"], "scope_violation")
             (repository / "outside.txt").unlink()
 
-            (repository / "allowed.txt").write_text("one\ntwo\nthree\n", encoding="utf-8")
+            (repository / "allowed.txt").write_text("candidate\n", encoding="utf-8")
+            lifecycle = run(
+                "lifecycle-check",
+                str(manifest),
+                "--phase",
+                "candidate",
+                "--base",
+                baseline,
+                "--worktree",
+                cwd=repository,
+            )
+            self.assertEqual(lifecycle.returncode, 0, lifecycle.stdout + lifecycle.stderr)
+            self.assertEqual(json.loads(lifecycle.stdout)["status"], "ready")
+
+            (repository / "allowed.txt").write_text(
+                "one\ntwo\nthree\nfour\nfive\n", encoding="utf-8"
+            )
             budget = run(
                 "budget-audit", str(manifest), "--base", baseline, "--worktree", cwd=repository
             )

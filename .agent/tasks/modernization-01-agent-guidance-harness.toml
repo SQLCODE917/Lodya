@@ -71,7 +71,7 @@ sha256 = "4474f645c12e8fcbdf38ddda56c2bd38cefbf05038ee3db8619b975481bece9b"
 [[protected_artifacts]]
 kind = "acceptance-test"
 path = "tools/agent-harness/tests/acceptance/test_first_leaf_contract.py"
-sha256 = "10c47286011f2310c1c6ced62b237371a9279eabf1a2cbdb1dc29fac2860760a"
+sha256 = "ed857decadcdba405fea1f9385ecee5bc09c2cf19940f64cb8cf2f8e0615a4bb"
 
 [[acceptance]]
 id = "first-leaf-protected-contract"
