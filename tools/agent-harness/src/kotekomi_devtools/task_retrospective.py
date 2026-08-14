@@ -257,7 +257,13 @@ def _metrics(
     if timestamps:
         seconds = (timestamps[-1][0] - timestamps[0][0]).total_seconds()
         duration = int(seconds) if seconds.is_integer() else seconds
-    scope_statuses, budget_statuses, production_diff_lines, changed_paths = _audit_metrics(records)
+    (
+        scope_statuses,
+        budget_statuses,
+        verification_statuses,
+        production_diff_lines,
+        changed_paths,
+    ) = _audit_metrics(records)
     ci_records = tuple(record for record in records if _is_ci_record(record))
     return {
         "task_id": task_id,
@@ -305,6 +311,7 @@ def _metrics(
             duration=duration,
             scope_statuses=scope_statuses,
             budget_statuses=budget_statuses,
+            verification_statuses=verification_statuses,
             production_diff_lines=production_diff_lines,
         ),
     }
@@ -316,6 +323,7 @@ def _tdd_metrics(
     duration: int | float | None,
     scope_statuses: Counter[str],
     budget_statuses: Counter[str],
+    verification_statuses: Counter[str],
     production_diff_lines: int | None,
 ) -> JsonObject:
     ordered = tuple(
@@ -351,11 +359,14 @@ def _tdd_metrics(
             for record in ordered
         ),
         "failure_classes": dict(sorted(failure_classes.items())),
-        "scope_status": _completion_state(scope_statuses),
-        "budget_status": _completion_state(budget_statuses),
+        "scope_status": _completion_state(scope_statuses, {"clean", "within_scope"}),
+        "budget_status": _completion_state(budget_statuses, {"within_budget"}),
         "verification_status": (
             "complete"
             if any(_is_verification_complete(record) for record in ordered)
+            or any(status in verification_statuses for status in {"ready", "complete"})
+            else "failed"
+            if verification_statuses
             else "not_recorded"
         ),
         "elapsed_seconds": duration,
@@ -369,12 +380,10 @@ def _is_passing_result(result: str) -> bool:
     )
 
 
-def _completion_state(statuses: Counter[str]) -> str:
+def _completion_state(statuses: Counter[str], successful: set[str]) -> str:
     if not statuses:
         return "not_recorded"
-    if any(status in statuses for status in ("scope_violation", "over_budget", "invalid")):
-        return "failed"
-    return "complete"
+    return "complete" if any(status in statuses for status in successful) else "failed"
 
 
 def _is_verification_complete(record: _Record) -> bool:
@@ -385,34 +394,76 @@ def _is_verification_complete(record: _Record) -> bool:
 
 def _audit_metrics(
     records: tuple[_Record, ...],
-) -> tuple[Counter[str], Counter[str], int | None, set[str]]:
+) -> tuple[Counter[str], Counter[str], Counter[str], int | None, set[str]]:
     scope_statuses: Counter[str] = Counter()
     budget_statuses: Counter[str] = Counter()
+    verification_statuses: Counter[str] = Counter()
     production_diff_lines: int | None = None
     changed_paths: set[str] = set()
     for record in records:
         _add_changed_paths(changed_paths, record.value.get("changed_paths"))
         audits = record.value.get("audits")
-        if not isinstance(audits, dict):
+        if isinstance(audits, dict):
+            audit = cast(JsonObject, audits)
+            scope, budget = audit.get("scope"), audit.get("budget")
+            if isinstance(scope, dict):
+                scope_map = cast(JsonObject, scope)
+                _count_status(scope_statuses, scope_map.get("status"))
+                _add_changed_paths(changed_paths, scope_map.get("changed_paths"))
+            if isinstance(budget, dict):
+                budget_map = cast(JsonObject, budget)
+                _count_status(budget_statuses, budget_map.get("status"))
+                totals = budget_map.get("totals")
+                lines = (
+                    cast(JsonObject, totals).get("production_diff_lines")
+                    if isinstance(totals, dict)
+                    else None
+                )
+                if isinstance(lines, int) and not isinstance(lines, bool):
+                    production_diff_lines = lines
+        for name, payload in _artifact_payloads(record):
+            if name == "scope":
+                _count_status(scope_statuses, payload.get("status"))
+                _add_changed_paths(changed_paths, payload.get("changed_paths"))
+            elif name == "budget":
+                _count_status(budget_statuses, payload.get("status"))
+                totals = payload.get("totals")
+                lines = (
+                    cast(JsonObject, totals).get("production_diff_lines")
+                    if isinstance(totals, dict)
+                    else None
+                )
+                if isinstance(lines, int) and not isinstance(lines, bool):
+                    production_diff_lines = lines
+            elif name == "verification":
+                _count_status(verification_statuses, payload.get("status"))
+    return (
+        scope_statuses,
+        budget_statuses,
+        verification_statuses,
+        production_diff_lines,
+        changed_paths,
+    )
+
+
+def _artifact_payloads(record: _Record) -> tuple[tuple[str, JsonObject], ...]:
+    artifacts = record.value.get("artifacts")
+    if not isinstance(artifacts, dict):
+        return ()
+    payloads: list[tuple[str, JsonObject]] = []
+    for name, reference in cast(dict[object, object], artifacts).items():
+        if name not in {"scope", "budget", "verification"} or not isinstance(reference, dict):
             continue
-        audit = cast(JsonObject, audits)
-        scope, budget = audit.get("scope"), audit.get("budget")
-        if isinstance(scope, dict):
-            scope_map = cast(JsonObject, scope)
-            _count_status(scope_statuses, scope_map.get("status"))
-            _add_changed_paths(changed_paths, scope_map.get("changed_paths"))
-        if isinstance(budget, dict):
-            budget_map = cast(JsonObject, budget)
-            _count_status(budget_statuses, budget_map.get("status"))
-            totals = budget_map.get("totals")
-            lines = (
-                cast(JsonObject, totals).get("production_diff_lines")
-                if isinstance(totals, dict)
-                else None
-            )
-            if isinstance(lines, int) and not isinstance(lines, bool):
-                production_diff_lines = lines
-    return scope_statuses, budget_statuses, production_diff_lines, changed_paths
+        path_value = cast(JsonObject, reference).get("path")
+        if not isinstance(path_value, str):
+            continue
+        try:
+            parsed = json.loads(Path(path_value).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        if isinstance(parsed, dict):
+            payloads.append((cast(str, name), cast(JsonObject, parsed)))
+    return tuple(payloads)
 
 
 def _add_changed_paths(paths: set[str], value: object) -> None:

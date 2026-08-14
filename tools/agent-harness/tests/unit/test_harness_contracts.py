@@ -184,23 +184,35 @@ class EvidenceTests(unittest.TestCase):
             root = Path(directory)
             records = root / "records"
             records.mkdir()
+            scope = root / "scope.json"
+            budget = root / "budget.json"
+            verification = root / "verification.json"
+            scope.write_text('{"status":"clean"}\n', encoding="utf-8")
+            budget.write_text(
+                '{"status":"within_budget","totals":{"production_diff_lines":7}}\n',
+                encoding="utf-8",
+            )
+            verification.write_text('{"status":"ready"}\n', encoding="utf-8")
             events: tuple[dict[str, Any], ...] = (
                 {
                     "record_kind": "candidate",
                     "result": "passed",
                     "created_at": "2026-08-14T10:00:00+00:00",
-                    "audits": {
-                        "scope": {"status": "within_scope"},
-                        "budget": {
-                            "status": "within_budget",
-                            "totals": {"production_diff_lines": 7},
-                        },
+                    "artifacts": {
+                        "scope": {"path": str(scope), "sha256": _sha256(scope)},
+                        "budget": {"path": str(budget), "sha256": _sha256(budget)},
                     },
                 },
                 {
                     "record_kind": "verification",
                     "result": "checks_verified",
                     "created_at": "2026-08-14T10:01:00+00:00",
+                    "artifacts": {
+                        "verification": {
+                            "path": str(verification),
+                            "sha256": _sha256(verification),
+                        }
+                    },
                 },
             )
             for index, event in enumerate(events):
@@ -210,10 +222,10 @@ class EvidenceTests(unittest.TestCase):
                         "schema_version": 1,
                         "task_id": "fixture",
                         "input_records": cast(dict[str, object], {}),
-                        "artifacts": cast(dict[str, object], {}),
                         "fields": cast(dict[str, object], {}),
                     }
                 )
+                payload.setdefault("artifacts", cast(dict[str, object], {}))
                 (records / f"{index}.json").write_text(json.dumps(payload), encoding="utf-8")
             output = root / "retrospective.json"
             write_task_retrospective(
@@ -239,6 +251,10 @@ class EvidenceTests(unittest.TestCase):
                 "verification_status": "complete",
             },
         )
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 if __name__ == "__main__":
