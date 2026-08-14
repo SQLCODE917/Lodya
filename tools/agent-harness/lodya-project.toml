@@ -1,0 +1,56 @@
+schema_version = 1
+project_name = "Lodya"
+state_root = "~/.local/state/lodya/agent-runs"
+production_roots = [
+  "AGENTS.md",
+  "docs/agent/",
+  "docs/CHECK_PLAN.md",
+  "apps/",
+  "packages/",
+  "tools/agent-harness/AGENTS.md",
+  "tools/agent-harness/pyproject.toml",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/src/"
+]
+test_roots = ["tools/agent-harness/tests/"]
+
+[package_commands]
+product_test = ["npm", "test", "--", "--runInBand"]
+harness_acceptance = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/acceptance",
+  "-p", "test_first_leaf_contract.py", "-v"
+]
+harness_unit = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"
+]
+
+[[checks]]
+id = "first-leaf-protected-contract"
+argv = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/acceptance",
+  "-p", "test_first_leaf_contract.py", "-v"
+]
+reason = "repository guidance and harness behavior must satisfy the frozen contract"
+
+[[checks]]
+id = "agent-harness-unit-contract"
+argv = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"
+]
+reason = "harness internals require deterministic unit coverage"
+
+[[path_rules]]
+prefix = "tools/agent-harness/"
+check_ids = ["first-leaf-protected-contract", "agent-harness-unit-contract"]
+
+[[path_rules]]
+prefix = "docs/agent/"
+check_ids = ["first-leaf-protected-contract"]
+
+[[path_rules]]
+prefix = "AGENTS.md"
+check_ids = ["first-leaf-protected-contract"]

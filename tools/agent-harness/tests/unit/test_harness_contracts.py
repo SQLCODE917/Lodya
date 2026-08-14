@@ -1,0 +1,245 @@
+from __future__ import annotations
+
+# Imports follow local source-path setup below.
+# ruff: noqa: E402
+import hashlib
+import json
+import os
+import shlex
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any, cast
+from unittest.mock import patch
+
+HARNESS_ROOT = Path(__file__).resolve().parents[2]
+SOURCE_ROOT = HARNESS_ROOT / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+os.environ.setdefault("LODYA_AGENT_PROJECT_CONFIG", str(HARNESS_ROOT / "lodya-project.toml"))
+
+from kotekomi_devtools.goal_accountability import check_goals
+from kotekomi_devtools.project_adapter import load_project_configuration
+from kotekomi_devtools.receipt_writer import write_receipt
+from kotekomi_devtools.task_retrospective import write_task_retrospective
+from kotekomi_devtools.verification_execution import run_check, verify_check_records
+from kotekomi_devtools.verification_plan import build_verification_plan
+
+
+class ProjectAdapterTests(unittest.TestCase):
+    def test_project_configuration_owns_paths_state_and_check_rules(self) -> None:
+        project = load_project_configuration()
+
+        self.assertEqual(project.project_name, "Lodya")
+        self.assertTrue(str(project.state_root).endswith(".local/state/lodya/agent-runs"))
+        self.assertEqual(
+            project.classify("tools/agent-harness/src/kotekomi_devtools/cli.py"),
+            "production",
+        )
+        self.assertEqual(
+            project.classify("tools/agent-harness/tests/unit/test_harness_contracts.py"),
+            "test",
+        )
+        self.assertEqual(project.classify("unowned.txt"), "other")
+        self.assertEqual(
+            {check.id for check in project.checks_for("tools/agent-harness/src/x.py")},
+            {"first-leaf-protected-contract", "agent-harness-unit-contract"},
+        )
+
+
+class VerificationTests(unittest.TestCase):
+    def test_planner_combines_manifest_and_changed_path_checks_with_argv(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = Path(directory) / "task.toml"
+            manifest.write_text(
+                """
+task_id = "fixture"
+allowed_paths = ["tools/agent-harness/"]
+
+[[acceptance]]
+id = "first-leaf-protected-contract"
+argv = ["python3", "-m", "unittest", "protected"]
+""".lstrip(),
+                encoding="utf-8",
+            )
+            with patch(
+                "kotekomi_devtools.verification_plan._changed_paths",
+                return_value=("tools/agent-harness/src/example.py",),
+            ):
+                plan = build_verification_plan(manifest, base_revision="base", head_revision="head")
+
+        self.assertTrue(plan.ready)
+        self.assertEqual(
+            [check.id for check in plan.checks],
+            ["agent-harness-unit-contract", "first-leaf-protected-contract"],
+        )
+        plan_payload = cast(dict[str, Any], plan.as_json())
+        checks = cast(list[dict[str, Any]], plan_payload["checks"])
+        self.assertEqual(checks[0]["argv"][:3], ["python3", "-m", "unittest"])
+
+    def test_verifier_requires_one_matching_passing_record_per_check(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            commands = {
+                "one": (sys.executable, "-c", "print('one')"),
+                "two": (sys.executable, "-c", "print('two')"),
+            }
+            plan_path = root / "plan.json"
+            plan_path.write_text(
+                json.dumps(
+                    {
+                        "checks": [
+                            {"id": identifier, "command": shlex.join(argv)}
+                            for identifier, argv in commands.items()
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            first = root / "one.json"
+            second = root / "two.json"
+            run_check("one", output=first, log=root / "one.log", argv=commands["one"])
+            incomplete = verify_check_records(
+                plan_path,
+                run_records=(first,),
+                output=root / "incomplete.json",
+                markdown=root / "incomplete.md",
+            )
+            run_check("two", output=second, log=root / "two.log", argv=commands["two"])
+            complete = verify_check_records(
+                plan_path,
+                run_records=(first, second),
+                output=root / "complete.json",
+                markdown=root / "complete.md",
+            )
+
+        self.assertFalse(incomplete.ready)
+        self.assertTrue(complete.ready)
+
+
+class EvidenceTests(unittest.TestCase):
+    def test_receipt_hashes_each_referenced_evidence_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            evidence = root / "check.json"
+            evidence.write_text('{"status":"passed"}\n', encoding="utf-8")
+            receipt = root / "receipt.json"
+
+            result = write_receipt(
+                task_id="fixture",
+                record_kind="candidate",
+                result="passed",
+                output=receipt,
+                artifacts=[f"check={evidence}"],
+            )
+            payload = cast(dict[str, Any], json.loads(receipt.read_text(encoding="utf-8")))
+            receipt_sha256 = hashlib.sha256(receipt.read_bytes()).hexdigest()
+            evidence_sha256 = hashlib.sha256(evidence.read_bytes()).hexdigest()
+
+        self.assertEqual(result.receipt_sha256, receipt_sha256)
+        self.assertEqual(
+            payload["artifacts"]["check"]["sha256"],
+            evidence_sha256,
+        )
+
+    def test_goal_report_requires_matching_hashed_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = root / "records"
+            records.mkdir()
+            evidence = records / "verification.json"
+            evidence.write_text('{"status":"ready"}\n', encoding="utf-8")
+            goals = root / "goals.json"
+            goals.write_text(
+                json.dumps(
+                    {
+                        "schema_version": 1,
+                        "task_id": "fixture",
+                        "goals": [
+                            {
+                                "id": "G1",
+                                "statement": "Prove the task.",
+                                "disposition": "in_scope",
+                                "evidence": [
+                                    {
+                                        "path": evidence.name,
+                                        "sha256": hashlib.sha256(evidence.read_bytes()).hexdigest(),
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            report = check_goals(goals, records)
+
+        self.assertTrue(report.ready)
+        report_payload = cast(dict[str, Any], report.as_json())
+        self.assertEqual(report_payload["counts"]["met"], 1)
+
+    def test_retrospective_reports_completion_time_diff_and_first_pass_separately(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            records = root / "records"
+            records.mkdir()
+            events: tuple[dict[str, Any], ...] = (
+                {
+                    "record_kind": "candidate",
+                    "result": "passed",
+                    "created_at": "2026-08-14T10:00:00+00:00",
+                    "audits": {
+                        "scope": {"status": "within_scope"},
+                        "budget": {
+                            "status": "within_budget",
+                            "totals": {"production_diff_lines": 7},
+                        },
+                    },
+                },
+                {
+                    "record_kind": "verification",
+                    "result": "checks_verified",
+                    "created_at": "2026-08-14T10:01:00+00:00",
+                },
+            )
+            for index, event in enumerate(events):
+                payload: dict[str, Any] = dict(event)
+                payload.update(
+                    {
+                        "schema_version": 1,
+                        "task_id": "fixture",
+                        "input_records": cast(dict[str, object], {}),
+                        "artifacts": cast(dict[str, object], {}),
+                        "fields": cast(dict[str, object], {}),
+                    }
+                )
+                (records / f"{index}.json").write_text(json.dumps(payload), encoding="utf-8")
+            output = root / "retrospective.json"
+            write_task_retrospective(
+                records,
+                output=output,
+                markdown=root / "retrospective.md",
+                task_id="fixture",
+            )
+            retrospective = cast(dict[str, Any], json.loads(output.read_text(encoding="utf-8")))
+            metrics = retrospective["tdd_metrics"]
+
+        self.assertEqual(
+            metrics,
+            {
+                "budget_status": "complete",
+                "candidate_attempts": 1,
+                "elapsed_seconds": 60,
+                "failure_classes": {},
+                "first_candidate_passed": True,
+                "production_diff_lines": 7,
+                "repair_attempts": 0,
+                "scope_status": "complete",
+                "verification_status": "complete",
+            },
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

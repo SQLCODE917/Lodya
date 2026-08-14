@@ -1,0 +1,46 @@
+# Lodya Check Plan
+
+## 1. Agent guidance checks
+
+- Run the protected agent guidance and harness acceptance contract.
+- Verify every Task Routing path resolves to a file.
+- Verify every package-level `AGENTS.md` links its required Task Guides.
+- Verify canonical terms have one declared meaning.
+
+## 2. Agent Harness checks
+
+- Run Agent Harness unit tests.
+- Validate every versioned Task Manifest.
+- Run task preflight before implementation.
+- Run scope and budget audits before candidate completion.
+- Run the candidate lifecycle gate before expensive verification.
+- Run `verification-plan` for the candidate revision range.
+- Run every planned check through `run-check`.
+- Run `verify-checks` against all check records.
+- Verify receipt-chain status before phase completion.
+- Write the goal report and retrospective through harness commands.
+
+## 3. Product checks
+
+- Run formatting, lint, strict typecheck, unit tests, integration tests, and browser tests.
+- Run import-boundary tests for every affected package.
+- Run migrations against empty and retained fixture databases.
+- Run planner oracle, infeasible, Search Budget, determinism, and scale checks.
+
+## 4. Documentation checks
+
+- Verify TDD structure and requirement-to-acceptance traceability.
+- Verify Task Guide links and cross-references resolve.
+- Verify command examples execute.
+- Verify documentation uses canonical terms.
+
+## 5. Forbidden patterns
+
+- Outward imports from Domain Core.
+- Concrete Adapter imports from Application Layer.
+- Planner decisions inside Adapters or controllers.
+- Agent Harness imports in product packages.
+- Product package imports in the Agent Harness.
+- Manual receipt, goal, or retrospective files.
+- Missing planned check records.
+- Dual reads or dual writes without an accepted TDD.
