@@ -1,0 +1,106 @@
+schema_version = 1
+task_id = "modernization-01-agent-guidance-harness"
+title = "Agent Guidance and Harness"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "repository-tooling"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "9c9210299604de42dbcb8cf9dc3dc3788745145f"
+tdd_path = "docs/2026-08-13-agent-guidance-and-harness.md"
+tdd_sha256 = "4474f645c12e8fcbdf38ddda56c2bd38cefbf05038ee3db8619b975481bece9b"
+goal = "Give Lodya routed repeatable agent guidance and an independent deterministic harness."
+depends_on = []
+allowed_paths = [
+  "AGENTS.md",
+  "docs/agent/",
+  "docs/CHECK_PLAN.md",
+  "apps/api/AGENTS.md",
+  "apps/web/AGENTS.md",
+  "packages/domain/AGENTS.md",
+  "packages/application/AGENTS.md",
+  "packages/adapters/AGENTS.md",
+  "packages/api-contracts/AGENTS.md",
+  "packages/test-support/AGENTS.md",
+  "tools/agent-harness/AGENTS.md",
+  "tools/agent-harness/pyproject.toml",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/src/",
+  "tools/agent-harness/tests/unit/",
+  "tools/agent-harness/tests/acceptance/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-monorepo-boundaries.md",
+  "docs/2026-08-13-coordinated-kitchen-day-planning.md"
+]
+stop_conditions = [
+  "a protected specification file changes",
+  "the harness imports a Lodya product package",
+  "a product package imports the harness",
+  "a KoteKomi repository path remains in Lodya project configuration",
+  "a required check lacks one matching passing execution record"
+]
+
+[readiness]
+authority = "The accepted Agent Guidance and Harness TDD owns public behavior."
+contract_family = "agent-harness"
+dominant_outcome = "Agents discover task instructions and prove completion through deterministic evidence."
+failure_policy = "Invalid manifests, scope, budgets, checks, goals, and receipt chains fail closed."
+legacy_disposition = "Lodya has no prior agent guidance or harness to preserve."
+negative_proof = "Protected tests prove product and harness imports stay independent."
+public_entry_point = "kotekomi-agent during the behavior-preserving parity release"
+scope_policy = "Only guidance, harness, package instructions, and harness tests can change."
+side_effect_boundary = "Harness commands mutate only explicit output files and declared task state."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 60
+maximum_test_files = 50
+maximum_production_diff_lines = 10000
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-agent-guidance-and-harness.md"
+sha256 = "4474f645c12e8fcbdf38ddda56c2bd38cefbf05038ee3db8619b975481bece9b"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/agent-harness/tests/acceptance/test_first_leaf_contract.py"
+sha256 = "10c47286011f2310c1c6ced62b237371a9279eabf1a2cbdb1dc29fac2860760a"
+
+[[acceptance]]
+id = "first-leaf-protected-contract"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/acceptance",
+  "-p",
+  "test_first_leaf_contract.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/unit",
+  "-p",
+  "test_*.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
