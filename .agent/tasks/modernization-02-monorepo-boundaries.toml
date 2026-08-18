@@ -1,0 +1,153 @@
+schema_version = 1
+task_id = "modernization-02-monorepo-boundaries"
+title = "Local Monorepo Boundaries"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "repository-tooling"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "0b4a319112f1a8cc8321fb51f05d69afbfe16763"
+tdd_path = "docs/2026-08-13-monorepo-boundaries.md"
+tdd_sha256 = "bdce9f65ce81841dd5e002cb988d1802e4cd2e5df3fbeb5390213eef9df08f3d"
+goal = "Establish strict local npm Workspace boundaries without moving product behavior from the legacy src tree."
+depends_on = []
+allowed_paths = [
+  ".nvmrc",
+  ".gitignore",
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "jest.config.js",
+  "tsconfig.json",
+  "tsconfig.base.json",
+  "tsconfig.workspaces.json",
+  "biome.json",
+  "vitest.config.mts",
+  "docs/CHECK_PLAN.md",
+  "apps/api/",
+  "apps/web/",
+  "packages/domain/",
+  "packages/application/",
+  "packages/adapters/",
+  "packages/api-contracts/",
+  "packages/test-support/",
+  "tools/architecture/check-boundaries.mjs",
+  "tools/architecture/check-node-version.mjs",
+  "tools/architecture/legacy-modules.json",
+  "tools/architecture/src/",
+  "tools/architecture/tests/unit/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-agent-guidance-and-harness.md",
+  ".agent/tasks/modernization-01-agent-guidance-harness.toml",
+  "docs/agent/architecture.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification file changes",
+  "existing product behavior moves out of the legacy src tree",
+  "a new production module appears under the legacy src tree",
+  "a Workspace dependency points outside the declared graph",
+  "more than one JavaScript lockfile appears",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Local Monorepo Boundaries TDD owns Workspace and transition behavior."
+contract_family = "monorepo-boundaries"
+dominant_outcome = "Root commands build and verify seven locally linked Workspaces with enforceable inward dependencies."
+failure_policy = "Invalid runtime versions, imports, package metadata, project references, exports, and legacy-registry state fail closed with deterministic diagnostics."
+legacy_disposition = "The existing CommonJS src tree and its runtime entry points remain behaviorally unchanged as a temporary legacy boundary."
+negative_proof = "Protected and unit tests reject outward imports, server code in the Web Application, deep imports, test-support in production, and legacy source growth."
+public_entry_point = "Root npm commands, root-only @lodya package exports, and the unchanged node build/index.js legacy start command."
+scope_policy = "Only repository configuration, empty Workspace shells, architecture enforcement, routed checks, and supporting documentation can change."
+side_effect_boundary = "Installation writes root dependency state; builds write only isolated build or dist output and leave tracked Swagger unchanged."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 60
+maximum_test_files = 20
+maximum_production_diff_lines = 5000
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-monorepo-boundaries.md"
+sha256 = "bdce9f65ce81841dd5e002cb988d1802e4cd2e5df3fbeb5390213eef9df08f3d"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+sha256 = "bc4437a039923c6ad3ba508fdca9015b37de88ea66dbab3bc2d164594a338956"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract"
+argv = [
+  "node",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/acceptance",
+  "-p",
+  "test_first_leaf_contract.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/unit",
+  "-p",
+  "test_*.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
