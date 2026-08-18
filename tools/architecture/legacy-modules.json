@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "allowedProductionModules": [
+    "src/const/index.ts",
+    "src/controllers/ping.ts",
+    "src/controllers/plan.ts",
+    "src/data/getAllDietDayCombinations.ts",
+    "src/data/index.ts",
+    "src/data/recipes.ts",
+    "src/data/subscriptions.ts",
+    "src/index.ts",
+    "src/repositories/customers.repository.ts",
+    "src/repositories/diet.ts",
+    "src/repositories/diets.repository.ts",
+    "src/repositories/history.ts",
+    "src/repositories/person.ts",
+    "src/repositories/recipes.repository.ts",
+    "src/repositories/restrictions.ts",
+    "src/repositories/subscriptions.repository.ts",
+    "src/routes/index.ts",
+    "src/services/core/cartesianProduct.ts",
+    "src/services/core/ncr.ts",
+    "src/services/core/utils.ts",
+    "src/services/dietDay.service.ts",
+    "src/services/restrictions.service.ts",
+    "src/services/subscriptions.service.ts",
+    "src/types/index.ts"
+  ],
+  "migratedConcepts": []
+}

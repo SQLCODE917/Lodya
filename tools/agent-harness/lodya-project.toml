@@ -5,17 +5,32 @@ production_roots = [
   "AGENTS.md",
   "docs/agent/",
   "docs/CHECK_PLAN.md",
+  "README.md",
+  ".gitignore",
+  ".nvmrc",
+  "biome.json",
+  "jest.config.js",
+  "package.json",
+  "package-lock.json",
+  "tsconfig.json",
+  "tsconfig.base.json",
+  "tsconfig.workspaces.json",
+  "vitest.config.mts",
   "apps/",
   "packages/",
+  "tools/architecture/check-boundaries.mjs",
+  "tools/architecture/check-node-version.mjs",
+  "tools/architecture/legacy-modules.json",
+  "tools/architecture/src/",
   "tools/agent-harness/AGENTS.md",
   "tools/agent-harness/pyproject.toml",
   "tools/agent-harness/lodya-project.toml",
   "tools/agent-harness/src/"
 ]
-test_roots = ["tools/agent-harness/tests/"]
+test_roots = ["tools/agent-harness/tests/", "tools/architecture/tests/"]
 
 [package_commands]
-product_test = ["npm", "test", "--", "--runInBand"]
+product_test = ["npm", "test"]
 harness_acceptance = [
   "python3", "-m", "unittest", "discover",
   "-s", "tools/agent-harness/tests/acceptance",
@@ -43,9 +58,113 @@ argv = [
 ]
 reason = "harness internals require deterministic unit coverage"
 
+[[checks]]
+id = "monorepo-boundaries-protected-contract"
+argv = [
+  "node", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+reason = "Workspace behavior must satisfy the frozen monorepo boundary contract"
+
+[[checks]]
+id = "architecture-unit-contract"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+reason = "Workspace policy and architecture diagnostics require deterministic unit coverage"
+
+[[checks]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+reason = "Workspace and root configuration changes must preserve the complete build"
+
+[[checks]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+reason = "Workspace and root configuration changes require the complete repository check"
+
 [[path_rules]]
 prefix = "tools/agent-harness/"
-check_ids = ["first-leaf-protected-contract", "agent-harness-unit-contract"]
+check_ids = [
+  "first-leaf-protected-contract",
+  "agent-harness-unit-contract",
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract"
+]
+
+[[path_rules]]
+prefix = "tools/architecture/"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "apps/"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "packages/"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "package.json"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "package-lock.json"
+check_ids = ["monorepo-boundaries-protected-contract", "root-build", "root-check"]
+
+[[path_rules]]
+prefix = ".nvmrc"
+check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
+
+[[path_rules]]
+prefix = "tsconfig.base.json"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "tsconfig.workspaces.json"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "architecture-unit-contract",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "tsconfig.json"
+check_ids = ["monorepo-boundaries-protected-contract", "root-build", "root-check"]
+
+[[path_rules]]
+prefix = "jest.config.js"
+check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
+
+[[path_rules]]
+prefix = "biome.json"
+check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
+
+[[path_rules]]
+prefix = "vitest.config.mts"
+check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
 
 [[path_rules]]
 prefix = "docs/agent/"

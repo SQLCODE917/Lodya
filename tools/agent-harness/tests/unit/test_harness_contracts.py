@@ -41,10 +41,33 @@ class ProjectAdapterTests(unittest.TestCase):
             project.classify("tools/agent-harness/tests/unit/test_harness_contracts.py"),
             "test",
         )
+        self.assertEqual(project.classify("package.json"), "production")
+        self.assertEqual(
+            project.classify("tools/architecture/src/workspace-policy.mjs"),
+            "production",
+        )
+        self.assertEqual(
+            project.classify("tools/architecture/tests/unit/architecture.test.mjs"),
+            "test",
+        )
         self.assertEqual(project.classify("unowned.txt"), "other")
         self.assertEqual(
             {check.id for check in project.checks_for("tools/agent-harness/src/x.py")},
-            {"first-leaf-protected-contract", "agent-harness-unit-contract"},
+            {
+                "first-leaf-protected-contract",
+                "agent-harness-unit-contract",
+                "monorepo-boundaries-protected-contract",
+                "architecture-unit-contract",
+            },
+        )
+        self.assertEqual(
+            {check.id for check in project.checks_for("package.json")},
+            {
+                "monorepo-boundaries-protected-contract",
+                "architecture-unit-contract",
+                "root-build",
+                "root-check",
+            },
         )
 
 
@@ -72,7 +95,12 @@ argv = ["python3", "-m", "unittest", "protected"]
         self.assertTrue(plan.ready)
         self.assertEqual(
             [check.id for check in plan.checks],
-            ["agent-harness-unit-contract", "first-leaf-protected-contract"],
+            [
+                "agent-harness-unit-contract",
+                "architecture-unit-contract",
+                "first-leaf-protected-contract",
+                "monorepo-boundaries-protected-contract",
+            ],
         )
         plan_payload = cast(dict[str, Any], plan.as_json())
         checks = cast(list[dict[str, Any]], plan_payload["checks"])

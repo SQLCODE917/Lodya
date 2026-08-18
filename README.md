@@ -1,62 +1,79 @@
 # Lodya
-## Monthly dietary meal planning for multiple people
 
-### Build and Run
+Lodya is a local Kitchen Day Planner for a subscription meal kitchen.
 
+The repository is pre-release and under modernization.
+
+The existing server remains a CommonJS application under `src`.
+
+The seven new Workspace shells use strict ESM TypeScript.
+
+This boundary change moves no product behavior from `src`.
+
+## Setup
+
+Lodya requires Node.js 24 and npm 11.
+
+```sh
+nvm use
+npm ci --no-audit --no-fund
 ```
-npm run build
-npm run dev
-```
 
-### Swagger Doc
+The root owns the only JavaScript lockfile.
 
-http://localhost:8000/docs/
+The install links every package declared by the root npm Workspace.
 
-### Project Structure
+## Root commands
 
-## Directories
+| Command | Purpose |
+| --- | --- |
+| `npm run build` | Generate Swagger, build the legacy server, check boundaries, and build every Workspace. |
+| `npm run format` | Format new Workspace and repository-tooling files with Biome. |
+| `npm run format:check` | Check Biome formatting without changing files. |
+| `npm run lint` | Lint new Workspace and repository-tooling files with Biome. |
+| `npm run typecheck` | Typecheck the legacy server and every strict Workspace project. |
+| `npm test` | Run legacy Jest, Workspace Vitest, and architecture unit tests. |
+| `npm run check:boundaries` | Check package imports, metadata, references, exports, and the legacy registry. |
+| `npm run check` | Run formatting, linting, typechecking, tests, and boundary checks. |
+| `npm run dev` | Run the unchanged legacy development server and Swagger generator. |
+| `npm start` | Start the compiled legacy server from `build/index.js`. |
 
-**routes** - matches route URLs to controllers, performs validation, converts validation and controller results to HTTP responses
+The Swagger UI remains available at `http://localhost:8000/docs/` while the legacy server runs.
 
-**controllers** - get request data from routes and convert them to response data or errors by calling repositories and services
+## Workspace boundaries
 
-**repositories** - database queries
+| Workspace | Allowed product dependencies |
+| --- | --- |
+| `@lodya/domain` | None |
+| `@lodya/application` | `@lodya/domain` |
+| `@lodya/adapters` | `@lodya/application`, `@lodya/domain` |
+| `@lodya/api-contracts` | None |
+| `@lodya/api` | Application, Adapters, Domain, and API Contracts |
+| `@lodya/web` | API Contracts only |
+| `@lodya/test-support` | Domain, Application, and API Contracts for tests only |
 
-**services** - business logic
+Each Workspace exports only its package root.
 
-**types** - typescript type definitions
+Package-internal paths are not public imports.
 
-**data** - hardcoded JSON data for development and unit testing
+TypeScript project references follow the same dependency graph.
 
-**const** - all constants
+The Web Application cannot import Node built-ins, server packages, or implementation Workspaces.
 
-## Unit Tests
+Production sources cannot import `@lodya/test-support`.
 
-Every directory that contains files worth testing also contains unit test suites in files sharing the same base name root and test file suffix
+## Transition boundary
 
-### Design Decisions
+`src` is a temporary legacy boundary.
 
-For every day we are planning,
-For ever customer we have that day,
-We need to get all possible combinations of recipes that could make up a meal ([nCr](../blob/master/src/services/core/ncr.ts)),
-and then we need to get all possible combinations of meals that could make up a diet day ([cartesian product](../blob/master/src/services/core/cartesianProduct.ts)).
-It is the [dietDay service](../blob/master/services/dietDay.service.ts), `getAllDietDayCombinations` function that,
-given a base diet day object and a map of recipe ids by meal,
-create all possible diet days.
+Jest runs only legacy tests under `src` and ignores stale compiled output under `build`.
 
-The diet can restrict a customer from having a category of dish two days in a row.
-It can also restrict a customer from having a category of dish more than once on the same day.
-Which particular categories mark a dish for this kind of restriction are stored in a Recipe's `nonRepeatableWithinMeals` and `nonRepeatableBetweenDays` properties.
-To enforce the `nonRepeatableBetweenDays` restriction, we simply filter out the recipe ids from the map before it is used in the dietDay service.
-The logic for this is in the [restrictions service](../blob/master/services/restrictions.service.ts), `removeRepetitionBetweenDaysRecipes` function.
+Vitest owns tests for the new ESM Workspaces.
 
-In order to feed the Filtering Logic with all previously created Meal Plans and Customer Preferences easily, we create the `Subscription` object.
-This object is a "DTO" - it contains IDs that are mapped to underlying DB tables
-The `customerId` is used to resolve the `customerRestrictions` object
-The `dietId` is used to resolve the `diet` object - a history of all the meals made as part of that subscription, represented as an Array of `DietDay`s
+`tools/architecture/legacy-modules.json` lists every permitted legacy production module.
 
-The DTO architecture, illustrated by the `Subscription`:
+`npm run check:boundaries` rejects new legacy modules and stale migration records.
 
-1. Subscription Repository defines the getter for SubscriptionDTOs (by start and end dates)
-2. The getter gets the Subscription object and maps the customerId and dietId to their data by invoking the Customer and Diet Repositories
-3. The Subscription getter creates and returns the SubscriptionDTO, an object enriched with customer restrictions and the meals hsitory
+Future leaf changes will move one concept to one canonical Workspace and retire its legacy paths.
+
+See `docs/2026-08-13-modernization.md` for the program roadmap.

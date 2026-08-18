@@ -24,6 +24,14 @@
 
 - Run formatting, lint, strict typecheck, unit tests, integration tests, and browser tests.
 - Run import-boundary tests for every affected package.
+- Run `npm ci --no-audit --no-fund` from the root lockfile.
+- Run `npm run build` and verify tracked Swagger output remains unchanged.
+- Run `npm run check` for the complete repository check.
+- Run the protected monorepo boundary contract.
+- Run architecture unit tests for imports, package metadata, project references, exports, the legacy registry, and Node parsing.
+- Verify the Node gate accepts major 24 and rejects another major with the exact diagnostic.
+- Verify Jest discovers tests only under the legacy `src` tree.
+- Verify Vitest owns ESM Workspace tests.
 - Run migrations against empty and retained fixture databases.
 - Run planner oracle, infeasible, Search Budget, determinism, and scale checks.
 
