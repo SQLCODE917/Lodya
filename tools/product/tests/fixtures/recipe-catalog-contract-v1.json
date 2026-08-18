@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "valid_recipe": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Apricot Bowl",
+    "meal_types": ["BREAKFAST", "SNACK"],
+    "customer_constraint_tags": ["NO_PORK", "NO_LACTOSE"],
+    "within_meal_tags": ["FRUIT"],
+    "between_day_tags": ["NR1"]
+  },
+  "updated_recipe": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Apricot Breakfast Bowl",
+    "meal_types": ["BREAKFAST"],
+    "customer_constraint_tags": ["NO_PORK"],
+    "within_meal_tags": ["FRUIT", "COLD"],
+    "between_day_tags": ["NR2", "NR3"]
+  },
+  "missing_recipe_id": "22222222-2222-4222-8222-222222222222",
+  "invalid_domain_recipe": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "Invalid Recipe",
+    "meal_types": [],
+    "customer_constraint_tags": ["NO_PORK", "NO_PORK"],
+    "within_meal_tags": [""],
+    "between_day_tags": ["lowercase"]
+  },
+  "expected_invalid_domain_error": {
+    "error": {
+      "code": "INVALID_RECIPE",
+      "message": "Recipe is invalid.",
+      "issues": [
+        {
+          "path": "/meal_types",
+          "code": "required",
+          "message": "Select at least one Meal Type."
+        },
+        {
+          "path": "/customer_constraint_tags/1",
+          "code": "duplicate",
+          "message": "Constraint Tags must be unique within customer_constraint_tags."
+        },
+        {
+          "path": "/within_meal_tags/0",
+          "code": "invalid_constraint_tag",
+          "message": "Constraint Tags must use uppercase letters, numbers, and underscores."
+        },
+        {
+          "path": "/between_day_tags/0",
+          "code": "invalid_constraint_tag",
+          "message": "Constraint Tags must use uppercase letters, numbers, and underscores."
+        }
+      ]
+    }
+  },
+  "expected_unknown_field_error": {
+    "error": {
+      "code": "INVALID_REQUEST",
+      "message": "Request body does not match the Recipe contract.",
+      "issues": [
+        {
+          "path": "/unexpected",
+          "code": "unknown_field",
+          "message": "Field \"unexpected\" is not allowed."
+        }
+      ]
+    }
+  },
+  "expected_invalid_json_error": {
+    "error": {
+      "code": "INVALID_JSON",
+      "message": "Request body must contain valid JSON.",
+      "issues": []
+    }
+  }
+}

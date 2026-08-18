@@ -1,0 +1,180 @@
+schema_version = 1
+task_id = "modernization-03-recipe-catalog"
+title = "Recipe Catalog"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "wiring"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "4e922b236130ff1b24afcb03a7258040c0d6bd7f"
+tdd_path = "docs/2026-08-13-recipe-catalog.md"
+tdd_sha256 = "c081b9a83e97460ad1edf8c4d08f24f82d139667aa2883c5532d275a5332e982"
+goal = "Provide a runnable local Recipe Catalog through Domain, Application, SQLite, HTTP, and Web boundaries."
+depends_on = []
+allowed_paths = [
+  ".gitignore",
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "jest.config.js",
+  "vitest.config.mts",
+  "tsconfig.base.json",
+  "docs/CHECK_PLAN.md",
+  "apps/api/",
+  "apps/web/",
+  "packages/domain/",
+  "packages/application/",
+  "packages/adapters/",
+  "packages/api-contracts/",
+  "packages/test-support/",
+  "tools/architecture/src/",
+  "tools/architecture/tests/unit/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-monorepo-boundaries.md",
+  ".agent/tasks/modernization-02-monorepo-boundaries.toml",
+  "docs/agent/domain.md",
+  "docs/agent/architecture.md",
+  "docs/agent/adapters.md",
+  "docs/agent/api.md",
+  "docs/agent/web.md",
+  "docs/agent/migrations.md",
+  "docs/agent/fixtures.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification, acceptance test, contract fixture, or seed fixture changes",
+  "a legacy src module or protected legacy runtime command changes",
+  "a modernized product module imports the legacy Recipe fixture",
+  "the production Recipe runtime imports the development seed fixture",
+  "a database driver other than node:sqlite enters the modernized product",
+  "a Constraint Tag gains planner meaning beyond exact canonical matching",
+  "the Workspace coverage floor drops below 90 percent statements, lines, and functions or 85 percent branches",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Recipe Catalog TDD owns Recipe behavior, and the protected contract fixture fixes UUID, token, HTTP, and error representations."
+contract_family = "recipe-catalog"
+dominant_outcome = "A Kitchen User can list, create, and edit canonical Recipes through a runnable local Web and HTTP workflow."
+failure_policy = "Transport, Domain, conflict, not-found, and stored-value failures remain distinct and deterministic."
+legacy_disposition = "The protected CommonJS runtime and prototype Recipe fixture remain unchanged and isolated until their later retirement leaf."
+negative_proof = "Protected and unit tests reject malformed requests, invalid Recipes, duplicate identifiers, missing updates, malformed stored rows, production seed imports, and outward dependencies."
+public_entry_point = "GET and POST /api/recipes, PUT /api/recipes/:id, startRecipeApi, and the /recipes Web workspace."
+scope_policy = "Only the Recipe slice, its Workspace configuration, repeatable checks, and documentation can change."
+side_effect_boundary = "The API writes one explicit SQLite database, the seed command writes only that database, and builds write ignored dist or coverage output."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 55
+maximum_test_files = 24
+maximum_production_diff_lines = 6000
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-recipe-catalog.md"
+sha256 = "c081b9a83e97460ad1edf8c4d08f24f82d139667aa2883c5532d275a5332e982"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+sha256 = "9fbe02c9ff68a366ba677170b057db9590af767d28d357cc95142e71206131f1"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "tools/product/tests/fixtures/recipe-catalog-contract-v1.json"
+sha256 = "1ba95719a715ce4a6d5e1ce85402ba5f779bca9a6f8ea7336d17d0787683803d"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "fixtures/development/recipe-catalog-v1.json"
+sha256 = "5b4ac8f5cfb056d9cb28a42f73cf3d95cac7306e5839988ae6dbb19d5dcc6948"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "workspace-tests-and-coverage"
+argv = ["npm", "run", "test:workspaces"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "recipe-catalog-protected-contract"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract-retained"
+argv = [
+  "node",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract-retained"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/acceptance",
+  "-p",
+  "test_first_leaf_contract.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/unit",
+  "-p",
+  "test_*.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
