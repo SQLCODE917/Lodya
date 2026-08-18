@@ -50,6 +50,12 @@ class ProjectAdapterTests(unittest.TestCase):
             project.classify("tools/architecture/tests/unit/architecture.test.mjs"),
             "test",
         )
+        self.assertEqual(
+            project.classify("tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"),
+            "test",
+        )
+        self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
+        self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
         self.assertEqual(project.classify("unowned.txt"), "other")
         self.assertEqual(
             {check.id for check in project.checks_for("tools/agent-harness/src/x.py")},
@@ -65,6 +71,47 @@ class ProjectAdapterTests(unittest.TestCase):
             {
                 "monorepo-boundaries-protected-contract",
                 "architecture-unit-contract",
+                "recipe-catalog-protected-contract",
+                "workspace-coverage",
+                "recipe-sqlite-tests",
+                "recipe-http-tests",
+                "recipe-web-tests",
+                "root-build",
+                "root-check",
+            },
+        )
+        self.assertEqual(
+            {check.id for check in project.checks_for("apps/api/src/recipe-api.ts")},
+            {
+                "monorepo-boundaries-protected-contract",
+                "architecture-unit-contract",
+                "recipe-catalog-protected-contract",
+                "workspace-coverage",
+                "recipe-http-tests",
+                "root-build",
+                "root-check",
+            },
+        )
+        self.assertEqual(
+            {check.id for check in project.checks_for("apps/web/src/recipe-catalog.tsx")},
+            {
+                "monorepo-boundaries-protected-contract",
+                "architecture-unit-contract",
+                "recipe-catalog-protected-contract",
+                "workspace-coverage",
+                "recipe-web-tests",
+                "root-build",
+                "root-check",
+            },
+        )
+        self.assertEqual(
+            {check.id for check in project.checks_for("packages/adapters/src/sqlite-recipe-repository.ts")},
+            {
+                "monorepo-boundaries-protected-contract",
+                "architecture-unit-contract",
+                "recipe-catalog-protected-contract",
+                "workspace-coverage",
+                "recipe-sqlite-tests",
                 "root-build",
                 "root-check",
             },

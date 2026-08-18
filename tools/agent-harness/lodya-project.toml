@@ -27,7 +27,21 @@ production_roots = [
   "tools/agent-harness/lodya-project.toml",
   "tools/agent-harness/src/"
 ]
-test_roots = ["tools/agent-harness/tests/", "tools/architecture/tests/"]
+test_roots = [
+  "tools/agent-harness/tests/",
+  "tools/architecture/tests/",
+  "tools/product/tests/",
+  "apps/api/src/development/recipe-seed.test.ts",
+  "apps/api/src/recipe-api.test.ts",
+  "apps/api/src/runtime-config.test.ts",
+  "apps/web/src/recipe-api-client.test.ts",
+  "apps/web/src/recipe-catalog.test.tsx",
+  "packages/adapters/src/sqlite-recipe-repository.test.ts",
+  "packages/api-contracts/src/recipe-contract.test.ts",
+  "packages/application/src/recipe-use-cases.test.ts",
+  "packages/domain/src/recipe.test.ts",
+  "packages/test-support/src/fake-recipe-repository.test.ts"
+]
 
 [package_commands]
 product_test = ["npm", "test"]
@@ -71,6 +85,45 @@ argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
 reason = "Workspace policy and architecture diagnostics require deterministic unit coverage"
 
 [[checks]]
+id = "recipe-catalog-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+]
+reason = "Recipe behavior must satisfy the frozen public SQLite and HTTP contract"
+
+[[checks]]
+id = "workspace-coverage"
+argv = ["npm", "run", "test:workspaces"]
+reason = "modern Domain, Application, Adapter, API, and Web code must meet coverage floors"
+
+[[checks]]
+id = "recipe-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-recipe-repository.test.ts"
+]
+reason = "Recipe migrations, mappings, persistence, and transaction rollback require real SQLite tests"
+
+[[checks]]
+id = "recipe-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/api/src/recipe-api.test.ts",
+  "apps/api/src/runtime-config.test.ts",
+  "apps/api/src/development/recipe-seed.test.ts"
+]
+reason = "Recipe HTTP status classes, concurrency, runtime configuration, and seeding require integration tests"
+
+[[checks]]
+id = "recipe-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/recipe-api-client.test.ts",
+  "apps/web/src/recipe-catalog.test.tsx"
+]
+reason = "Recipe Web states, workflows, accessibility, and API response parsing require browser-unit tests"
+
+[[checks]]
 id = "root-build"
 argv = ["npm", "run", "build"]
 reason = "Workspace and root configuration changes must preserve the complete build"
@@ -102,31 +155,58 @@ prefix = "apps/"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
+  "recipe-catalog-protected-contract",
+  "workspace-coverage",
   "root-build",
   "root-check"
 ]
+
+[[path_rules]]
+prefix = "apps/api/"
+check_ids = ["recipe-http-tests"]
+
+[[path_rules]]
+prefix = "apps/web/"
+check_ids = ["recipe-web-tests"]
 
 [[path_rules]]
 prefix = "packages/"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
+  "recipe-catalog-protected-contract",
+  "workspace-coverage",
   "root-build",
   "root-check"
 ]
+
+[[path_rules]]
+prefix = "packages/adapters/"
+check_ids = ["recipe-sqlite-tests"]
 
 [[path_rules]]
 prefix = "package.json"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
+  "recipe-catalog-protected-contract",
+  "workspace-coverage",
+  "recipe-sqlite-tests",
+  "recipe-http-tests",
+  "recipe-web-tests",
   "root-build",
   "root-check"
 ]
 
 [[path_rules]]
 prefix = "package-lock.json"
-check_ids = ["monorepo-boundaries-protected-contract", "root-build", "root-check"]
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "recipe-catalog-protected-contract",
+  "workspace-coverage",
+  "root-build",
+  "root-check"
+]
 
 [[path_rules]]
 prefix = ".nvmrc"
@@ -164,7 +244,14 @@ check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
 
 [[path_rules]]
 prefix = "vitest.config.mts"
-check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "workspace-coverage",
+  "recipe-sqlite-tests",
+  "recipe-http-tests",
+  "recipe-web-tests",
+  "root-check"
+]
 
 [[path_rules]]
 prefix = "docs/agent/"

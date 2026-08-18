@@ -6,9 +6,10 @@ The repository is pre-release and under modernization.
 
 The existing server remains a CommonJS application under `src`.
 
-The seven new Workspace shells use strict ESM TypeScript.
+The seven modern Workspaces use strict ESM TypeScript.
 
-This boundary change moves no product behavior from `src`.
+The Recipe Catalog is the first canonical modern product slice. The legacy server remains isolated
+under `src` until the Application Shell roadmap leaf replaces its root runtime.
 
 ## Setup
 
@@ -40,6 +41,33 @@ The install links every package declared by the root npm Workspace.
 
 The Swagger UI remains available at `http://localhost:8000/docs/` while the legacy server runs.
 
+## Recipe Catalog development
+
+Build once, then run the Recipe API and Web Application in two terminals:
+
+```sh
+npm run build
+npm run dev --workspace @lodya/api
+```
+
+```sh
+npm run dev --workspace @lodya/web
+```
+
+Open `http://127.0.0.1:5173/recipes`.
+
+The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. Recipe data is stored in
+`.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
+`LODYA_DATABASE_PATH` when starting the API.
+
+Populate the development database with the 100 fixed prototype Recipes at any time:
+
+```sh
+npm run seed:recipes --workspace @lodya/api
+```
+
+The seed is explicit and idempotent. The production API does not import it.
+
 ## Workspace boundaries
 
 | Workspace | Allowed product dependencies |
@@ -52,7 +80,9 @@ The Swagger UI remains available at `http://localhost:8000/docs/` while the lega
 | `@lodya/web` | API Contracts only |
 | `@lodya/test-support` | Domain, Application, and API Contracts for tests only |
 
-Each Workspace exports only its package root.
+Each Workspace exports only its package root. The Recipe slice follows
+`Web -> API Contracts` and `HTTP -> Application -> Domain`, with the SQLite Adapter implementing
+the Repository Port at the API composition root.
 
 Package-internal paths are not public imports.
 
