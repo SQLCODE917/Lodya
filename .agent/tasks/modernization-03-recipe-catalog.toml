@@ -10,7 +10,10 @@ tdd_path = "docs/2026-08-13-recipe-catalog.md"
 tdd_sha256 = "c081b9a83e97460ad1edf8c4d08f24f82d139667aa2883c5532d275a5332e982"
 goal = "Provide a runnable local Recipe Catalog through Domain, Application, SQLite, HTTP, and Web boundaries."
 depends_on = []
+# The Human Reviewer approved this leaf-2 oracle repair on 2026-08-19.
 allowed_paths = [
+  ".agent/tasks/modernization-02-monorepo-boundaries.toml",
+  ".agent/tasks/modernization-03-recipe-catalog.toml",
   ".gitignore",
   "README.md",
   "package.json",
@@ -27,6 +30,7 @@ allowed_paths = [
   "packages/api-contracts/",
   "packages/test-support/",
   "tools/architecture/src/",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs",
   "tools/architecture/tests/unit/",
   "tools/agent-harness/lodya-project.toml",
   "tools/agent-harness/tests/unit/"

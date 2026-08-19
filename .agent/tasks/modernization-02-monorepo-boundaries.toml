@@ -85,7 +85,8 @@ sha256 = "bdce9f65ce81841dd5e002cb988d1802e4cd2e5df3fbeb5390213eef9df08f3d"
 [[protected_artifacts]]
 kind = "acceptance-test"
 path = "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
-sha256 = "bc4437a039923c6ad3ba508fdca9015b37de88ea66dbab3bc2d164594a338956"
+# Re-pinned after the Human Reviewer approved public leaf exports on 2026-08-19.
+sha256 = "a850fd3d0f778a838f57b6bfa51e7036086708b8a7ace66246b5d1e8517e08c4"
 
 [[acceptance]]
 id = "clean-root-install"

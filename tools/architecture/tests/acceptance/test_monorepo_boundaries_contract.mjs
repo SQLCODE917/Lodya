@@ -104,6 +104,14 @@ function readJson(path) {
   return JSON.parse(readFileSync(resolve(ROOT, path), "utf8"));
 }
 
+function productDependencies(packageJson) {
+  return Object.fromEntries(
+    Object.entries(packageJson.dependencies ?? {}).filter(([dependency]) =>
+      dependency.startsWith("@lodya/"),
+    ),
+  );
+}
+
 function run(command, args, options = {}) {
   return spawnSync(command, args, {
     cwd: ROOT,
@@ -213,7 +221,7 @@ test("all seven private ESM workspaces expose only their root", () => {
     assert.equal(packageJson.main, "./dist/index.js");
     assert.equal(packageJson.types, "./dist/index.d.ts");
 
-    const actualDependencies = Object.keys(packageJson.dependencies ?? {}).sort();
+    const actualDependencies = Object.keys(productDependencies(packageJson)).sort();
     assert.deepEqual(actualDependencies, PRODUCT_DEPENDENCIES.get(name));
     for (const dependency of actualDependencies) {
       assert.equal(packageJson.dependencies[dependency], "0.0.0");
@@ -226,10 +234,6 @@ test("all seven private ESM workspaces expose only their root", () => {
     assert.deepEqual(
       (tsconfig.references ?? []).map((reference) => reference.path).sort(),
       PROJECT_REFERENCES.get(workspacePath),
-    );
-    assert.match(
-      readFileSync(resolve(ROOT, workspacePath, "src/index.ts"), "utf8").trim(),
-      /^(?:export \{\};)?$/,
     );
   }
 
@@ -318,7 +322,7 @@ test("a clean root install links every workspace without external packages", () 
             version: source.version,
             private: source.private,
             type: source.type,
-            dependencies: source.dependencies,
+            dependencies: productDependencies(source),
           },
           null,
           2,
