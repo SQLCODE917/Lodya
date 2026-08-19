@@ -54,6 +54,13 @@ class ProjectAdapterTests(unittest.TestCase):
             project.classify("tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"),
             "test",
         )
+        self.assertEqual(
+            project.classify(
+                "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+            ),
+            "test",
+        )
+        self.assertEqual(project.classify("apps/api/src/customer-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
         self.assertEqual(project.classify("unowned.txt"), "other")
@@ -72,10 +79,16 @@ class ProjectAdapterTests(unittest.TestCase):
                 "monorepo-boundaries-protected-contract",
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
+                "customer-constraints-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "recipe-http-tests",
                 "recipe-web-tests",
+                "customer-domain-tests",
+                "customer-application-tests",
+                "customer-sqlite-tests",
+                "customer-http-tests",
+                "customer-web-tests",
                 "root-build",
                 "root-check",
             },
@@ -86,8 +99,10 @@ class ProjectAdapterTests(unittest.TestCase):
                 "monorepo-boundaries-protected-contract",
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
+                "customer-constraints-protected-contract",
                 "workspace-coverage",
                 "recipe-http-tests",
+                "customer-http-tests",
                 "root-build",
                 "root-check",
             },
@@ -98,8 +113,10 @@ class ProjectAdapterTests(unittest.TestCase):
                 "monorepo-boundaries-protected-contract",
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
+                "customer-constraints-protected-contract",
                 "workspace-coverage",
                 "recipe-web-tests",
+                "customer-web-tests",
                 "root-build",
                 "root-check",
             },
@@ -110,8 +127,10 @@ class ProjectAdapterTests(unittest.TestCase):
                 "monorepo-boundaries-protected-contract",
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
+                "customer-constraints-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
+                "customer-sqlite-tests",
                 "root-build",
                 "root-check",
             },

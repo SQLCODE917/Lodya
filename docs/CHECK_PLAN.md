@@ -32,7 +32,7 @@
 - Verify the Node gate accepts major 24 and rejects another major with the exact diagnostic.
 - Verify Jest discovers tests only under the legacy `src` tree.
 - Verify Vitest owns ESM Workspace tests.
-- Run `npm run test:workspaces` and enforce 90 percent statements, lines, and functions and 85
+- Run `npm run test:workspaces` and enforce 92 percent statements, lines, and functions and 87
   percent branches across modern production code.
 - Run the protected Recipe Catalog contract against public package exports, a temporary SQLite
   database, and the real HTTP listener.
@@ -42,6 +42,14 @@
   prove complete insert and replace rollback.
 - Verify the Web production entry point and API production entry point do not import the
   development seed fixture.
+- Run the protected Customer Constraints contract against public Domain, Application, SQLite, and
+  HTTP exports with restart persistence and retained Recipe routes.
+- Run Customer Domain validation and eligibility, fake-Port Application, SQLite migration and
+  mapping, HTTP concurrency, Web component, routing, and API client tests.
+- Run Customer migration 002 from empty and Recipe-v1 databases, repeat it, reopen file databases,
+  and prove complete insert and replace rollback.
+- Verify Customer contracts reject account and credential fields and expose no eligibility HTTP
+  endpoint.
 - Run planner oracle, infeasible, Search Budget, determinism, and scale checks.
 
 ## 4. Documentation checks

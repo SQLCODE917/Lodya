@@ -31,15 +31,26 @@ test_roots = [
   "tools/agent-harness/tests/",
   "tools/architecture/tests/",
   "tools/product/tests/",
+  "apps/api/src/customer-api.test.ts",
   "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/recipe-api.test.ts",
   "apps/api/src/runtime-config.test.ts",
+  "apps/web/src/customer-api-client.test.ts",
+  "apps/web/src/customer-catalog.test.tsx",
+  "apps/web/src/main.test.tsx",
   "apps/web/src/recipe-api-client.test.ts",
   "apps/web/src/recipe-catalog.test.tsx",
+  "packages/adapters/src/sqlite-customer-repository.test.ts",
   "packages/adapters/src/sqlite-recipe-repository.test.ts",
+  "packages/api-contracts/src/customer-contract.test.ts",
   "packages/api-contracts/src/recipe-contract.test.ts",
+  "packages/application/src/customer-eligibility.test.ts",
+  "packages/application/src/customer-use-cases.test.ts",
   "packages/application/src/recipe-use-cases.test.ts",
+  "packages/domain/src/customer.test.ts",
+  "packages/domain/src/recipe-eligibility.test.ts",
   "packages/domain/src/recipe.test.ts",
+  "packages/test-support/src/fake-customer-repository.test.ts",
   "packages/test-support/src/fake-recipe-repository.test.ts"
 ]
 
@@ -92,6 +103,13 @@ argv = [
 reason = "Recipe behavior must satisfy the frozen public SQLite and HTTP contract"
 
 [[checks]]
+id = "customer-constraints-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+]
+reason = "Customer maintenance and exact Recipe eligibility must satisfy the frozen public contract"
+
+[[checks]]
 id = "workspace-coverage"
 argv = ["npm", "run", "test:workspaces"]
 reason = "modern Domain, Application, Adapter, API, and Web code must meet coverage floors"
@@ -122,6 +140,52 @@ argv = [
   "apps/web/src/recipe-catalog.test.tsx"
 ]
 reason = "Recipe Web states, workflows, accessibility, and API response parsing require browser-unit tests"
+
+[[checks]]
+id = "customer-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/customer.test.ts",
+  "packages/domain/src/recipe-eligibility.test.ts"
+]
+reason = "Customer validation and exact ordered Recipe eligibility require pure Domain tests"
+
+[[checks]]
+id = "customer-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/customer-use-cases.test.ts",
+  "packages/application/src/customer-eligibility.test.ts",
+  "packages/test-support/src/fake-customer-repository.test.ts"
+]
+reason = "Customer CRUD, missing references, and fake Port conformance require Application tests"
+
+[[checks]]
+id = "customer-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-customer-repository.test.ts"
+]
+reason = "Customer migration, mappings, persistence, uniqueness, and rollback require real SQLite tests"
+
+[[checks]]
+id = "customer-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/api-contracts/src/customer-contract.test.ts",
+  "apps/api/src/customer-api.test.ts"
+]
+reason = "Customer contracts, HTTP outcomes, shared routing, and concurrency require integration tests"
+
+[[checks]]
+id = "customer-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/customer-api-client.test.ts",
+  "apps/web/src/customer-catalog.test.tsx",
+  "apps/web/src/main.test.tsx"
+]
+reason = "Customer Web states, workflows, routing, accessibility, and response parsing require browser-unit tests"
 
 [[checks]]
 id = "root-build"
@@ -156,6 +220,7 @@ check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
+  "customer-constraints-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -163,11 +228,11 @@ check_ids = [
 
 [[path_rules]]
 prefix = "apps/api/"
-check_ids = ["recipe-http-tests"]
+check_ids = ["recipe-http-tests", "customer-http-tests"]
 
 [[path_rules]]
 prefix = "apps/web/"
-check_ids = ["recipe-web-tests"]
+check_ids = ["recipe-web-tests", "customer-web-tests"]
 
 [[path_rules]]
 prefix = "packages/"
@@ -175,14 +240,31 @@ check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
+  "customer-constraints-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
 ]
 
 [[path_rules]]
+prefix = "packages/domain/"
+check_ids = ["customer-domain-tests"]
+
+[[path_rules]]
+prefix = "packages/application/"
+check_ids = ["customer-application-tests"]
+
+[[path_rules]]
+prefix = "packages/test-support/"
+check_ids = ["customer-application-tests"]
+
+[[path_rules]]
 prefix = "packages/adapters/"
-check_ids = ["recipe-sqlite-tests"]
+check_ids = ["recipe-sqlite-tests", "customer-sqlite-tests"]
+
+[[path_rules]]
+prefix = "packages/api-contracts/"
+check_ids = ["customer-http-tests"]
 
 [[path_rules]]
 prefix = "package.json"
@@ -190,10 +272,16 @@ check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
+  "customer-constraints-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
   "recipe-web-tests",
+  "customer-domain-tests",
+  "customer-application-tests",
+  "customer-sqlite-tests",
+  "customer-http-tests",
+  "customer-web-tests",
   "root-build",
   "root-check"
 ]
@@ -203,6 +291,7 @@ prefix = "package-lock.json"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "recipe-catalog-protected-contract",
+  "customer-constraints-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -250,6 +339,11 @@ check_ids = [
   "recipe-sqlite-tests",
   "recipe-http-tests",
   "recipe-web-tests",
+  "customer-domain-tests",
+  "customer-application-tests",
+  "customer-sqlite-tests",
+  "customer-http-tests",
+  "customer-web-tests",
   "root-check"
 ]
 

@@ -1,3 +1,5 @@
+import { isConstraintTag } from "./constraint-tag.js";
+
 export const MEAL_TYPES = ["BREAKFAST", "LUNCH", "DINNER", "SNACK", "DRINK"] as const;
 
 export type MealType = (typeof MEAL_TYPES)[number];
@@ -41,7 +43,6 @@ export type RecipeValidationResult =
   | Readonly<{ kind: "invalid"; issues: readonly RecipeValidationIssue[] }>;
 
 const RECIPE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const CONSTRAINT_TAG = /^[A-Z][A-Z0-9_]*$/;
 const MEAL_TYPE_SET: ReadonlySet<string> = new Set(MEAL_TYPES);
 
 export function isRecipeId(value: string): value is RecipeId {
@@ -139,7 +140,7 @@ function validateTags(
   const seen = new Set<string>();
 
   for (const [index, tag] of tags.entries()) {
-    if (!CONSTRAINT_TAG.test(tag)) {
+    if (!isConstraintTag(tag)) {
       issues.push({
         path: `/${jsonField}/${index}`,
         code: "invalid_constraint_tag",

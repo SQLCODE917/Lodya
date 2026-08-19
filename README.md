@@ -8,8 +8,8 @@ The existing server remains a CommonJS application under `src`.
 
 The seven modern Workspaces use strict ESM TypeScript.
 
-The Recipe Catalog is the first canonical modern product slice. The legacy server remains isolated
-under `src` until the Application Shell roadmap leaf replaces its root runtime.
+Recipes and Customers are the first canonical modern product slices. The legacy server remains
+isolated under `src` until the Application Shell roadmap leaf replaces its root runtime.
 
 ## Setup
 
@@ -41,9 +41,9 @@ The install links every package declared by the root npm Workspace.
 
 The Swagger UI remains available at `http://localhost:8000/docs/` while the legacy server runs.
 
-## Recipe Catalog development
+## Recipe and Customer development
 
-Build once, then run the Recipe API and Web Application in two terminals:
+Build once, then run the Lodya API and Web Application in two terminals:
 
 ```sh
 npm run build
@@ -54,11 +54,13 @@ npm run dev --workspace @lodya/api
 npm run dev --workspace @lodya/web
 ```
 
-Open `http://127.0.0.1:5173/recipes`.
+Open `http://127.0.0.1:5173/recipes` for Recipes or
+`http://127.0.0.1:5173/customers` for Customers and their hard Recipe exclusions.
 
-The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. Recipe data is stored in
+The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. Recipe and Customer data share
 `.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
-`LODYA_DATABASE_PATH` when starting the API.
+`LODYA_DATABASE_PATH` when starting the API. Customer identifiers are generated locally, and
+Lodya has no account or login workflow.
 
 Populate the development database with the 100 fixed prototype Recipes at any time:
 
@@ -80,9 +82,10 @@ The seed is explicit and idempotent. The production API does not import it.
 | `@lodya/web` | API Contracts only |
 | `@lodya/test-support` | Domain, Application, and API Contracts for tests only |
 
-Each Workspace exports only its package root. The Recipe slice follows
+Each Workspace exports only its package root. The Recipe and Customer slices follow
 `Web -> API Contracts` and `HTTP -> Application -> Domain`, with the SQLite Adapter implementing
-the Repository Port at the API composition root.
+their Repository Ports at the API composition root. Customer eligibility uses both Repository
+Ports in the Application Layer and keeps exact exclusion rules in the Domain Core.
 
 Package-internal paths are not public imports.
 

@@ -1,4 +1,21 @@
 export {
+  CUSTOMER_CONSTRAINTS_MIGRATION,
+  migrateCustomerConstraints,
+} from "./sqlite-customer-migration.js";
+export {
+  type CustomerRows,
+  CustomerMappingError,
+  mapCustomerToRows,
+  mapRowsToCustomer,
+  type SqliteCustomerConstraintRow,
+  type SqliteCustomerRow,
+} from "./sqlite-customer-mapping.js";
+export { SqliteCustomerRepository } from "./sqlite-customer-repository.js";
+export {
+  openSqliteLodyaStore,
+  type SqliteLodyaStore,
+} from "./sqlite-lodya-store.js";
+export {
   mapRecipeToRows,
   mapRowsToRecipe,
   RECIPE_TAG_CATEGORIES,

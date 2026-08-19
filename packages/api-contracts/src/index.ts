@@ -1,4 +1,15 @@
 export {
+  type CustomerConstraintJson,
+  type CustomerJson,
+  type CustomerListResponseJson,
+  type CustomerMutationResponseJson,
+  type CustomerUpdateJson,
+  parseCreateCustomerRequest,
+  parseCustomerListResponse,
+  parseCustomerMutationResponse,
+  parseUpdateCustomerRequest,
+} from "./customer-contract.js";
+export {
   type ApiErrorJson,
   type ApiIssueJson,
   type ContractParseResult,
