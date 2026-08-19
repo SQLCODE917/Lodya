@@ -1,0 +1,232 @@
+schema_version = 1
+task_id = "modernization-04-customer-constraints"
+title = "Customer Constraints"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "wiring"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "8325231a9653ef7b1040ec1324990c1499d4e77c"
+tdd_path = "docs/2026-08-13-customer-constraints.md"
+tdd_sha256 = "03c11992c598b972b220ba362b5f9a18ea620753e145cbb51f9222e90eb477d3"
+goal = "Provide local Customer maintenance and deterministic Recipe eligibility through Domain, Application, SQLite, HTTP, and Web boundaries."
+depends_on = ["modernization-03-recipe-catalog"]
+allowed_paths = [
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "vitest.config.mts",
+  "docs/CHECK_PLAN.md",
+  "apps/api/",
+  "apps/web/",
+  "packages/domain/",
+  "packages/application/",
+  "packages/adapters/",
+  "packages/api-contracts/",
+  "packages/test-support/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-recipe-catalog.md",
+  ".agent/tasks/modernization-03-recipe-catalog.toml",
+  "docs/agent/domain.md",
+  "docs/agent/architecture.md",
+  "docs/agent/adapters.md",
+  "docs/agent/api.md",
+  "docs/agent/web.md",
+  "docs/agent/migrations.md",
+  "docs/agent/fixtures.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification, acceptance test, or contract fixture changes",
+  "a legacy src module or protected legacy runtime command changes",
+  "a modernized product module imports a legacy Customer prototype or fixture",
+  "a Customer gains an account, login, credential, contact, billing, or delivery field",
+  "a Customer Constraint gains meaning beyond exact Recipe exclusion",
+  "Customer eligibility becomes an HTTP endpoint in this leaf",
+  "a database driver other than node:sqlite enters the modernized product",
+  "the Workspace coverage floor drops below 92 percent statements, lines, and functions or 87 percent branches",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Customer Constraints TDD owns Customer and eligibility behavior, and the protected contract fixture fixes UUID, Constraint, HTTP, and error representations."
+contract_family = "customer-constraints"
+dominant_outcome = "A Kitchen User can list, create, and edit canonical Customers, while a planner-facing use case returns deterministic eligible Recipes and exclusions."
+failure_policy = "Transport, Domain, conflict, not-found, missing-reference, stored-value, and infrastructure failures remain distinct and deterministic."
+legacy_disposition = "The protected CommonJS runtime and Customer prototypes remain unchanged and isolated until their later retirement leaf."
+negative_proof = "Protected and unit tests reject malformed requests, account fields, invalid Customers, duplicate identifiers and tags, missing updates and references, malformed stored rows, outward dependencies, and non-exclusion constraint semantics."
+public_entry_point = "GET and POST /api/customers, PUT /api/customers/:id, startLodyaApi, the Customer Repository and eligibility use case, and the /customers Web workspace."
+scope_policy = "Only Customer maintenance, exact Recipe eligibility, their shared composition wiring, repeatable checks, and documentation can change."
+side_effect_boundary = "The API writes one explicit SQLite database, builds write ignored dist or coverage output, and no Customer seed or external service is introduced."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 50
+maximum_test_files = 22
+maximum_production_diff_lines = 5500
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-customer-constraints.md"
+sha256 = "03c11992c598b972b220ba362b5f9a18ea620753e145cbb51f9222e90eb477d3"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+sha256 = "ef818d0cf4076ff9f34f1c71905b992bb23044a4b52a8dae2ae118ccc2d20877"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "tools/product/tests/fixtures/customer-constraints-contract-v1.json"
+sha256 = "e6f60fbb4895bf5044615c2803f7910184ed0f410e0ea7269867c021f3298858"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "workspace-tests-and-coverage"
+argv = ["npm", "run", "test:workspaces"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-constraints-protected-contract"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/customer.test.ts",
+  "packages/domain/src/recipe-eligibility.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/customer-use-cases.test.ts",
+  "packages/application/src/customer-eligibility.test.ts",
+  "packages/test-support/src/fake-customer-repository.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-customer-repository.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/api-contracts/src/customer-contract.test.ts",
+  "apps/api/src/customer-api.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/customer-api-client.test.ts",
+  "apps/web/src/customer-catalog.test.tsx",
+  "apps/web/src/main.test.tsx"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "recipe-catalog-protected-contract-retained"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract-retained"
+argv = [
+  "node",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract-retained"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/acceptance",
+  "-p",
+  "test_first_leaf_contract.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/unit",
+  "-p",
+  "test_*.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"

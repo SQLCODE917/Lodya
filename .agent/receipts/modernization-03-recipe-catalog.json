@@ -1,0 +1,40 @@
+{
+  "artifacts": {
+    "goal-report": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-03-recipe-catalog/candidate-02/goal-report.json",
+      "sha256": "b4a059b65dd2c1c0bea0340a193d766092aa1d458a7d2bcd88f9eb60d02ca3d9"
+    },
+    "retrospective": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-03-recipe-catalog/retrospective.json",
+      "sha256": "7934ba7724572918b5318522ee03cfd0d65c82e66600dd70cab661c56370f900"
+    },
+    "verify-checks": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-03-recipe-catalog/candidate-02/verify-checks.json",
+      "sha256": "724c001667f3739e0f1d0b2585a502dcf32a9c199696373e4c151a732c2d103b"
+    }
+  },
+  "created_at": "2026-08-19T20:04:06.624763+00:00",
+  "fields": {
+    "candidate": "candidate-02",
+    "closure": "verified"
+  },
+  "git": {
+    "branch": "nCr_algorithm",
+    "head": "3c2d222b5221f63e2353fc7749c58e2d33b014be",
+    "parents": [
+      "8325231a9653ef7b1040ec1324990c1499d4e77c"
+    ],
+    "worktree_clean": true,
+    "worktree_detected": true
+  },
+  "input_records": {
+    "leaf-verified": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-03-recipe-catalog/candidate-02/leaf-verified.json",
+      "sha256": "29c61e9408ee0d73ea4afd627fe6b9c83225e827d9aaafb87eb7b5a4704cf34f"
+    }
+  },
+  "record_kind": "verification",
+  "result": "leaf_verified",
+  "schema_version": 1,
+  "task_id": "modernization-03-recipe-catalog"
+}
