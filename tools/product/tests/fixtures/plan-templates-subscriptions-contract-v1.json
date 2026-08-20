@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "recipes": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "Breakfast Eggs",
+      "meal_types": ["BREAKFAST"],
+      "customer_constraint_tags": [],
+      "within_meal_tags": ["EGG"],
+      "between_day_tags": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "name": "Garden Bowl",
+      "meal_types": ["LUNCH", "DINNER"],
+      "customer_constraint_tags": ["VEGAN"],
+      "within_meal_tags": [],
+      "between_day_tags": []
+    }
+  ],
+  "customers": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "display_name": "Zora Customer",
+      "constraints": []
+    },
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "display_name": "Alpha Customer",
+      "constraints": [{ "constraint_tag": "NO_PORK" }]
+    }
+  ],
+  "plan_templates": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Two Day Template",
+      "template_days": [
+        {
+          "meal_requirements": [
+            {
+              "meal_type": "BREAKFAST",
+              "required_recipe_count": 1,
+              "fixed_recipe_ids": ["11111111-1111-4111-8111-111111111111"]
+            },
+            {
+              "meal_type": "LUNCH",
+              "required_recipe_count": 1,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "DINNER",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "SNACK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "DRINK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            }
+          ]
+        },
+        {
+          "meal_requirements": [
+            {
+              "meal_type": "BREAKFAST",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "LUNCH",
+              "required_recipe_count": 1,
+              "fixed_recipe_ids": ["22222222-2222-4222-8222-222222222222"]
+            },
+            {
+              "meal_type": "DINNER",
+              "required_recipe_count": 1,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "SNACK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "DRINK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Alpha Template",
+      "template_days": [
+        {
+          "meal_requirements": [
+            {
+              "meal_type": "BREAKFAST",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "LUNCH",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "DINNER",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "SNACK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            },
+            {
+              "meal_type": "DRINK",
+              "required_recipe_count": 0,
+              "fixed_recipe_ids": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "updated_plan_template": {
+    "id": "44444444-4444-4444-8444-444444444444",
+    "name": "Updated Two Day Template",
+    "template_days": [
+      {
+        "meal_requirements": [
+          {
+            "meal_type": "BREAKFAST",
+            "required_recipe_count": 1,
+            "fixed_recipe_ids": ["11111111-1111-4111-8111-111111111111"]
+          },
+          {
+            "meal_type": "LUNCH",
+            "required_recipe_count": 1,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "DINNER",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "SNACK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "DRINK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          }
+        ]
+      },
+      {
+        "meal_requirements": [
+          {
+            "meal_type": "BREAKFAST",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "LUNCH",
+            "required_recipe_count": 1,
+            "fixed_recipe_ids": ["22222222-2222-4222-8222-222222222222"]
+          },
+          {
+            "meal_type": "DINNER",
+            "required_recipe_count": 1,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "SNACK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "DRINK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          }
+        ]
+      }
+    ]
+  },
+  "incompatible_plan_template": {
+    "id": "99999999-9999-4999-8999-999999999999",
+    "name": "Incompatible Template",
+    "template_days": [
+      {
+        "meal_requirements": [
+          {
+            "meal_type": "BREAKFAST",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "LUNCH",
+            "required_recipe_count": 1,
+            "fixed_recipe_ids": ["11111111-1111-4111-8111-111111111111"]
+          },
+          {
+            "meal_type": "DINNER",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "SNACK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          },
+          {
+            "meal_type": "DRINK",
+            "required_recipe_count": 0,
+            "fixed_recipe_ids": []
+          }
+        ]
+      }
+    ]
+  },
+  "subscriptions": [
+    {
+      "id": "66666666-6666-4666-8666-666666666666",
+      "customer_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "plan_template_id": "44444444-4444-4444-8444-444444444444",
+      "start_date": "2026-02-27",
+      "end_date": "2026-03-03"
+    },
+    {
+      "id": "77777777-7777-4777-8777-777777777777",
+      "customer_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "plan_template_id": "55555555-5555-4555-8555-555555555555",
+      "start_date": "2026-03-01",
+      "end_date": "2026-03-04"
+    }
+  ],
+  "updated_subscription": {
+    "id": "66666666-6666-4666-8666-666666666666",
+    "customer_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "plan_template_id": "44444444-4444-4444-8444-444444444444",
+    "start_date": "2026-02-27",
+    "end_date": "2026-03-05"
+  },
+  "overlapping_subscription": {
+    "id": "88888888-8888-4888-8888-888888888888",
+    "customer_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "plan_template_id": "44444444-4444-4444-8444-444444444444",
+    "start_date": "2026-03-03",
+    "end_date": "2026-03-06"
+  },
+  "missing_plan_template_id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "missing_subscription_id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+  "missing_recipe_id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+  "expected_invalid_date_error": {
+    "error": {
+      "code": "INVALID_REQUEST",
+      "message": "Request body does not match the Subscription contract.",
+      "issues": [
+        {
+          "path": "/start_date",
+          "code": "invalid_format",
+          "message": "Service Dates must be real calendar dates in YYYY-MM-DD format."
+        }
+      ]
+    }
+  },
+  "expected_incompatible_recipe_error": {
+    "error": {
+      "code": "INVALID_PLAN_TEMPLATE",
+      "message": "Plan Template is invalid.",
+      "issues": [
+        {
+          "path": "/template_days/0/meal_requirements/1/fixed_recipe_ids/0",
+          "code": "incompatible_meal_type",
+          "message": "Fixed Recipe \"11111111-1111-4111-8111-111111111111\" does not allow Meal Type \"LUNCH\"."
+        }
+      ]
+    }
+  },
+  "expected_overlap_error": {
+    "error": {
+      "code": "SUBSCRIPTION_DATE_CONFLICT",
+      "message": "Subscription overlaps another Subscription for Customer \"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\".",
+      "issues": []
+    }
+  }
+}

@@ -1,0 +1,246 @@
+schema_version = 1
+task_id = "modernization-05-plan-templates-subscriptions"
+title = "Plan Templates and Subscriptions"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "orchestration"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "963b3bcd3dccefe85f2a45fcc77cb98a36afde5a"
+tdd_path = "docs/2026-08-13-plan-templates-and-subscriptions.md"
+tdd_sha256 = "b034b240b4ab533a3f66319d3b8814840134d40955b638d42fc4450045fe025b"
+goal = "Provide reusable Plan Templates, non-overlapping inclusive Subscriptions, and deterministic active planning inputs through Domain, Application, SQLite, HTTP, and Web boundaries."
+depends_on = ["modernization-04-customer-constraints"]
+allowed_paths = [
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "vitest.config.mts",
+  "docs/CHECK_PLAN.md",
+  "apps/api/",
+  "apps/web/",
+  "packages/domain/",
+  "packages/application/",
+  "packages/adapters/",
+  "packages/api-contracts/",
+  "packages/test-support/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-customer-constraints.md",
+  ".agent/tasks/modernization-04-customer-constraints.toml",
+  "docs/2026-08-13-coordinated-kitchen-day-planning.md",
+  "docs/agent/domain.md",
+  "docs/agent/architecture.md",
+  "docs/agent/planner.md",
+  "docs/agent/adapters.md",
+  "docs/agent/api.md",
+  "docs/agent/web.md",
+  "docs/agent/migrations.md",
+  "docs/agent/fixtures.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification, acceptance test, or contract fixture changes",
+  "a legacy src module or protected legacy runtime command changes",
+  "a modernized product module imports a legacy Plan, Order, Schedule, or fixture",
+  "a Customer Menu is generated or persisted in this leaf",
+  "the Active Subscription query becomes an HTTP endpoint",
+  "a Subscription gains pause, cancellation, billing, address, time, or timezone behavior",
+  "an overlapping Subscription for one Customer is accepted",
+  "a database driver other than node:sqlite enters the modernized product",
+  "the Workspace coverage floor drops below 92 percent statements, lines, and functions or 87 percent branches",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Plan Templates and Subscriptions TDD owns reusable schedule structure, inclusive Subscription ranges, overlap prevention, and Active Subscription planning inputs."
+contract_family = "plan-templates-subscriptions"
+dominant_outcome = "A Kitchen User can maintain Plan Templates and non-overlapping Customer Subscriptions, while the planner receives deterministic active Template Days for a Service Date."
+failure_policy = "Transport, Domain, conflict, overlap, not-found, missing-reference, stored-value, and infrastructure failures remain distinct and deterministic."
+legacy_disposition = "The protected CommonJS runtime and legacy planning prototypes remain unchanged and isolated until their later retirement leaf."
+negative_proof = "Protected and unit tests reject malformed nested contracts, invalid dates, incompatible or missing references, duplicate identifiers, overlapping ranges, malformed stored rows, outward dependencies, and an Active Subscription HTTP route."
+public_entry_point = "Plan Template and Subscription CRUD APIs, their Repository Ports and use cases, the Application-only Active Subscription query, and the /schedule Web workspace."
+scope_policy = "Only reusable Plan Templates, inclusive non-overlapping Subscriptions, active planning inputs, their composition wiring, repeatable checks, and documentation can change."
+side_effect_boundary = "The API writes one explicit SQLite database, builds write ignored dist or coverage output, and no seed, delete operation, external service, or generated Customer Menu is introduced."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 60
+maximum_test_files = 26
+maximum_production_diff_lines = 7000
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-plan-templates-and-subscriptions.md"
+sha256 = "b034b240b4ab533a3f66319d3b8814840134d40955b638d42fc4450045fe025b"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
+sha256 = "de349fb493c39e562eeea2de34f4944a1423ab26536b3974f55de77d95131595"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json"
+sha256 = "c5e04aef4c535858bd9067a727327876f9bdcd75318ac2402cc017d182b00c0d"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "workspace-tests-and-coverage"
+argv = ["npm", "run", "test:workspaces"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "plan-templates-subscriptions-protected-contract"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "plan-template-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/plan-template.test.ts",
+  "packages/domain/src/subscription.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "schedule-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/plan-template-use-cases.test.ts",
+  "packages/application/src/subscription-use-cases.test.ts",
+  "packages/application/src/active-subscriptions.test.ts",
+  "packages/test-support/src/fake-schedule-repositories.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "schedule-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-plan-template-subscription.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "schedule-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/api-contracts/src/schedule-contract.test.ts",
+  "apps/api/src/schedule-api.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "schedule-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/schedule-api-client.test.ts",
+  "apps/web/src/schedule-screen.test.tsx",
+  "apps/web/src/main.test.tsx"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-constraints-protected-contract-retained"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "recipe-catalog-protected-contract-retained"
+argv = [
+  "node",
+  "--test",
+  "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract-retained"
+argv = [
+  "node",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract-retained"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/acceptance",
+  "-p",
+  "test_first_leaf_contract.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = [
+  "python3",
+  "-m",
+  "unittest",
+  "discover",
+  "-s",
+  "tools/agent-harness/tests/unit",
+  "-p",
+  "test_*.py",
+  "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
