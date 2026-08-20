@@ -50,6 +50,11 @@ test_roots = [
   "packages/api-contracts/src/recipe-contract.test.ts",
   "packages/api-contracts/src/schedule-contract.test.ts",
   "packages/application/src/active-subscriptions.test.ts",
+  "packages/application/src/exact-kitchen-day-planner.test.ts",
+  "packages/application/src/generate-kitchen-day-plan.test.ts",
+  "packages/application/src/planner-oracle.test.ts",
+  "packages/application/src/planning-scope-builder.test.ts",
+  "packages/application/src/planning-test-fixtures.ts",
   "packages/application/src/customer-eligibility.test.ts",
   "packages/application/src/customer-use-cases.test.ts",
   "packages/application/src/recipe-use-cases.test.ts",
@@ -57,11 +62,14 @@ test_roots = [
   "packages/application/src/schedule-test-fixtures.ts",
   "packages/application/src/subscription-use-cases.test.ts",
   "packages/domain/src/customer.test.ts",
+  "packages/domain/src/customer-menu.test.ts",
+  "packages/domain/src/planning-scope.test.ts",
   "packages/domain/src/recipe-eligibility.test.ts",
   "packages/domain/src/recipe.test.ts",
   "packages/domain/src/plan-template.test.ts",
   "packages/domain/src/subscription.test.ts",
   "packages/test-support/src/fake-customer-repository.test.ts",
+  "packages/test-support/src/fake-planning.test.ts",
   "packages/test-support/src/fake-recipe-repository.test.ts",
   "packages/test-support/src/fake-schedule-repositories.test.ts"
 ]
@@ -127,6 +135,13 @@ argv = [
   "node", "--test", "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
 ]
 reason = "Plan Template, Subscription, overlap, persistence, and Active Subscription behavior must satisfy the frozen public contract"
+
+[[checks]]
+id = "coordinated-kitchen-day-planning-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"
+]
+reason = "coordinated optimal planning, deterministic Search Budget behavior, and the no-persistence boundary must satisfy the frozen public contract"
 
 [[checks]]
 id = "workspace-coverage"
@@ -254,6 +269,34 @@ argv = [
 reason = "Schedule Web states, maintenance workflows, filtering, ordering, accessibility, and response parsing require browser-unit tests"
 
 [[checks]]
+id = "kitchen-day-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/customer-menu.test.ts",
+  "packages/domain/src/planning-scope.test.ts"
+]
+reason = "Customer Menu hard constraints, Planning Scope validation, prior-day boundaries, immutability, and Daily Dish Count require pure Domain tests"
+
+[[checks]]
+id = "planning-scope-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/planning-scope-builder.test.ts",
+  "packages/application/src/generate-kitchen-day-plan.test.ts",
+  "packages/test-support/src/fake-planning.test.ts"
+]
+reason = "Scope construction precedence, prior-menu reads, missing references, fake Port conformance, and one coordinated Planner call require Application tests"
+
+[[checks]]
+id = "exact-planner-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/exact-kitchen-day-planner.test.ts",
+  "packages/application/src/planner-oracle.test.ts"
+]
+reason = "exact optimality, infeasibility, Search Budget boundaries, canonical tie-breaks, deterministic counters, and bounded oracle comparison require focused Planner tests"
+
+[[checks]]
 id = "root-build"
 argv = ["npm", "run", "build"]
 reason = "Workspace and root configuration changes must preserve the complete build"
@@ -277,6 +320,7 @@ prefix = "tools/architecture/"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "architecture-unit-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "root-check"
 ]
 
@@ -288,6 +332,7 @@ check_ids = [
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -309,6 +354,7 @@ check_ids = [
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -316,15 +362,24 @@ check_ids = [
 
 [[path_rules]]
 prefix = "packages/domain/"
-check_ids = ["customer-domain-tests", "plan-template-domain-tests"]
+check_ids = ["customer-domain-tests", "plan-template-domain-tests", "kitchen-day-domain-tests"]
 
 [[path_rules]]
 prefix = "packages/application/"
-check_ids = ["customer-application-tests", "schedule-application-tests"]
+check_ids = [
+  "customer-application-tests",
+  "schedule-application-tests",
+  "planning-scope-application-tests",
+  "exact-planner-tests"
+]
 
 [[path_rules]]
 prefix = "packages/test-support/"
-check_ids = ["customer-application-tests", "schedule-application-tests"]
+check_ids = [
+  "customer-application-tests",
+  "schedule-application-tests",
+  "planning-scope-application-tests"
+]
 
 [[path_rules]]
 prefix = "packages/adapters/"
@@ -342,6 +397,7 @@ check_ids = [
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
@@ -356,6 +412,9 @@ check_ids = [
   "schedule-sqlite-tests",
   "schedule-http-tests",
   "schedule-web-tests",
+  "kitchen-day-domain-tests",
+  "planning-scope-application-tests",
+  "exact-planner-tests",
   "root-build",
   "root-check"
 ]
@@ -367,6 +426,7 @@ check_ids = [
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -410,6 +470,7 @@ check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
 prefix = "vitest.config.mts"
 check_ids = [
   "monorepo-boundaries-protected-contract",
+  "coordinated-kitchen-day-planning-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
@@ -424,6 +485,9 @@ check_ids = [
   "schedule-sqlite-tests",
   "schedule-http-tests",
   "schedule-web-tests",
+  "kitchen-day-domain-tests",
+  "planning-scope-application-tests",
+  "exact-planner-tests",
   "root-check"
 ]
 

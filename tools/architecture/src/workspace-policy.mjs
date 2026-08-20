@@ -185,11 +185,27 @@ function barePackage(specifier) {
   return specifier.split("/", 1)[0];
 }
 
+function legacySourceTarget(root, sourcePath, specifier) {
+  if (!specifier.startsWith(".")) return null;
+  let target = posix.normalize(posix.join(posix.dirname(sourcePath), specifier));
+  if (target !== "src" && !target.startsWith("src/")) return null;
+  if (target.endsWith(".js")) {
+    const typeScriptTarget = `${target.slice(0, -3)}.ts`;
+    if (existsSync(resolve(root, typeScriptTarget))) target = typeScriptTarget;
+  }
+  return target;
+}
+
 function checkImports(root, diagnostics) {
   for (const policy of WORKSPACE_POLICIES) {
     for (const sourcePath of listFiles(root, `${policy.path}/src`, isProductionTypeScript)) {
       const source = readFileSync(resolve(root, sourcePath), "utf8");
       for (const specifier of moduleSpecifiers(sourcePath, source)) {
+        const legacyTarget = legacySourceTarget(root, sourcePath, specifier);
+        if (legacyTarget !== null) {
+          diagnostics.push(diagnostic("legacy-source-import", sourcePath, legacyTarget));
+          continue;
+        }
         const target = productPackage(specifier);
         if (target !== null) {
           if (!POLICIES_BY_NAME.has(target.name)) {

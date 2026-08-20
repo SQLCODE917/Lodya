@@ -60,6 +60,13 @@ class ProjectAdapterTests(unittest.TestCase):
             ),
             "test",
         )
+        self.assertEqual(
+            project.classify(
+                "tools/product/tests/acceptance/"
+                "test_coordinated_kitchen_day_planning_contract.mjs"
+            ),
+            "test",
+        )
         self.assertEqual(project.classify("apps/api/src/customer-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/schedule-api.test.ts"), "test")
@@ -72,6 +79,14 @@ class ProjectAdapterTests(unittest.TestCase):
         )
         self.assertEqual(
             project.classify("packages/application/src/schedule-test-fixtures.ts"),
+            "test",
+        )
+        self.assertEqual(
+            project.classify("packages/application/src/planning-test-fixtures.ts"),
+            "test",
+        )
+        self.assertEqual(
+            project.classify("packages/domain/src/customer-menu.test.ts"),
             "test",
         )
         self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
@@ -93,6 +108,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
+                "coordinated-kitchen-day-planning-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "recipe-http-tests",
@@ -107,6 +123,9 @@ class ProjectAdapterTests(unittest.TestCase):
                 "schedule-sqlite-tests",
                 "schedule-http-tests",
                 "schedule-web-tests",
+                "kitchen-day-domain-tests",
+                "planning-scope-application-tests",
+                "exact-planner-tests",
                 "root-build",
                 "root-check",
             },
@@ -119,6 +138,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
+                "coordinated-kitchen-day-planning-protected-contract",
                 "workspace-coverage",
                 "recipe-http-tests",
                 "customer-http-tests",
@@ -135,6 +155,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
+                "coordinated-kitchen-day-planning-protected-contract",
                 "workspace-coverage",
                 "recipe-web-tests",
                 "customer-web-tests",
@@ -151,6 +172,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
+                "coordinated-kitchen-day-planning-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "customer-sqlite-tests",
@@ -158,6 +180,21 @@ class ProjectAdapterTests(unittest.TestCase):
                 "root-build",
                 "root-check",
             },
+        )
+        planning_checks = {
+            check.id
+            for check in project.checks_for(
+                "packages/application/src/exact-kitchen-day-planner.ts"
+            )
+        }
+        self.assertTrue(
+            {
+                "coordinated-kitchen-day-planning-protected-contract",
+                "planning-scope-application-tests",
+                "exact-planner-tests",
+                "workspace-coverage",
+                "architecture-unit-contract",
+            }.issubset(planning_checks)
         )
 
 

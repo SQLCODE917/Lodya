@@ -151,6 +151,35 @@ test("unknown and deep Workspace imports fail explicitly", () => {
   });
 });
 
+test("modern Workspaces reject relative imports into legacy source with exact paths", () => {
+  withFixture((root) => {
+    writeText(
+      root,
+      "src/services/core/cartesianProduct.ts",
+      "export const cartesianProduct = () => [];\n",
+    );
+    writeText(
+      root,
+      "packages/application/src/planner.ts",
+      'import { cartesianProduct } from "../../../src/services/core/cartesianProduct.js";\n',
+    );
+    writeText(root, "packages/domain/src/legacy.ts", 'void import("../../../src/legacy.js");\n');
+    writeJson(root, "tools/architecture/legacy-modules.json", {
+      schemaVersion: 1,
+      allowedProductionModules: ["src/services/core/cartesianProduct.ts"],
+      migratedConcepts: [],
+    });
+    assert.deepEqual(checkRepository(root).diagnostics, [
+      diagnostic(
+        "legacy-source-import",
+        "packages/application/src/planner.ts",
+        "src/services/core/cartesianProduct.ts",
+      ),
+      diagnostic("legacy-source-import", "packages/domain/src/legacy.ts", "src/legacy.js"),
+    ]);
+  });
+});
+
 test("the Web Application rejects Node built-ins and server packages", () => {
   withFixture((root) => {
     writeText(root, "apps/web/src/node.ts", 'import "node:fs";\n');

@@ -64,7 +64,17 @@
   by the scheduling slice.
 - Run a real API, Vite, and file-SQLite smoke test through `/schedule`, then restart the API and
   confirm Schedule, Recipe, and Customer reads.
-- Run planner oracle, infeasible, Search Budget, determinism, and scale checks.
+- Run the protected Coordinated Kitchen Day Planning contract through public Domain, Application,
+  and real Leaf 5 SQLite exports.
+- Run Customer Menu and Planning Scope Domain tests for every hard constraint, ordered diagnostic,
+  prior-calendar-day boundary, immutable result, and exact Daily Dish Count.
+- Run Scope Builder and generation tests for validation-before-read, reference precedence,
+  canonical ordering, prior-menu validation, all Planner results, and exactly one coordinated call.
+- Run exact Planner and independent brute-force oracle tests for optimality, infeasibility, Search
+  Budget boundaries, fixed-only plans, pruning, canonical tie-breaks, deterministic counters, and a
+  20-Subscription easy case.
+- Verify no Kitchen Day Plan persistence or HTTP endpoint exists and modern Workspaces reject exact
+  relative-import paths into legacy `src`.
 
 ## 4. Documentation checks
 

@@ -63,3 +63,23 @@ export {
   type SubscriptionUseCases,
   type UpdateSubscriptionResult,
 } from "./subscription-use-cases.js";
+export { createExactKitchenDayPlanner } from "./exact-kitchen-day-planner.js";
+export {
+  createGenerateKitchenDayPlanUseCase,
+  type GenerateKitchenDayPlanInput,
+  type GenerateKitchenDayPlanResult,
+  type GenerateKitchenDayPlanUseCase,
+} from "./generate-kitchen-day-plan.js";
+export type {
+  KitchenDayPlanner,
+  KitchenDayPlanningFailure,
+  KitchenDayPlanningResult,
+  KitchenDayPlanningSuccess,
+} from "./kitchen-day-planner.js";
+export {
+  type BuildPlanningScopeInput,
+  createPlanningScopeBuilder,
+  type PlanningScopeBuilder,
+  type PlanningScopeBuildResult,
+} from "./planning-scope-builder.js";
+export type { PriorCustomerMenuReader } from "./prior-customer-menu-reader.js";

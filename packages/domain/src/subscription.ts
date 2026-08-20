@@ -136,6 +136,23 @@ export function selectTemplateDay(
   return Object.freeze({ position, templateDay });
 }
 
+export function previousServiceDate(serviceDate: ServiceDate): ServiceDate | null {
+  if (serviceDate === "0001-01-01") return null;
+  const [yearText, monthText, dayText] = serviceDate.split("-");
+  let year = Number(yearText);
+  let month = Number(monthText);
+  let day = Number(dayText) - 1;
+  if (day === 0) {
+    month -= 1;
+    if (month === 0) {
+      year -= 1;
+      month = 12;
+    }
+    day = daysInMonth(year, month);
+  }
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}` as ServiceDate;
+}
+
 function validateIdentifier(id: string, issues: SubscriptionValidationIssue[]): void {
   if (id === "") {
     issues.push({ path: "/id", code: "required", message: "Enter a Subscription identifier." });

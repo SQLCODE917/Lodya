@@ -8,9 +8,9 @@ The existing server remains a CommonJS application under `src`.
 
 The seven modern Workspaces use strict ESM TypeScript.
 
-Recipes, Customers, Plan Templates, and Subscriptions are canonical modern product slices. The
-legacy server remains isolated under `src` until the Application Shell roadmap leaf replaces its
-root runtime.
+Recipes, Customers, Plan Templates, Subscriptions, and coordinated Kitchen Day Planning are
+canonical modern product slices. The legacy server remains isolated under `src` until the
+Application Shell roadmap leaf replaces its root runtime.
 
 ## Setup
 
@@ -64,7 +64,8 @@ The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. All four rec
 `.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
 `LODYA_DATABASE_PATH` when starting the API. Record identifiers are generated locally, and Lodya
 has no account or login workflow. The planner-facing Active Subscription query is an Application
-use case; it is intentionally not an HTTP endpoint.
+use case; it is intentionally not an HTTP endpoint. Coordinated planning is also Application-only:
+it returns an in-memory plan and does not add a database table, API route, or Web screen.
 
 Populate the development database with the 100 fixed prototype Recipes at any time:
 
@@ -91,7 +92,10 @@ Each Workspace exports only its package root. The modern slices follow `Web -> A
 the API composition root. Customer eligibility uses both Repository Ports in the Application
 Layer and keeps exact exclusion rules in the Domain Core. Scheduling adds reusable Template Days,
 inclusive non-overlapping Subscription ranges, and deterministic Active Subscription inputs
-without generating Customer Menus.
+without generating Customer Menus. The coordinated Planner then builds one canonical scope,
+enforces Customer Menu hard constraints, and performs deterministic exact branch-and-bound search
+across all Active Subscriptions. A success proves the minimum distinct Daily Dish Count;
+infeasibility and Search Budget exhaustion remain explicit failures without partial plans.
 
 Package-internal paths are not public imports.
 
@@ -100,6 +104,9 @@ TypeScript project references follow the same dependency graph.
 The Web Application cannot import Node built-ins, server packages, or implementation Workspaces.
 
 Production sources cannot import `@lodya/test-support`.
+
+No modern Workspace can reach into the legacy `src` tree through a relative import. This keeps the
+exact Planner isolated from the legacy Cartesian-product implementation.
 
 ## Transition boundary
 
