@@ -1,0 +1,211 @@
+schema_version = 1
+task_id = "modernization-06-coordinated-kitchen-day-planning"
+title = "Coordinated Kitchen Day Planning"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "orchestration"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "25609c3b8dae798fb8d1bb10458b802c82bf4c73"
+tdd_path = "docs/2026-08-13-coordinated-kitchen-day-planning.md"
+tdd_sha256 = "3f614e2da24d0280c5c9fca90f58d27839e18c1d69c9a82e2948cd246b6adbb4"
+goal = "Generate one deterministic, complete, in-memory Kitchen Day Plan that proves the minimum Daily Dish Count across every Active Subscription or returns a typed infeasible or Search Budget result."
+depends_on = ["modernization-05-plan-templates-subscriptions"]
+allowed_paths = [
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "vitest.config.mts",
+  "docs/CHECK_PLAN.md",
+  "packages/domain/",
+  "packages/application/",
+  "packages/test-support/",
+  "tools/architecture/check-boundaries.mjs",
+  "tools/architecture/src/",
+  "tools/architecture/tests/unit/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-plan-templates-and-subscriptions.md",
+  ".agent/tasks/modernization-05-plan-templates-subscriptions.toml",
+  "docs/2026-08-13-kitchen-plan-review.md",
+  "docs/agent/domain.md",
+  "docs/agent/architecture.md",
+  "docs/agent/planner.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification, acceptance test, contract fixture, or promoted dependency receipt changes",
+  "a SQLite migration, stored Kitchen Day Plan, HTTP endpoint, or Web screen enters this leaf",
+  "the Planner calls the legacy Cartesian product or any modern Workspace imports legacy src",
+  "planning is performed independently for one Customer instead of across the complete Planning Scope",
+  "a successful result is returned without exhausting every branch that could improve its Daily Dish Count",
+  "infeasibility and Search Budget exhaustion are conflated or either failure exposes a partial plan",
+  "Recipe names or source record order change an equal-optimum result",
+  "the Workspace coverage floor drops below 92 percent statements, lines, and functions or 87 percent branches",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Coordinated Kitchen Day Planning TDD owns in-memory Customer Menus, Planning Scopes, exact coordinated optimization, hard planning constraints, and deterministic Search Budget semantics."
+contract_family = "coordinated-kitchen-day-planning"
+dominant_outcome = "The Kitchen User receives one complete optimal plan across all Active Subscriptions, or an explicit proof failure without a partial plan."
+failure_policy = "Validation, missing Customer, missing Plan Template, missing Recipe, invalid prior menu, infeasibility, Search Budget exhaustion, and infrastructure failures remain distinct and deterministic."
+legacy_disposition = "The protected CommonJS runtime, legacy Cartesian product, and legacy planning prototypes remain unchanged and isolated until their retirement leaf."
+negative_proof = "Protected and unit tests reject every hard-constraint violation, malformed or duplicate scope reference, invalid prior menu, legacy source import, false optimality claim, partial failure result, and nondeterministic tie-break or counter."
+public_entry_point = "Public Domain planning values and validators plus the Application Planning Scope Builder, Generate Kitchen Day Plan use case, Prior Customer Menu Reader Port, and exact Kitchen Day Planner Port implementation."
+scope_policy = "Only pure Domain/Application coordinated planning, test-support fakes, architecture enforcement, repeatable checks, and supporting documentation can change."
+side_effect_boundary = "Planning reads existing repository Ports and one prior-menu Port, returns an in-memory value, and performs no database write, migration, HTTP operation, Web operation, or legacy source read."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 35
+maximum_test_files = 18
+maximum_production_diff_lines = 4500
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-coordinated-kitchen-day-planning.md"
+sha256 = "3f614e2da24d0280c5c9fca90f58d27839e18c1d69c9a82e2948cd246b6adbb4"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"
+sha256 = "405565923ec6fa2eedbaed516aff7a59dd603da267eb582e5688de342f045a27"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json"
+sha256 = "aeed6e66cb42603feba4ec7096e5171de77d8190184dc92a9efd5faed94e3d56"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "workspace-tests-and-coverage"
+argv = ["npm", "run", "test:workspaces"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "coordinated-kitchen-day-planning-protected-contract"
+argv = [
+  "node", "--test",
+  "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "kitchen-day-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/customer-menu.test.ts",
+  "packages/domain/src/planning-scope.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "planning-scope-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/planning-scope-builder.test.ts",
+  "packages/application/src/generate-kitchen-day-plan.test.ts",
+  "packages/test-support/src/fake-planning.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "exact-planner-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/exact-kitchen-day-planner.test.ts",
+  "packages/application/src/planner-oracle.test.ts"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "plan-templates-subscriptions-protected-contract-retained"
+argv = [
+  "node", "--test",
+  "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-constraints-protected-contract-retained"
+argv = [
+  "node", "--test",
+  "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "recipe-catalog-protected-contract-retained"
+argv = [
+  "node", "--test",
+  "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract-retained"
+argv = [
+  "node",
+  "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract-retained"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/acceptance",
+  "-p", "test_first_leaf_contract.py", "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = [
+  "python3", "-m", "unittest", "discover",
+  "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"
+]
+timeout_seconds = 180
+profile = "portable-local"
