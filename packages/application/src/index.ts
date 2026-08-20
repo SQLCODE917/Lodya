@@ -31,3 +31,35 @@ export {
   type RecipeUseCases,
   type UpdateRecipeResult,
 } from "./recipe-use-cases.js";
+export {
+  type ActiveSubscriptionEntry,
+  type ActiveSubscriptionQuery,
+  type ActiveSubscriptionQueryResult,
+  createActiveSubscriptionQuery,
+} from "./active-subscriptions.js";
+export type {
+  PlanTemplateInsertResult,
+  PlanTemplateReplaceResult,
+  PlanTemplateRepository,
+} from "./plan-template-repository.js";
+export {
+  type CreatePlanTemplateResult,
+  createPlanTemplateUseCases,
+  type ListPlanTemplatesResult,
+  type PlanTemplateMutableCandidate,
+  type PlanTemplateUseCases,
+  type UpdatePlanTemplateResult,
+} from "./plan-template-use-cases.js";
+export type {
+  SubscriptionInsertResult,
+  SubscriptionReplaceResult,
+  SubscriptionRepository,
+} from "./subscription-repository.js";
+export {
+  type CreateSubscriptionResult,
+  createSubscriptionUseCases,
+  type ListSubscriptionsResult,
+  type SubscriptionMutableCandidate,
+  type SubscriptionUseCases,
+  type UpdateSubscriptionResult,
+} from "./subscription-use-cases.js";

@@ -8,8 +8,9 @@ The existing server remains a CommonJS application under `src`.
 
 The seven modern Workspaces use strict ESM TypeScript.
 
-Recipes and Customers are the first canonical modern product slices. The legacy server remains
-isolated under `src` until the Application Shell roadmap leaf replaces its root runtime.
+Recipes, Customers, Plan Templates, and Subscriptions are canonical modern product slices. The
+legacy server remains isolated under `src` until the Application Shell roadmap leaf replaces its
+root runtime.
 
 ## Setup
 
@@ -41,7 +42,7 @@ The install links every package declared by the root npm Workspace.
 
 The Swagger UI remains available at `http://localhost:8000/docs/` while the legacy server runs.
 
-## Recipe and Customer development
+## Modern product development
 
 Build once, then run the Lodya API and Web Application in two terminals:
 
@@ -55,12 +56,15 @@ npm run dev --workspace @lodya/web
 ```
 
 Open `http://127.0.0.1:5173/recipes` for Recipes or
-`http://127.0.0.1:5173/customers` for Customers and their hard Recipe exclusions.
+`http://127.0.0.1:5173/customers` for Customers and their hard Recipe exclusions. Open
+`http://127.0.0.1:5173/schedule` to maintain reusable Plan Templates and inclusive,
+non-overlapping Customer Subscriptions.
 
-The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. Recipe and Customer data share
+The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. All four record families share
 `.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
-`LODYA_DATABASE_PATH` when starting the API. Customer identifiers are generated locally, and
-Lodya has no account or login workflow.
+`LODYA_DATABASE_PATH` when starting the API. Record identifiers are generated locally, and Lodya
+has no account or login workflow. The planner-facing Active Subscription query is an Application
+use case; it is intentionally not an HTTP endpoint.
 
 Populate the development database with the 100 fixed prototype Recipes at any time:
 
@@ -82,10 +86,12 @@ The seed is explicit and idempotent. The production API does not import it.
 | `@lodya/web` | API Contracts only |
 | `@lodya/test-support` | Domain, Application, and API Contracts for tests only |
 
-Each Workspace exports only its package root. The Recipe and Customer slices follow
-`Web -> API Contracts` and `HTTP -> Application -> Domain`, with the SQLite Adapter implementing
-their Repository Ports at the API composition root. Customer eligibility uses both Repository
-Ports in the Application Layer and keeps exact exclusion rules in the Domain Core.
+Each Workspace exports only its package root. The modern slices follow `Web -> API Contracts` and
+`HTTP -> Application -> Domain`, with the SQLite Adapter implementing their Repository Ports at
+the API composition root. Customer eligibility uses both Repository Ports in the Application
+Layer and keeps exact exclusion rules in the Domain Core. Scheduling adds reusable Template Days,
+inclusive non-overlapping Subscription ranges, and deterministic Active Subscription inputs
+without generating Customer Menus.
 
 Package-internal paths are not public imports.
 

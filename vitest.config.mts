@@ -11,6 +11,7 @@ export default defineConfig({
       include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
       exclude: [
         "**/*.test.{ts,tsx}",
+        "**/*test-fixtures.ts",
         "**/src/index.ts",
         "apps/api/src/dev.ts",
         "apps/api/src/development/seed-recipes.ts",

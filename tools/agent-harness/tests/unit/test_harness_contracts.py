@@ -62,6 +62,18 @@ class ProjectAdapterTests(unittest.TestCase):
         )
         self.assertEqual(project.classify("apps/api/src/customer-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
+        self.assertEqual(project.classify("apps/api/src/schedule-api.test.ts"), "test")
+        self.assertEqual(project.classify("apps/web/src/schedule-screen.test.tsx"), "test")
+        self.assertEqual(
+            project.classify(
+                "packages/adapters/src/sqlite-plan-template-subscription.test.ts"
+            ),
+            "test",
+        )
+        self.assertEqual(
+            project.classify("packages/application/src/schedule-test-fixtures.ts"),
+            "test",
+        )
         self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
         self.assertEqual(project.classify("unowned.txt"), "other")
         self.assertEqual(
@@ -80,6 +92,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
+                "plan-templates-subscriptions-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "recipe-http-tests",
@@ -89,6 +102,11 @@ class ProjectAdapterTests(unittest.TestCase):
                 "customer-sqlite-tests",
                 "customer-http-tests",
                 "customer-web-tests",
+                "plan-template-domain-tests",
+                "schedule-application-tests",
+                "schedule-sqlite-tests",
+                "schedule-http-tests",
+                "schedule-web-tests",
                 "root-build",
                 "root-check",
             },
@@ -100,9 +118,11 @@ class ProjectAdapterTests(unittest.TestCase):
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
+                "plan-templates-subscriptions-protected-contract",
                 "workspace-coverage",
                 "recipe-http-tests",
                 "customer-http-tests",
+                "schedule-http-tests",
                 "root-build",
                 "root-check",
             },
@@ -114,9 +134,11 @@ class ProjectAdapterTests(unittest.TestCase):
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
+                "plan-templates-subscriptions-protected-contract",
                 "workspace-coverage",
                 "recipe-web-tests",
                 "customer-web-tests",
+                "schedule-web-tests",
                 "root-build",
                 "root-check",
             },
@@ -128,9 +150,11 @@ class ProjectAdapterTests(unittest.TestCase):
                 "architecture-unit-contract",
                 "recipe-catalog-protected-contract",
                 "customer-constraints-protected-contract",
+                "plan-templates-subscriptions-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "customer-sqlite-tests",
+                "schedule-sqlite-tests",
                 "root-build",
                 "root-check",
             },

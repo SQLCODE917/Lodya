@@ -50,6 +50,20 @@
   and prove complete insert and replace rollback.
 - Verify Customer contracts reject account and credential fields and expose no eligibility HTTP
   endpoint.
+- Run the protected Plan Templates and Subscriptions contract against public Domain, Application,
+  SQLite, and HTTP exports with restart persistence and retained Recipe and Customer routes.
+- Run Plan Template and Subscription Domain validation, reference-precedence Application tests,
+  fake-Port conformance, migration 003 and mapping tests, HTTP contract/concurrency tests, and the
+  `/schedule` browser and API-client tests.
+- Verify migration 003 from empty and Customer-v2 databases, idempotency, checksum mismatch,
+  rollback, foreign keys, ordered aggregate persistence, and exact inclusive overlap triggers.
+- Verify every Template Day has five canonical Meal Type rows, Fixed Recipes are compatible and
+  capped by required counts, and Active Subscription results select repeating Template Days in
+  Subscription identifier order.
+- Verify `/api/active-subscriptions` remains absent and no Customer Menu is generated or persisted
+  by the scheduling slice.
+- Run a real API, Vite, and file-SQLite smoke test through `/schedule`, then restart the API and
+  confirm Schedule, Recipe, and Customer reads.
 - Run planner oracle, infeasible, Search Budget, determinism, and scale checks.
 
 ## 4. Documentation checks

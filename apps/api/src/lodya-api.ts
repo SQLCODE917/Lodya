@@ -3,7 +3,12 @@ import { createServer } from "node:http";
 import { dirname } from "node:path";
 
 import { openSqliteLodyaStore } from "@lodya/adapters";
-import { createCustomerUseCases, createRecipeUseCases } from "@lodya/application";
+import {
+  createCustomerUseCases,
+  createPlanTemplateUseCases,
+  createRecipeUseCases,
+  createSubscriptionUseCases,
+} from "@lodya/application";
 
 import { createLodyaHttpHandler } from "./lodya-http.js";
 
@@ -26,6 +31,12 @@ export async function startLodyaApi(options: StartLodyaApiOptions): Promise<Lody
     createLodyaHttpHandler(
       createCustomerUseCases(store.customerRepository),
       createRecipeUseCases(store.recipeRepository),
+      createPlanTemplateUseCases(store.planTemplateRepository, store.recipeRepository),
+      createSubscriptionUseCases(
+        store.subscriptionRepository,
+        store.customerRepository,
+        store.planTemplateRepository,
+      ),
     ),
   );
   const host = options.host ?? "127.0.0.1";

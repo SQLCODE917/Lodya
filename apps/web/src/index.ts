@@ -14,3 +14,12 @@ export {
 } from "./recipe-api-client.js";
 export { RecipeCatalog, type RecipeCatalogProps } from "./recipe-catalog.js";
 export { LodyaWorkspace, type LodyaWorkspaceProps } from "./workspace.js";
+export {
+  createScheduleApiClient,
+  type PlanTemplateWriteResult,
+  type ScheduleApiClient,
+  ScheduleApiClientError,
+  ScheduleApiResponseError,
+  type SubscriptionWriteResult,
+} from "./schedule-api-client.js";
+export { ScheduleScreen, type ScheduleScreenProps } from "./schedule-screen.js";

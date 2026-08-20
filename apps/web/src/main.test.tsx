@@ -8,7 +8,7 @@ import { LodyaWorkspace } from "./workspace.js";
 afterEach(cleanup);
 
 describe("Lodya workspace routing", () => {
-  it("mounts Customers at /customers and retains Recipes at /recipes", async () => {
+  it("mounts Schedule and Customers by pathname and retains Recipes", async () => {
     const customerClient = {
       listCustomers: async () => [],
       createCustomer: async (customer: never) => ({ kind: "success" as const, customer }),
@@ -22,10 +22,37 @@ describe("Lodya workspace routing", () => {
       createRecipe: async (recipe: never) => ({ kind: "success" as const, recipe }),
       updateRecipe: async (_id: string, recipe: never) => ({ kind: "success" as const, recipe }),
     };
+    const scheduleClient = {
+      listPlanTemplates: async () => [],
+      createPlanTemplate: async (planTemplate: never) => ({
+        kind: "success" as const,
+        planTemplate,
+      }),
+      updatePlanTemplate: async (_id: string, planTemplate: never) => ({
+        kind: "success" as const,
+        planTemplate,
+      }),
+      listSubscriptions: async () => [],
+      createSubscription: async (subscription: never) => ({
+        kind: "success" as const,
+        subscription,
+      }),
+      updateSubscription: async (_id: string, subscription: never) => ({
+        kind: "success" as const,
+        subscription,
+      }),
+      listRecipes: async () => [],
+      listCustomers: async () => [],
+    };
     const { rerender } = render(
       <LodyaWorkspace pathname="/customers" customerCatalogProps={{ client: customerClient }} />,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Customers" })).toBeTruthy();
+
+    rerender(
+      <LodyaWorkspace pathname="/schedule" scheduleScreenProps={{ client: scheduleClient }} />,
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeTruthy();
 
     rerender(<LodyaWorkspace pathname="/recipes" recipeCatalogProps={{ client: recipeClient }} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Recipe Catalog" })).toBeTruthy();

@@ -11,6 +11,7 @@ export {
   type SqliteCustomerRow,
 } from "./sqlite-customer-mapping.js";
 export { SqliteCustomerRepository } from "./sqlite-customer-repository.js";
+export { SqlitePlanTemplateRepository } from "./sqlite-plan-template-repository.js";
 export {
   openSqliteLodyaStore,
   type SqliteLodyaStore,
@@ -36,3 +37,24 @@ export {
   SqliteRecipeRepository,
   type SqliteRecipeStore,
 } from "./sqlite-recipe-repository.js";
+export {
+  mapPlanTemplateToRows,
+  mapRowsToPlanTemplate,
+  mapRowToSubscription,
+  mapSubscriptionToRow,
+  type PlanTemplateRows,
+  PlanTemplateMappingError,
+  type SqliteFixedRecipeRow,
+  type SqliteMealRequirementRow,
+  type SqlitePlanTemplateRow,
+  type SqliteSubscriptionRow,
+  type SqliteTemplateDayRow,
+  type SubscriptionRow,
+  SubscriptionMappingError,
+} from "./sqlite-schedule-mapping.js";
+export {
+  migratePlanTemplatesAndSubscriptions,
+  PLAN_TEMPLATES_SUBSCRIPTIONS_MIGRATION,
+  SUBSCRIPTION_OVERLAP_DIAGNOSTIC,
+} from "./sqlite-schedule-migration.js";
+export { SqliteSubscriptionRepository } from "./sqlite-subscription-repository.js";

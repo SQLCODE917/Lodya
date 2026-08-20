@@ -35,23 +35,35 @@ test_roots = [
   "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/recipe-api.test.ts",
   "apps/api/src/runtime-config.test.ts",
+  "apps/api/src/schedule-api.test.ts",
   "apps/web/src/customer-api-client.test.ts",
   "apps/web/src/customer-catalog.test.tsx",
   "apps/web/src/main.test.tsx",
   "apps/web/src/recipe-api-client.test.ts",
   "apps/web/src/recipe-catalog.test.tsx",
+  "apps/web/src/schedule-api-client.test.ts",
+  "apps/web/src/schedule-screen.test.tsx",
   "packages/adapters/src/sqlite-customer-repository.test.ts",
   "packages/adapters/src/sqlite-recipe-repository.test.ts",
+  "packages/adapters/src/sqlite-plan-template-subscription.test.ts",
   "packages/api-contracts/src/customer-contract.test.ts",
   "packages/api-contracts/src/recipe-contract.test.ts",
+  "packages/api-contracts/src/schedule-contract.test.ts",
+  "packages/application/src/active-subscriptions.test.ts",
   "packages/application/src/customer-eligibility.test.ts",
   "packages/application/src/customer-use-cases.test.ts",
   "packages/application/src/recipe-use-cases.test.ts",
+  "packages/application/src/plan-template-use-cases.test.ts",
+  "packages/application/src/schedule-test-fixtures.ts",
+  "packages/application/src/subscription-use-cases.test.ts",
   "packages/domain/src/customer.test.ts",
   "packages/domain/src/recipe-eligibility.test.ts",
   "packages/domain/src/recipe.test.ts",
+  "packages/domain/src/plan-template.test.ts",
+  "packages/domain/src/subscription.test.ts",
   "packages/test-support/src/fake-customer-repository.test.ts",
-  "packages/test-support/src/fake-recipe-repository.test.ts"
+  "packages/test-support/src/fake-recipe-repository.test.ts",
+  "packages/test-support/src/fake-schedule-repositories.test.ts"
 ]
 
 [package_commands]
@@ -108,6 +120,13 @@ argv = [
   "node", "--test", "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
 ]
 reason = "Customer maintenance and exact Recipe eligibility must satisfy the frozen public contract"
+
+[[checks]]
+id = "plan-templates-subscriptions-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
+]
+reason = "Plan Template, Subscription, overlap, persistence, and Active Subscription behavior must satisfy the frozen public contract"
 
 [[checks]]
 id = "workspace-coverage"
@@ -188,6 +207,53 @@ argv = [
 reason = "Customer Web states, workflows, routing, accessibility, and response parsing require browser-unit tests"
 
 [[checks]]
+id = "plan-template-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/plan-template.test.ts",
+  "packages/domain/src/subscription.test.ts"
+]
+reason = "Plan Template structure, Service Dates, inclusive ranges, overlap, and repeating day selection require pure Domain tests"
+
+[[checks]]
+id = "schedule-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/plan-template-use-cases.test.ts",
+  "packages/application/src/subscription-use-cases.test.ts",
+  "packages/application/src/active-subscriptions.test.ts",
+  "packages/test-support/src/fake-schedule-repositories.test.ts"
+]
+reason = "Schedule CRUD precedence, active planning inputs, adapter races, and fake Port conformance require Application tests"
+
+[[checks]]
+id = "schedule-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-plan-template-subscription.test.ts"
+]
+reason = "Migration 003, mappings, aggregate transactions, persistence, and exact overlap triggers require real SQLite tests"
+
+[[checks]]
+id = "schedule-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/api-contracts/src/schedule-contract.test.ts",
+  "apps/api/src/schedule-api.test.ts"
+]
+reason = "Schedule contracts, status classes, missing references, retained routes, and concurrency require integration tests"
+
+[[checks]]
+id = "schedule-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/schedule-api-client.test.ts",
+  "apps/web/src/schedule-screen.test.tsx",
+  "apps/web/src/main.test.tsx"
+]
+reason = "Schedule Web states, maintenance workflows, filtering, ordering, accessibility, and response parsing require browser-unit tests"
+
+[[checks]]
 id = "root-build"
 argv = ["npm", "run", "build"]
 reason = "Workspace and root configuration changes must preserve the complete build"
@@ -221,6 +287,7 @@ check_ids = [
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
+  "plan-templates-subscriptions-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -228,11 +295,11 @@ check_ids = [
 
 [[path_rules]]
 prefix = "apps/api/"
-check_ids = ["recipe-http-tests", "customer-http-tests"]
+check_ids = ["recipe-http-tests", "customer-http-tests", "schedule-http-tests"]
 
 [[path_rules]]
 prefix = "apps/web/"
-check_ids = ["recipe-web-tests", "customer-web-tests"]
+check_ids = ["recipe-web-tests", "customer-web-tests", "schedule-web-tests"]
 
 [[path_rules]]
 prefix = "packages/"
@@ -241,6 +308,7 @@ check_ids = [
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
+  "plan-templates-subscriptions-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -248,23 +316,23 @@ check_ids = [
 
 [[path_rules]]
 prefix = "packages/domain/"
-check_ids = ["customer-domain-tests"]
+check_ids = ["customer-domain-tests", "plan-template-domain-tests"]
 
 [[path_rules]]
 prefix = "packages/application/"
-check_ids = ["customer-application-tests"]
+check_ids = ["customer-application-tests", "schedule-application-tests"]
 
 [[path_rules]]
 prefix = "packages/test-support/"
-check_ids = ["customer-application-tests"]
+check_ids = ["customer-application-tests", "schedule-application-tests"]
 
 [[path_rules]]
 prefix = "packages/adapters/"
-check_ids = ["recipe-sqlite-tests", "customer-sqlite-tests"]
+check_ids = ["recipe-sqlite-tests", "customer-sqlite-tests", "schedule-sqlite-tests"]
 
 [[path_rules]]
 prefix = "packages/api-contracts/"
-check_ids = ["customer-http-tests"]
+check_ids = ["customer-http-tests", "schedule-http-tests"]
 
 [[path_rules]]
 prefix = "package.json"
@@ -273,6 +341,7 @@ check_ids = [
   "architecture-unit-contract",
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
+  "plan-templates-subscriptions-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
@@ -282,6 +351,11 @@ check_ids = [
   "customer-sqlite-tests",
   "customer-http-tests",
   "customer-web-tests",
+  "plan-template-domain-tests",
+  "schedule-application-tests",
+  "schedule-sqlite-tests",
+  "schedule-http-tests",
+  "schedule-web-tests",
   "root-build",
   "root-check"
 ]
@@ -292,6 +366,7 @@ check_ids = [
   "monorepo-boundaries-protected-contract",
   "recipe-catalog-protected-contract",
   "customer-constraints-protected-contract",
+  "plan-templates-subscriptions-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -344,6 +419,11 @@ check_ids = [
   "customer-sqlite-tests",
   "customer-http-tests",
   "customer-web-tests",
+  "plan-template-domain-tests",
+  "schedule-application-tests",
+  "schedule-sqlite-tests",
+  "schedule-http-tests",
+  "schedule-web-tests",
   "root-check"
 ]
 
