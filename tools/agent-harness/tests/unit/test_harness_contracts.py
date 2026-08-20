@@ -70,6 +70,10 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual(project.classify("apps/api/src/customer-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/schedule-api.test.ts"), "test")
+        self.assertEqual(project.classify("apps/api/src/kitchen-plan-api.test.ts"), "test")
+        self.assertEqual(
+            project.classify("apps/web/src/kitchen-plan-screen.test.tsx"), "test"
+        )
         self.assertEqual(project.classify("apps/web/src/schedule-screen.test.tsx"), "test")
         self.assertEqual(
             project.classify(
@@ -109,6 +113,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
+                "kitchen-plan-persistence-review-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "recipe-http-tests",
@@ -126,6 +131,12 @@ class ProjectAdapterTests(unittest.TestCase):
                 "kitchen-day-domain-tests",
                 "planning-scope-application-tests",
                 "exact-planner-tests",
+                "kitchen-plan-domain-tests",
+                "kitchen-plan-application-tests",
+                "kitchen-plan-sqlite-tests",
+                "kitchen-plan-http-tests",
+                "kitchen-plan-web-tests",
+                "kitchen-plan-smoke",
                 "root-build",
                 "root-check",
             },
@@ -139,10 +150,13 @@ class ProjectAdapterTests(unittest.TestCase):
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
+                "kitchen-plan-persistence-review-protected-contract",
                 "workspace-coverage",
                 "recipe-http-tests",
                 "customer-http-tests",
                 "schedule-http-tests",
+                "kitchen-plan-http-tests",
+                "kitchen-plan-smoke",
                 "root-build",
                 "root-check",
             },
@@ -156,10 +170,13 @@ class ProjectAdapterTests(unittest.TestCase):
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
+                "kitchen-plan-persistence-review-protected-contract",
                 "workspace-coverage",
                 "recipe-web-tests",
                 "customer-web-tests",
                 "schedule-web-tests",
+                "kitchen-plan-web-tests",
+                "kitchen-plan-smoke",
                 "root-build",
                 "root-check",
             },
@@ -173,10 +190,12 @@ class ProjectAdapterTests(unittest.TestCase):
                 "customer-constraints-protected-contract",
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
+                "kitchen-plan-persistence-review-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "customer-sqlite-tests",
                 "schedule-sqlite-tests",
+                "kitchen-plan-sqlite-tests",
                 "root-build",
                 "root-check",
             },

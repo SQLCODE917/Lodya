@@ -10,6 +10,22 @@ export {
   parseUpdateCustomerRequest,
 } from "./customer-contract.js";
 export {
+  type CustomerMenuJson,
+  type DishRequirementJson,
+  type GenerateKitchenPlanRequestJson,
+  type KitchenDayPlanJson,
+  type PlannedMealJson,
+  type PlanRevisionHistoryResponseJson,
+  type PlanRevisionJson,
+  parseGenerateKitchenPlanRequest,
+  parsePlanRevisionHistoryResponse,
+  parseReplaceKitchenPlanRequest,
+  parseStoredPlanResponse,
+  type ReplaceKitchenPlanRequestJson,
+  type StoredPlanJson,
+  type StoredPlanResponseJson,
+} from "./kitchen-plan-contract.js";
+export {
   type ApiErrorJson,
   type ApiIssueJson,
   type ContractParseResult,

@@ -73,8 +73,26 @@
 - Run exact Planner and independent brute-force oracle tests for optimality, infeasibility, Search
   Budget boundaries, fixed-only plans, pruning, canonical tie-breaks, deterministic counters, and a
   20-Subscription easy case.
-- Verify no Kitchen Day Plan persistence or HTTP endpoint exists and modern Workspaces reject exact
-  relative-import paths into legacy `src`.
+- Verify the frozen `/api/kitchen-day-plans` route and Leaf 6 table names remain absent, and modern
+  Workspaces reject exact relative-import paths into legacy `src`.
+- Run the protected Kitchen Plan Persistence and Review contract through public Domain,
+  Application, SQLite, HTTP, retained-resource, restart, and prior-menu boundaries.
+- Run Stored Plan and Plan Revision Domain tests for metadata, immutable structure, exact Dish
+  Requirements, complete-plan membership, every retained hard constraint, and ordered diagnostics.
+- Run Kitchen Plan fake-Port and use-case tests for validation-before-read, Planner failures,
+  current-scope replacement, missing-reference precedence, optimistic conflicts, and exceptional
+  infrastructure failures.
+- Run migration 004 and SQLite mapping tests for empty and v3 upgrades, idempotency, checksum
+  mismatch, foreign keys, immutable row triggers, exact malformed-row diagnostics, atomic rollback
+  at every insert stage, same-date races, stale replacements, and prior-menu reads.
+- Run strict Kitchen Plan request and response contracts plus HTTP tests for generate, current read,
+  complete replacement, history, every status class, exact issue paths, and sanitized failures.
+- Run `/plans` browser and API-client tests for loading, empty, error, generation, complete editing,
+  retained values, pending operations, filtered Recipe selectors, Dish Requirements, immutable
+  history inspection, explicit manual optimality semantics, routing, labels, and keyboard use.
+- Run `npm run smoke:kitchen-plans` against the real API, Vite proxy, and file SQLite database;
+  generate and replace a plan, restart the API, read both revisions, and confirm retained Recipe,
+  Customer, Plan Template, and Subscription routes.
 
 ## 4. Documentation checks
 

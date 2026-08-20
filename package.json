@@ -20,8 +20,8 @@
     "build": "npm run build:legacy && npm run build:workspaces",
     "build:legacy": "tsc -p tsconfig.json",
     "build:workspaces": "npm run check:boundaries && tsc -b tsconfig.workspaces.json && npm run build:browser --workspace @lodya/web",
-    "format": "biome format --write apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts jest.config.js tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json",
-    "format:check": "biome format apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts jest.config.js tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json",
+    "format": "biome format --write apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts jest.config.js tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json tools/product/tests/fixtures/kitchen-plan-persistence-review-contract-v1.json tools/product/tests/smoke",
+    "format:check": "biome format apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts jest.config.js tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json tools/product/tests/fixtures/kitchen-plan-persistence-review-contract-v1.json tools/product/tests/smoke",
     "lint": "biome lint .",
     "typecheck": "npm run typecheck:legacy && npm run typecheck:workspaces",
     "typecheck:legacy": "tsc --noEmit -p tsconfig.json",
@@ -34,6 +34,7 @@
     "test:legacy": "jest --coverage",
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
+    "smoke:kitchen-plans": "npm run build:workspaces && node tools/product/tests/smoke/kitchen-plan-workflow.mjs",
     "coverage": "npm test",
     "test-debug": "node inspect node_modules/.bin/jest --no-cache",
     "test-debug-suite": "node inspect node_modules/.bin/jest --no-cache --runTestsByPath"

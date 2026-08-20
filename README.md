@@ -8,9 +8,9 @@ The existing server remains a CommonJS application under `src`.
 
 The seven modern Workspaces use strict ESM TypeScript.
 
-Recipes, Customers, Plan Templates, Subscriptions, and coordinated Kitchen Day Planning are
-canonical modern product slices. The legacy server remains isolated under `src` until the
-Application Shell roadmap leaf replaces its root runtime.
+Recipes, Customers, Plan Templates, Subscriptions, coordinated Kitchen Day Planning, and durable
+Plan Revisions are canonical modern product slices. The legacy server remains isolated under
+`src` until the Application Shell roadmap leaf replaces its root runtime.
 
 ## Setup
 
@@ -58,14 +58,16 @@ npm run dev --workspace @lodya/web
 Open `http://127.0.0.1:5173/recipes` for Recipes or
 `http://127.0.0.1:5173/customers` for Customers and their hard Recipe exclusions. Open
 `http://127.0.0.1:5173/schedule` to maintain reusable Plan Templates and inclusive,
-non-overlapping Customer Subscriptions.
+non-overlapping Customer Subscriptions. Open `http://127.0.0.1:5173/plans` to generate, review,
+and manually revise a durable Kitchen Plan for one Service Date.
 
-The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. All four record families share
-`.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
+The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. All records and Plan Revisions
+share `.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
 `LODYA_DATABASE_PATH` when starting the API. Record identifiers are generated locally, and Lodya
-has no account or login workflow. The planner-facing Active Subscription query is an Application
-use case; it is intentionally not an HTTP endpoint. Coordinated planning is also Application-only:
-it returns an in-memory plan and does not add a database table, API route, or Web screen.
+has no account or login workflow. The planner-facing Active Subscription query remains an
+Application-only use case. Exact coordinated generation is available through `/api/kitchen-plans`;
+only a proven Planner success is stored. Manual replacements validate the complete plan against
+current records, create an immutable revision, and make no optimality claim.
 
 Populate the development database with the 100 fixed prototype Recipes at any time:
 
@@ -96,6 +98,10 @@ without generating Customer Menus. The coordinated Planner then builds one canon
 enforces Customer Menu hard constraints, and performs deterministic exact branch-and-bound search
 across all Active Subscriptions. A success proves the minimum distinct Daily Dish Count;
 infeasibility and Search Budget exhaustion remain explicit failures without partial plans.
+SQLite stores each accepted complete Kitchen Day Plan as an immutable Plan Revision, maintains one
+optimistically replaced current pointer per Service Date, and derives ordered Dish Requirements
+from all Recipe assignments. The current revision also supplies exact prior-day Customer Menus to
+later planning scopes.
 
 Package-internal paths are not public imports.
 

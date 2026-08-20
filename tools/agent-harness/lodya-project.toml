@@ -32,26 +32,32 @@ test_roots = [
   "tools/architecture/tests/",
   "tools/product/tests/",
   "apps/api/src/customer-api.test.ts",
+  "apps/api/src/kitchen-plan-api.test.ts",
   "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/recipe-api.test.ts",
   "apps/api/src/runtime-config.test.ts",
   "apps/api/src/schedule-api.test.ts",
   "apps/web/src/customer-api-client.test.ts",
   "apps/web/src/customer-catalog.test.tsx",
+  "apps/web/src/kitchen-plan-api-client.test.ts",
+  "apps/web/src/kitchen-plan-screen.test.tsx",
   "apps/web/src/main.test.tsx",
   "apps/web/src/recipe-api-client.test.ts",
   "apps/web/src/recipe-catalog.test.tsx",
   "apps/web/src/schedule-api-client.test.ts",
   "apps/web/src/schedule-screen.test.tsx",
   "packages/adapters/src/sqlite-customer-repository.test.ts",
+  "packages/adapters/src/sqlite-kitchen-plan.test.ts",
   "packages/adapters/src/sqlite-recipe-repository.test.ts",
   "packages/adapters/src/sqlite-plan-template-subscription.test.ts",
   "packages/api-contracts/src/customer-contract.test.ts",
+  "packages/api-contracts/src/kitchen-plan-contract.test.ts",
   "packages/api-contracts/src/recipe-contract.test.ts",
   "packages/api-contracts/src/schedule-contract.test.ts",
   "packages/application/src/active-subscriptions.test.ts",
   "packages/application/src/exact-kitchen-day-planner.test.ts",
   "packages/application/src/generate-kitchen-day-plan.test.ts",
+  "packages/application/src/kitchen-plan-use-cases.test.ts",
   "packages/application/src/planner-oracle.test.ts",
   "packages/application/src/planning-scope-builder.test.ts",
   "packages/application/src/planning-test-fixtures.ts",
@@ -63,12 +69,14 @@ test_roots = [
   "packages/application/src/subscription-use-cases.test.ts",
   "packages/domain/src/customer.test.ts",
   "packages/domain/src/customer-menu.test.ts",
+  "packages/domain/src/kitchen-plan.test.ts",
   "packages/domain/src/planning-scope.test.ts",
   "packages/domain/src/recipe-eligibility.test.ts",
   "packages/domain/src/recipe.test.ts",
   "packages/domain/src/plan-template.test.ts",
   "packages/domain/src/subscription.test.ts",
   "packages/test-support/src/fake-customer-repository.test.ts",
+  "packages/test-support/src/fake-kitchen-plan-repository.test.ts",
   "packages/test-support/src/fake-planning.test.ts",
   "packages/test-support/src/fake-recipe-repository.test.ts",
   "packages/test-support/src/fake-schedule-repositories.test.ts"
@@ -142,6 +150,63 @@ argv = [
   "node", "--test", "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"
 ]
 reason = "coordinated optimal planning, deterministic Search Budget behavior, and the no-persistence boundary must satisfy the frozen public contract"
+
+[[checks]]
+id = "kitchen-plan-persistence-review-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_kitchen_plan_persistence_review_contract.mjs"
+]
+reason = "durable exact-plan generation, complete replacement, immutable history, and prior-menu integration must satisfy the frozen public contract"
+
+[[checks]]
+id = "kitchen-plan-domain-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/domain/src/kitchen-plan.test.ts",
+  "packages/domain/src/customer-menu.test.ts"
+]
+reason = "Stored Plan structure, revision semantics, Dish Requirements, and retained hard constraints require pure Domain tests"
+
+[[checks]]
+id = "kitchen-plan-application-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/application/src/kitchen-plan-use-cases.test.ts",
+  "packages/test-support/src/fake-kitchen-plan-repository.test.ts"
+]
+reason = "generation, complete replacement, optimistic concurrency, reference precedence, and fake Port conformance require Application tests"
+
+[[checks]]
+id = "kitchen-plan-sqlite-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/adapters/src/sqlite-kitchen-plan.test.ts"
+]
+reason = "migration 004, immutable revisions, mapping diagnostics, atomic writes, races, and prior-menu reads require real SQLite tests"
+
+[[checks]]
+id = "kitchen-plan-http-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/api-contracts/src/kitchen-plan-contract.test.ts",
+  "apps/api/src/kitchen-plan-api.test.ts"
+]
+reason = "strict Kitchen Plan contracts, exact status classes, full replacement, and sanitized failures require HTTP tests"
+
+[[checks]]
+id = "kitchen-plan-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/kitchen-plan-api-client.test.ts",
+  "apps/web/src/kitchen-plan-screen.test.tsx",
+  "apps/web/src/main.test.tsx"
+]
+reason = "Plan generation, review, editing, immutable history, retained states, and API parsing require browser-unit tests"
+
+[[checks]]
+id = "kitchen-plan-smoke"
+argv = ["npm", "run", "smoke:kitchen-plans"]
+reason = "the real API, Vite proxy, file SQLite database, restart, and retained routes must work together"
 
 [[checks]]
 id = "workspace-coverage"
@@ -333,6 +398,7 @@ check_ids = [
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
+  "kitchen-plan-persistence-review-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -340,11 +406,23 @@ check_ids = [
 
 [[path_rules]]
 prefix = "apps/api/"
-check_ids = ["recipe-http-tests", "customer-http-tests", "schedule-http-tests"]
+check_ids = [
+  "recipe-http-tests",
+  "customer-http-tests",
+  "schedule-http-tests",
+  "kitchen-plan-http-tests",
+  "kitchen-plan-smoke"
+]
 
 [[path_rules]]
 prefix = "apps/web/"
-check_ids = ["recipe-web-tests", "customer-web-tests", "schedule-web-tests"]
+check_ids = [
+  "recipe-web-tests",
+  "customer-web-tests",
+  "schedule-web-tests",
+  "kitchen-plan-web-tests",
+  "kitchen-plan-smoke"
+]
 
 [[path_rules]]
 prefix = "packages/"
@@ -355,6 +433,7 @@ check_ids = [
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
+  "kitchen-plan-persistence-review-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -362,7 +441,12 @@ check_ids = [
 
 [[path_rules]]
 prefix = "packages/domain/"
-check_ids = ["customer-domain-tests", "plan-template-domain-tests", "kitchen-day-domain-tests"]
+check_ids = [
+  "customer-domain-tests",
+  "plan-template-domain-tests",
+  "kitchen-day-domain-tests",
+  "kitchen-plan-domain-tests"
+]
 
 [[path_rules]]
 prefix = "packages/application/"
@@ -370,7 +454,8 @@ check_ids = [
   "customer-application-tests",
   "schedule-application-tests",
   "planning-scope-application-tests",
-  "exact-planner-tests"
+  "exact-planner-tests",
+  "kitchen-plan-application-tests"
 ]
 
 [[path_rules]]
@@ -378,16 +463,26 @@ prefix = "packages/test-support/"
 check_ids = [
   "customer-application-tests",
   "schedule-application-tests",
-  "planning-scope-application-tests"
+  "planning-scope-application-tests",
+  "kitchen-plan-application-tests"
 ]
 
 [[path_rules]]
 prefix = "packages/adapters/"
-check_ids = ["recipe-sqlite-tests", "customer-sqlite-tests", "schedule-sqlite-tests"]
+check_ids = [
+  "recipe-sqlite-tests",
+  "customer-sqlite-tests",
+  "schedule-sqlite-tests",
+  "kitchen-plan-sqlite-tests"
+]
 
 [[path_rules]]
 prefix = "packages/api-contracts/"
-check_ids = ["customer-http-tests", "schedule-http-tests"]
+check_ids = ["customer-http-tests", "schedule-http-tests", "kitchen-plan-http-tests"]
+
+[[path_rules]]
+prefix = "tools/product/tests/smoke/"
+check_ids = ["kitchen-plan-smoke"]
 
 [[path_rules]]
 prefix = "package.json"
@@ -398,6 +493,7 @@ check_ids = [
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
+  "kitchen-plan-persistence-review-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
@@ -415,6 +511,12 @@ check_ids = [
   "kitchen-day-domain-tests",
   "planning-scope-application-tests",
   "exact-planner-tests",
+  "kitchen-plan-domain-tests",
+  "kitchen-plan-application-tests",
+  "kitchen-plan-sqlite-tests",
+  "kitchen-plan-http-tests",
+  "kitchen-plan-web-tests",
+  "kitchen-plan-smoke",
   "root-build",
   "root-check"
 ]
@@ -427,6 +529,7 @@ check_ids = [
   "customer-constraints-protected-contract",
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
+  "kitchen-plan-persistence-review-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -488,6 +591,11 @@ check_ids = [
   "kitchen-day-domain-tests",
   "planning-scope-application-tests",
   "exact-planner-tests",
+  "kitchen-plan-domain-tests",
+  "kitchen-plan-application-tests",
+  "kitchen-plan-sqlite-tests",
+  "kitchen-plan-http-tests",
+  "kitchen-plan-web-tests",
   "root-check"
 ]
 

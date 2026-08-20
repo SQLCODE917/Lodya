@@ -1,21 +1,40 @@
 export {
-  CUSTOMER_CONSTRAINTS_MIGRATION,
-  migrateCustomerConstraints,
-} from "./sqlite-customer-migration.js";
-export {
-  type CustomerRows,
   CustomerMappingError,
+  type CustomerRows,
   mapCustomerToRows,
   mapRowsToCustomer,
   type SqliteCustomerConstraintRow,
   type SqliteCustomerRow,
 } from "./sqlite-customer-mapping.js";
+export {
+  CUSTOMER_CONSTRAINTS_MIGRATION,
+  migrateCustomerConstraints,
+} from "./sqlite-customer-migration.js";
 export { SqliteCustomerRepository } from "./sqlite-customer-repository.js";
-export { SqlitePlanTemplateRepository } from "./sqlite-plan-template-repository.js";
+export {
+  KitchenPlanMappingError,
+  mapPlanRevisionToRows,
+  mapRowsToPlanRevision,
+  mapRowsToStoredPlan,
+  type PlanRevisionRows,
+  type SqlitePlanRevisionAssignmentRow,
+  type SqlitePlanRevisionDishRequirementRow,
+  type SqlitePlanRevisionMealRow,
+  type SqlitePlanRevisionMenuRow,
+  type SqlitePlanRevisionRow,
+  type SqliteStoredPlanRow,
+} from "./sqlite-kitchen-plan-mapping.js";
+export {
+  KITCHEN_PLAN_PERSISTENCE_MIGRATION,
+  migrateKitchenPlanPersistence,
+  PLAN_REVISION_IMMUTABLE_DIAGNOSTIC,
+} from "./sqlite-kitchen-plan-migration.js";
+export { SqliteKitchenPlanRepository } from "./sqlite-kitchen-plan-repository.js";
 export {
   openSqliteLodyaStore,
   type SqliteLodyaStore,
 } from "./sqlite-lodya-store.js";
+export { SqlitePlanTemplateRepository } from "./sqlite-plan-template-repository.js";
 export {
   mapRecipeToRows,
   mapRowsToRecipe,
@@ -42,15 +61,15 @@ export {
   mapRowsToPlanTemplate,
   mapRowToSubscription,
   mapSubscriptionToRow,
-  type PlanTemplateRows,
   PlanTemplateMappingError,
+  type PlanTemplateRows,
   type SqliteFixedRecipeRow,
   type SqliteMealRequirementRow,
   type SqlitePlanTemplateRow,
   type SqliteSubscriptionRow,
   type SqliteTemplateDayRow,
-  type SubscriptionRow,
   SubscriptionMappingError,
+  type SubscriptionRow,
 } from "./sqlite-schedule-mapping.js";
 export {
   migratePlanTemplatesAndSubscriptions,

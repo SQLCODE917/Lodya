@@ -10,22 +10,11 @@ export {
   validateCustomer,
 } from "./customer.js";
 export {
-  isRecipeId,
-  MEAL_TYPES,
-  type MealType,
-  type Recipe,
-  type RecipeCandidate,
-  type RecipeId,
-  type RecipeValidationIssue,
-  type RecipeValidationResult,
-  validateRecipe,
-} from "./recipe.js";
-export {
-  countDailyDishes,
   type CustomerMenu,
   type CustomerMenuCandidate,
   type CustomerMenuValidationContext,
   type CustomerMenuValidationResult,
+  countDailyDishes,
   EXACT_PLANNER_VERSION,
   type KitchenDayPlan,
   type KitchenDayPlanCandidate,
@@ -47,10 +36,23 @@ export {
   validateSearchBudget,
 } from "./kitchen-day-planning.js";
 export {
-  evaluateRecipeEligibility,
-  type RecipeEligibilityExclusion,
-  type RecipeEligibilityResult,
-} from "./recipe-eligibility.js";
+  type DishRequirement,
+  type DishRequirementCandidate,
+  deriveDishRequirements,
+  isPlanRevisionId,
+  type KitchenPlanValidationIssue,
+  type PlanRevision,
+  type PlanRevisionCandidate,
+  type PlanRevisionId,
+  type PlanRevisionSource,
+  type PlanRevisionValidationResult,
+  type StoredPlan,
+  type StoredPlanCandidate,
+  type StoredPlanValidationResult,
+  validateKitchenDayPlanStructure,
+  validatePlanRevision,
+  validateStoredPlan,
+} from "./kitchen-plan.js";
 export {
   isPlanTemplateId,
   type MealRequirement,
@@ -67,20 +69,36 @@ export {
   validatePlanTemplateRecipeCompatibility,
 } from "./plan-template.js";
 export {
+  isRecipeId,
+  MEAL_TYPES,
+  type MealType,
+  type Recipe,
+  type RecipeCandidate,
+  type RecipeId,
+  type RecipeValidationIssue,
+  type RecipeValidationResult,
+  validateRecipe,
+} from "./recipe.js";
+export {
+  evaluateRecipeEligibility,
+  type RecipeEligibilityExclusion,
+  type RecipeEligibilityResult,
+} from "./recipe-eligibility.js";
+export {
   isServiceDate,
   isSubscriptionActive,
   isSubscriptionId,
   previousServiceDate,
-  selectTemplateDay,
   type SelectedTemplateDay,
   type ServiceDate,
   type ServiceDateValidationResult,
   type Subscription,
   type SubscriptionCandidate,
   type SubscriptionId,
-  subscriptionRangesOverlap,
   type SubscriptionValidationIssue,
   type SubscriptionValidationResult,
+  selectTemplateDay,
+  subscriptionRangesOverlap,
   validateServiceDate,
   validateSubscription,
 } from "./subscription.js";

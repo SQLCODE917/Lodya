@@ -1,14 +1,21 @@
+import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { createServer } from "node:http";
 import { dirname } from "node:path";
 
 import { openSqliteLodyaStore } from "@lodya/adapters";
 import {
+  createActiveSubscriptionQuery,
   createCustomerUseCases,
+  createExactKitchenDayPlanner,
+  createGenerateKitchenDayPlanUseCase,
+  createKitchenPlanUseCases,
+  createPlanningScopeBuilder,
   createPlanTemplateUseCases,
   createRecipeUseCases,
   createSubscriptionUseCases,
 } from "@lodya/application";
+import type { PlanRevisionId } from "@lodya/domain";
 
 import { createLodyaHttpHandler } from "./lodya-http.js";
 
@@ -27,6 +34,28 @@ export async function startLodyaApi(options: StartLodyaApiOptions): Promise<Lody
   if (options.databasePath !== ":memory:")
     await mkdir(dirname(options.databasePath), { recursive: true });
   const store = openSqliteLodyaStore(options.databasePath);
+  const activeSubscriptions = createActiveSubscriptionQuery(
+    store.subscriptionRepository,
+    store.customerRepository,
+    store.planTemplateRepository,
+  );
+  const planningScope = createPlanningScopeBuilder(
+    activeSubscriptions,
+    store.recipeRepository,
+    store.kitchenPlanRepository,
+  );
+  const generation = createGenerateKitchenDayPlanUseCase(
+    planningScope,
+    createExactKitchenDayPlanner(),
+  );
+  const kitchenPlans = createKitchenPlanUseCases({
+    repository: store.kitchenPlanRepository,
+    generation,
+    scopeBuilder: planningScope,
+    revisionIdFactory: {
+      createPlanRevisionId: () => randomUUID() as PlanRevisionId,
+    },
+  });
   const server = createServer(
     createLodyaHttpHandler(
       createCustomerUseCases(store.customerRepository),
@@ -37,6 +66,7 @@ export async function startLodyaApi(options: StartLodyaApiOptions): Promise<Lody
         store.customerRepository,
         store.planTemplateRepository,
       ),
+      kitchenPlans,
     ),
   );
   const host = options.host ?? "127.0.0.1";

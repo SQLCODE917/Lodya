@@ -44,6 +44,14 @@ describe("Lodya workspace routing", () => {
       listRecipes: async () => [],
       listCustomers: async () => [],
     };
+    const kitchenPlanClient = {
+      getKitchenPlan: async () => null,
+      listRevisions: async () => [],
+      generateKitchenPlan: async () => ({ kind: "success" as const, storedPlan: null as never }),
+      replaceKitchenPlan: async () => ({ kind: "success" as const, storedPlan: null as never }),
+      listRecipes: async () => [],
+      listCustomers: async () => [],
+    };
     const { rerender } = render(
       <LodyaWorkspace pathname="/customers" customerCatalogProps={{ client: customerClient }} />,
     );
@@ -53,6 +61,11 @@ describe("Lodya workspace routing", () => {
       <LodyaWorkspace pathname="/schedule" scheduleScreenProps={{ client: scheduleClient }} />,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeTruthy();
+
+    rerender(
+      <LodyaWorkspace pathname="/plans" kitchenPlanScreenProps={{ client: kitchenPlanClient }} />,
+    );
+    expect(await screen.findByRole("heading", { level: 1, name: "Kitchen Plans" })).toBeTruthy();
 
     rerender(<LodyaWorkspace pathname="/recipes" recipeCatalogProps={{ client: recipeClient }} />);
     expect(await screen.findByRole("heading", { level: 1, name: "Recipe Catalog" })).toBeTruthy();
