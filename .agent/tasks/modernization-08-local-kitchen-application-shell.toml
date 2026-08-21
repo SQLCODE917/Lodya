@@ -1,0 +1,195 @@
+schema_version = 1
+task_id = "modernization-08-local-kitchen-application-shell"
+title = "Local Kitchen Application Shell"
+status = "ready_for_implementation"
+series_id = "lodya-modernization-v1"
+task_class = "orchestration"
+model_profile = "gpt-5-6-sol"
+baseline_revision = "20eab7e66799c89d60cd00fa40f1f5d3af9f177a"
+tdd_path = "docs/2026-08-13-local-kitchen-ui.md"
+tdd_sha256 = "bc933b6df5058c802ca3a86d52d2e6af686270d5ed545e4e1be40a10450ab076"
+goal = "Run the complete local Kitchen Day Planner from root commands through one same-origin production runtime and one accessible four-view Application Shell."
+depends_on = ["modernization-07-kitchen-plan-persistence-review"]
+allowed_paths = [
+  "README.md",
+  "package.json",
+  "package-lock.json",
+  "tsoa.json",
+  "vitest.config.mts",
+  "docs/CHECK_PLAN.md",
+  "src/index.ts",
+  "apps/api/",
+  "apps/web/",
+  "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/",
+  "tools/product/tests/smoke/"
+]
+reference_paths = [
+  "docs/2026-08-13-modernization.md",
+  "docs/2026-08-13-kitchen-plan-review.md",
+  ".agent/tasks/modernization-07-kitchen-plan-persistence-review.toml",
+  ".agent/receipts/modernization-07-kitchen-plan-persistence-review.json",
+  "docs/2026-08-13-import-export-and-zerosheets-retirement.md",
+  "docs/agent/architecture.md",
+  "docs/agent/api.md",
+  "docs/agent/web.md",
+  "docs/agent/testing.md",
+  "docs/agent/harness.md"
+]
+stop_conditions = [
+  "a protected specification, acceptance test, contract fixture, or promoted dependency receipt changes",
+  "the Web Application imports Node, SQLite, Domain, Application, Adapter, or API implementation code",
+  "production browser and API traffic require separate listeners or origins",
+  "an unknown API route falls through to the browser entry point",
+  "a Local Runtime startup failure exposes a stack trace or emits duplicate diagnostics",
+  "shutdown leaves an HTTP listener or SQLite connection open",
+  "a login, account, authentication, service worker, offline database, external service, canonical record, or SQLite migration enters this leaf",
+  "the frozen root start, dev, Swagger, or nodemon command strings change",
+  "the Workspace coverage floor drops below 92 percent statements, lines, and functions or 87 percent branches",
+  "the build changes tracked Swagger output"
+]
+
+[readiness]
+authority = "The accepted Local Kitchen Application Shell TDD owns browser navigation, same-origin production hosting, local runtime lifecycle, root development orchestration, and cross-view accessibility."
+contract_family = "local-kitchen-application-shell"
+dominant_outcome = "The Kitchen User can start one local product, navigate every completed workflow without an account, and receive accessible, canonical feedback."
+failure_policy = "Route, typed API, validation, asset, SQLite startup, child-process, and shutdown failures remain distinct, sanitized, visible, and deterministic."
+legacy_disposition = "The legacy Express listener is replaced by a narrow root launcher while frozen root command strings and Swagger output remain intact; Leaf 9 retires the remaining legacy fixtures and imports."
+negative_proof = "Protected, architecture, browser, accessibility, runtime, and process-smoke tests reject outward Web imports, unknown-route fallthrough, missing labels, stack inspection, duplicate submission, orphan services, open resources, account controls, and changed frozen root commands."
+public_entry_point = "The public LodyaApplicationShell and startLodyaRuntime exports, the four browser routes, and the unchanged root start and development commands."
+scope_policy = "Only Application Shell integration, same-origin Local Runtime hosting, root launch orchestration, accessibility repairs, repeatable checks, and supporting documentation can change."
+side_effect_boundary = "The Local Runtime opens one existing SQLite store and one HTTP listener; browser writes continue exclusively through existing typed APIs and successful writes refresh canonical values."
+unresolved_decisions = []
+
+[budget]
+maximum_production_files = 45
+maximum_test_files = 24
+maximum_production_diff_lines = 5000
+
+[[protected_artifacts]]
+kind = "json-schema"
+path = ".agent/schemas/task-manifest-v1.schema.json"
+sha256 = "8f294b8f995b8f05b0a80a7d081534ce333441bede65e7e15cd00b7d415be2f0"
+
+[[protected_artifacts]]
+kind = "leaf-tdd"
+path = "docs/2026-08-13-local-kitchen-ui.md"
+sha256 = "bc933b6df5058c802ca3a86d52d2e6af686270d5ed545e4e1be40a10450ab076"
+
+[[protected_artifacts]]
+kind = "acceptance-test"
+path = "tools/product/tests/acceptance/test_local_kitchen_application_shell_contract.mjs"
+sha256 = "3a859b4a4dbb9394dc301eb9f61a0fb0fd2a6ce60442fdbf4216d44cf0ec0a09"
+
+[[protected_artifacts]]
+kind = "fixture"
+path = "tools/product/tests/fixtures/local-kitchen-application-shell-contract-v1.json"
+sha256 = "941bd7573b1b2528bfb243468b3d4c89c767e1256afc709ed179eb1800d2475b"
+
+[[acceptance]]
+id = "clean-root-install"
+argv = ["npm", "ci", "--no-audit", "--no-fund"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-build"
+argv = ["npm", "run", "build"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "root-check"
+argv = ["npm", "run", "check"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "workspace-tests-and-coverage"
+argv = ["npm", "run", "test:workspaces"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "local-kitchen-application-shell-protected-contract"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_local_kitchen_application_shell_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "application-shell-web-tests"
+argv = ["npm", "exec", "--", "vitest", "run", "apps/web/src/application-shell.test.tsx", "apps/web/src/main.test.tsx"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "local-runtime-tests"
+argv = ["npm", "exec", "--", "vitest", "run", "apps/api/src/local-runtime.test.ts", "apps/api/src/runtime-config.test.ts"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "local-runtime-smoke"
+argv = ["npm", "run", "smoke:local-runtime"]
+timeout_seconds = 240
+profile = "portable-local"
+
+[[acceptance]]
+id = "development-runtime-smoke"
+argv = ["npm", "run", "smoke:dev-runtime"]
+timeout_seconds = 240
+profile = "portable-local"
+
+[[acceptance]]
+id = "kitchen-plan-persistence-review-protected-contract-retained"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_kitchen_plan_persistence_review_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "coordinated-kitchen-day-planning-protected-contract-retained"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "plan-templates-subscriptions-protected-contract-retained"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "customer-constraints-protected-contract-retained"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "recipe-catalog-protected-contract-retained"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "monorepo-boundaries-protected-contract-retained"
+argv = ["node", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"]
+timeout_seconds = 300
+profile = "portable-local"
+
+[[acceptance]]
+id = "architecture-unit-contract-retained"
+argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "first-leaf-protected-contract-retained"
+argv = ["python3", "-m", "unittest", "discover", "-s", "tools/agent-harness/tests/acceptance", "-p", "test_first_leaf_contract.py", "-v"]
+timeout_seconds = 180
+profile = "portable-local"
+
+[[acceptance]]
+id = "agent-harness-unit-contract-retained"
+argv = ["python3", "-m", "unittest", "discover", "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"]
+timeout_seconds = 180
+profile = "portable-local"

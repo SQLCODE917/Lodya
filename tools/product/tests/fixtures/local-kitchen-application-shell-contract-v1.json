@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "routes": [
+    {
+      "path": "/recipes",
+      "label": "Recipes",
+      "heading": "Recipe Catalog"
+    },
+    {
+      "path": "/customers",
+      "label": "Customers",
+      "heading": "Customers"
+    },
+    {
+      "path": "/schedule",
+      "label": "Schedule",
+      "heading": "Schedule"
+    },
+    {
+      "path": "/plans",
+      "label": "Plans",
+      "heading": "Kitchen Plans"
+    }
+  ],
+  "landing_route": "/recipes",
+  "not_found_heading": "Page not found",
+  "default_host": "127.0.0.1",
+  "default_port": 8001,
+  "startup_error_code": "SQLITE_OPEN_FAILED"
+}

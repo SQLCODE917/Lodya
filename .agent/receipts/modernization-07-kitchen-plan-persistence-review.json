@@ -1,0 +1,44 @@
+{
+  "artifacts": {
+    "receipt-chain": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-07-kitchen-plan-persistence-review/candidate-01/receipt-chain-status.json",
+      "sha256": "306c1dc944220c173ca3b76877a50cfd1d88f86519e3c1550c473c052fe32d60"
+    },
+    "retrospective": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-07-kitchen-plan-persistence-review/candidate-01/retrospective.json",
+      "sha256": "f0173e28f4d9e6619bc9d7af924e249380c27032e9afae5f936db8f1731ae6fc"
+    }
+  },
+  "created_at": "2026-08-21T00:00:06.805724+00:00",
+  "fields": {
+    "candidate": "candidate-01",
+    "closure": "verified"
+  },
+  "git": {
+    "branch": "nCr_algorithm",
+    "head": "20eab7e66799c89d60cd00fa40f1f5d3af9f177a",
+    "parents": [
+      "0d3f4e79782df619f804560f7b61486ceac82c76"
+    ],
+    "worktree_clean": true,
+    "worktree_detected": true
+  },
+  "input_records": {
+    "goals": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-07-kitchen-plan-persistence-review/candidate-01/goal-report-receipt.json",
+      "sha256": "214dc005fe96306e8fcf78c6f16058de99a4594f9ff551ad92cd1c632bd02dd0"
+    },
+    "lifecycle": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-07-kitchen-plan-persistence-review/candidate-01/verified-lifecycle-receipt.json",
+      "sha256": "3a80e5d285cb9154a2c965d76d827892ea07f515965cac0a2e30edb13368656d"
+    },
+    "verification": {
+      "path": "/home/serdm/.local/state/lodya/agent-runs/modernization-07-kitchen-plan-persistence-review/candidate-01/verify-checks-receipt.json",
+      "sha256": "64ad234fe573678cbfd19a231b3efc52c4a76b29adfa01468d6108d4126ade94"
+    }
+  },
+  "record_kind": "verification",
+  "result": "leaf_verified",
+  "schema_version": 1,
+  "task_id": "modernization-07-kitchen-plan-persistence-review"
+}
