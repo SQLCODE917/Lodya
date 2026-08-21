@@ -96,6 +96,10 @@ describe("Kitchen Plan API client", () => {
     await expect(
       client.replaceKitchenPlan(PLAN.service_date, REVISION_ID, "Review.", PLAN),
     ).resolves.toMatchObject({ kind: "success" });
+    expect(fetchValue.mock.calls.map(([url]) => url)).toEqual([
+      "/api/kitchen-plans",
+      "/api/kitchen-plans/2026-03-02",
+    ]);
     expect(fetchValue.mock.calls[0]?.[1]).toMatchObject({
       method: "POST",
       body: JSON.stringify({
@@ -111,6 +115,23 @@ describe("Kitchen Plan API client", () => {
         kitchen_day_plan: PLAN,
       }),
     });
+  });
+
+  it("rejects stack-shaped server details instead of inspecting them", async () => {
+    const response = json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "The request failed.",
+          issues: [],
+          stack: "private server stack",
+        },
+      },
+      500,
+    );
+    await expect(
+      createKitchenPlanApiClient(vi.fn<typeof fetch>().mockResolvedValue(response)).listRecipes(),
+    ).rejects.toBeInstanceOf(KitchenPlanApiClientError);
   });
 
   it("treats Kitchen Plan 404 reads as empty current and history", async () => {

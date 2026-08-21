@@ -54,10 +54,13 @@ describe("Recipe Catalog", () => {
 
     expect((screen.getByLabelText("Recipe identifier") as HTMLInputElement).value).toBe(NEW_ID);
     await user.type(screen.getByLabelText("Recipe name"), "Carrot Soup");
-    await user.click(screen.getByRole("checkbox", { name: "LUNCH" }));
-    await user.click(screen.getByRole("button", { name: "Add Customer Constraint Tags" }));
+    screen.getByRole("checkbox", { name: "LUNCH" }).focus();
+    await user.keyboard("[Space]");
+    screen.getByRole("button", { name: "Add Customer Constraint Tags" }).focus();
+    await user.keyboard("[Enter]");
     await user.type(screen.getByLabelText("Customer Constraint Tags 1"), "VEGAN");
-    await user.click(screen.getByRole("button", { name: "Create Recipe" }));
+    screen.getByRole("button", { name: "Create Recipe" }).focus();
+    await user.keyboard("[Enter]");
 
     const saving = screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement;
     expect(saving.disabled).toBe(true);

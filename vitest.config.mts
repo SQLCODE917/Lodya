@@ -14,6 +14,7 @@ export default defineConfig({
         "**/*test-fixtures.ts",
         "**/src/index.ts",
         "apps/api/src/dev.ts",
+        "apps/api/src/production.ts",
         "apps/api/src/development/seed-recipes.ts",
         "apps/web/src/main.tsx",
         "packages/test-support/**",

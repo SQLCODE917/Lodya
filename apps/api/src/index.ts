@@ -17,6 +17,14 @@ export {
   type StartLodyaApiOptions,
   startLodyaApi,
 } from "./lodya-api.js";
+export {
+  createLocalRuntimeHandler,
+  type LodyaRuntime,
+  LodyaStartupError,
+  LodyaWebRootError,
+  type StartLodyaRuntimeOptions,
+  startLodyaRuntime,
+} from "./local-runtime.js";
 export { createLodyaHttpHandler } from "./lodya-http.js";
 export { type RecipeApiRuntime, type StartRecipeApiOptions, startRecipeApi } from "./recipe-api.js";
 export { createRecipeHttpHandler } from "./recipe-http.js";
@@ -25,7 +33,12 @@ export {
   recipeToJson,
   recipeUpdateJsonToCandidate,
 } from "./recipe-mapping.js";
-export { type RecipeApiConfiguration, recipeApiConfiguration } from "./runtime-config.js";
+export {
+  type LodyaRuntimeConfiguration,
+  lodyaRuntimeConfiguration,
+  type RecipeApiConfiguration,
+  recipeApiConfiguration,
+} from "./runtime-config.js";
 export { createScheduleHttpHandler } from "./schedule-http.js";
 export {
   planTemplateJsonToCandidate,

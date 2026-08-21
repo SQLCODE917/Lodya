@@ -18,6 +18,7 @@
   "scripts": {
     "build": "tsc -b",
     "dev": "npm run build && node dist/dev.js",
+    "start": "node dist/production.js",
     "seed:recipes": "npm run build && node dist/development/seed-recipes.js",
     "test": "vitest run --passWithNoTests"
   },

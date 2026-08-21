@@ -1,4 +1,12 @@
 export {
+  APPLICATION_ROUTES,
+  type ApplicationRoute,
+  LodyaApplicationShell,
+  type LodyaApplicationShellProps,
+  type ResolvedApplicationRoute,
+  resolveApplicationRoute,
+} from "./application-shell.js";
+export {
   type CustomerApiClient,
   CustomerApiClientError,
   CustomerApiResponseError,
@@ -30,4 +38,3 @@ export {
   type SubscriptionWriteResult,
 } from "./schedule-api-client.js";
 export { ScheduleScreen, type ScheduleScreenProps } from "./schedule-screen.js";
-export { LodyaWorkspace, type LodyaWorkspaceProps } from "./workspace.js";

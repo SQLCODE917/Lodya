@@ -71,6 +71,10 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/schedule-api.test.ts"), "test")
         self.assertEqual(project.classify("apps/api/src/kitchen-plan-api.test.ts"), "test")
+        self.assertEqual(project.classify("apps/api/src/local-runtime.test.ts"), "test")
+        self.assertEqual(
+            project.classify("apps/web/src/application-shell.test.tsx"), "test"
+        )
         self.assertEqual(
             project.classify("apps/web/src/kitchen-plan-screen.test.tsx"), "test"
         )
@@ -94,6 +98,8 @@ class ProjectAdapterTests(unittest.TestCase):
             "test",
         )
         self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
+        self.assertEqual(project.classify("src/index.ts"), "production")
+        self.assertEqual(project.classify("tsoa.json"), "production")
         self.assertEqual(project.classify("unowned.txt"), "other")
         self.assertEqual(
             {check.id for check in project.checks_for("tools/agent-harness/src/x.py")},
@@ -114,6 +120,7 @@ class ProjectAdapterTests(unittest.TestCase):
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
                 "kitchen-plan-persistence-review-protected-contract",
+                "local-kitchen-application-shell-protected-contract",
                 "workspace-coverage",
                 "recipe-sqlite-tests",
                 "recipe-http-tests",
@@ -137,6 +144,10 @@ class ProjectAdapterTests(unittest.TestCase):
                 "kitchen-plan-http-tests",
                 "kitchen-plan-web-tests",
                 "kitchen-plan-smoke",
+                "local-runtime-tests",
+                "application-shell-web-tests",
+                "local-runtime-smoke",
+                "development-runtime-smoke",
                 "root-build",
                 "root-check",
             },
@@ -151,12 +162,16 @@ class ProjectAdapterTests(unittest.TestCase):
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
                 "kitchen-plan-persistence-review-protected-contract",
+                "local-kitchen-application-shell-protected-contract",
                 "workspace-coverage",
                 "recipe-http-tests",
                 "customer-http-tests",
                 "schedule-http-tests",
                 "kitchen-plan-http-tests",
                 "kitchen-plan-smoke",
+                "local-runtime-tests",
+                "local-runtime-smoke",
+                "development-runtime-smoke",
                 "root-build",
                 "root-check",
             },
@@ -171,12 +186,16 @@ class ProjectAdapterTests(unittest.TestCase):
                 "plan-templates-subscriptions-protected-contract",
                 "coordinated-kitchen-day-planning-protected-contract",
                 "kitchen-plan-persistence-review-protected-contract",
+                "local-kitchen-application-shell-protected-contract",
                 "workspace-coverage",
                 "recipe-web-tests",
                 "customer-web-tests",
                 "schedule-web-tests",
                 "kitchen-plan-web-tests",
                 "kitchen-plan-smoke",
+                "application-shell-web-tests",
+                "local-runtime-smoke",
+                "development-runtime-smoke",
                 "root-build",
                 "root-check",
             },
@@ -214,6 +233,17 @@ class ProjectAdapterTests(unittest.TestCase):
                 "workspace-coverage",
                 "architecture-unit-contract",
             }.issubset(planning_checks)
+        )
+        self.assertEqual(
+            {check.id for check in project.checks_for("src/index.ts")},
+            {
+                "monorepo-boundaries-protected-contract",
+                "local-kitchen-application-shell-protected-contract",
+                "local-runtime-smoke",
+                "development-runtime-smoke",
+                "root-build",
+                "root-check",
+            },
         )
 
 

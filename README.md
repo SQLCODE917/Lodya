@@ -4,13 +4,12 @@ Lodya is a local Kitchen Day Planner for a subscription meal kitchen.
 
 The repository is pre-release and under modernization.
 
-The existing server remains a CommonJS application under `src`.
-
 The seven modern Workspaces use strict ESM TypeScript.
 
 Recipes, Customers, Plan Templates, Subscriptions, coordinated Kitchen Day Planning, and durable
-Plan Revisions are canonical modern product slices. The legacy server remains isolated under
-`src` until the Application Shell roadmap leaf replaces its root runtime.
+Plan Revisions are canonical modern product slices. The Application Shell exposes all four
+Kitchen User workspaces, and one Local Runtime serves the browser and HTTP API from the same local
+origin. The CommonJS `src/index.ts` entry is now only a temporary root process launcher.
 
 ## Setup
 
@@ -29,7 +28,7 @@ The install links every package declared by the root npm Workspace.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run build` | Generate Swagger, build the legacy server, check boundaries, and build every Workspace. |
+| `npm run build` | Generate Swagger, build the root launcher, check boundaries, and build every Workspace and browser asset. |
 | `npm run format` | Format new Workspace and repository-tooling files with Biome. |
 | `npm run format:check` | Check Biome formatting without changing files. |
 | `npm run lint` | Lint new Workspace and repository-tooling files with Biome. |
@@ -37,22 +36,17 @@ The install links every package declared by the root npm Workspace.
 | `npm test` | Run legacy Jest, Workspace Vitest, and architecture unit tests. |
 | `npm run check:boundaries` | Check package imports, metadata, references, exports, and the legacy registry. |
 | `npm run check` | Run formatting, linting, typechecking, tests, and boundary checks. |
-| `npm run dev` | Run the unchanged legacy development server and Swagger generator. |
-| `npm start` | Start the compiled legacy server from `build/index.js`. |
+| `npm run dev` | Start the API, Vite browser service, API proxy, and Swagger generator. |
+| `npm start` | Start the production Local Runtime from the compiled root launcher. |
 
-The Swagger UI remains available at `http://localhost:8000/docs/` while the legacy server runs.
+Run `npm run build` before `npm start`, then open `http://127.0.0.1:8001/recipes`.
 
 ## Modern product development
 
-Build once, then run the Lodya API and Web Application in two terminals:
+Start the complete development product from one terminal:
 
 ```sh
-npm run build
-npm run dev --workspace @lodya/api
-```
-
-```sh
-npm run dev --workspace @lodya/web
+npm run dev
 ```
 
 Open `http://127.0.0.1:5173/recipes` for Recipes or
@@ -61,13 +55,19 @@ Open `http://127.0.0.1:5173/recipes` for Recipes or
 non-overlapping Customer Subscriptions. Open `http://127.0.0.1:5173/plans` to generate, review,
 and manually revise a durable Kitchen Plan for one Service Date.
 
-The API listens on `127.0.0.1:8001`, and Vite proxies `/api` to it. All records and Plan Revisions
-share `.local/lodya.sqlite`. Override those defaults with `LODYA_HOST`, `LODYA_PORT`, and
-`LODYA_DATABASE_PATH` when starting the API. Record identifiers are generated locally, and Lodya
-has no account or login workflow. The planner-facing Active Subscription query remains an
-Application-only use case. Exact coordinated generation is available through `/api/kitchen-plans`;
-only a proven Planner success is stored. Manual replacements validate the complete plan against
-current records, create an immutable revision, and make no optimality claim.
+The development API listens on `127.0.0.1:8001`, Vite listens on `127.0.0.1:5173`, and Vite
+proxies `/api` to it. `LODYA_WEB_PORT` selects another Vite port for local development.
+
+The production Local Runtime serves browser assets and `/api` through one listener at
+`127.0.0.1:8001`. All records and Plan Revisions share `.local/lodya.sqlite`. Override those
+defaults with `LODYA_HOST`, `LODYA_PORT`, and `LODYA_DATABASE_PATH`. Selecting a non-loopback host
+intentionally makes the listener reachable beyond this computer; the default does not. Record
+identifiers are generated locally, and Lodya has no account or login workflow.
+
+The planner-facing Active Subscription query remains an Application-only use case. Exact
+coordinated generation is available through `/api/kitchen-plans`; only a proven Planner success is
+stored. Manual replacements validate the complete plan against current records, create an
+immutable revision, and make no optimality claim.
 
 Populate the development database with the 100 fixed prototype Recipes at any time:
 
@@ -118,6 +118,10 @@ exact Planner isolated from the legacy Cartesian-product implementation.
 
 `src` is a temporary legacy boundary.
 
+Its `index.ts` file launches the ESM Local Runtime in production and the two Workspace development
+services in development. The remaining files under `src` are not read by the modern product and
+remain only for characterization and Leaf 9 retirement.
+
 Jest runs only legacy tests under `src` and ignores stale compiled output under `build`.
 
 Vitest owns tests for the new ESM Workspaces.
@@ -126,6 +130,7 @@ Vitest owns tests for the new ESM Workspaces.
 
 `npm run check:boundaries` rejects new legacy modules and stale migration records.
 
-Future leaf changes will move one concept to one canonical Workspace and retire its legacy paths.
+Leaf 9 will add explicit import/export boundaries and retire the remaining legacy and ZeroSheets
+paths.
 
 See `docs/2026-08-13-modernization.md` for the program roadmap.

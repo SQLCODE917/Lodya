@@ -54,9 +54,11 @@ describe("Customer Catalog", () => {
 
     expect((screen.getByLabelText("Customer identifier") as HTMLInputElement).value).toBe(NEW_ID);
     await user.type(screen.getByLabelText("Customer display name"), CUSTOMER.display_name);
-    await user.click(screen.getByRole("button", { name: "Add Customer Constraint" }));
+    screen.getByRole("button", { name: "Add Customer Constraint" }).focus();
+    await user.keyboard("[Enter]");
     await user.type(screen.getByLabelText("Customer Constraint 1"), "NO_PORK");
-    await user.click(screen.getByRole("button", { name: "Create Customer" }));
+    screen.getByRole("button", { name: "Create Customer" }).focus();
+    await user.keyboard("[Enter]");
     const saving = screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement;
     expect(saving.disabled).toBe(true);
     await user.click(saving);

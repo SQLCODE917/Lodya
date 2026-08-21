@@ -3,11 +3,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { LodyaWorkspace } from "./workspace.js";
+import { LodyaApplicationShell } from "./application-shell.js";
 
 afterEach(cleanup);
 
-describe("Lodya workspace routing", () => {
+describe("Lodya Application Shell routing", () => {
   it("mounts Schedule and Customers by pathname and retains Recipes", async () => {
     const customerClient = {
       listCustomers: async () => [],
@@ -53,21 +53,32 @@ describe("Lodya workspace routing", () => {
       listCustomers: async () => [],
     };
     const { rerender } = render(
-      <LodyaWorkspace pathname="/customers" customerCatalogProps={{ client: customerClient }} />,
+      <LodyaApplicationShell
+        pathname="/customers"
+        customerCatalogProps={{ client: customerClient }}
+      />,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Customers" })).toBeTruthy();
 
     rerender(
-      <LodyaWorkspace pathname="/schedule" scheduleScreenProps={{ client: scheduleClient }} />,
+      <LodyaApplicationShell
+        pathname="/schedule"
+        scheduleScreenProps={{ client: scheduleClient }}
+      />,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Schedule" })).toBeTruthy();
 
     rerender(
-      <LodyaWorkspace pathname="/plans" kitchenPlanScreenProps={{ client: kitchenPlanClient }} />,
+      <LodyaApplicationShell
+        pathname="/plans"
+        kitchenPlanScreenProps={{ client: kitchenPlanClient }}
+      />,
     );
     expect(await screen.findByRole("heading", { level: 1, name: "Kitchen Plans" })).toBeTruthy();
 
-    rerender(<LodyaWorkspace pathname="/recipes" recipeCatalogProps={{ client: recipeClient }} />);
+    rerender(
+      <LodyaApplicationShell pathname="/recipes" recipeCatalogProps={{ client: recipeClient }} />,
+    );
     expect(await screen.findByRole("heading", { level: 1, name: "Recipe Catalog" })).toBeTruthy();
   });
 });

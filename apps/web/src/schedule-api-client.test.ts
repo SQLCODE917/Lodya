@@ -95,6 +95,8 @@ describe("Schedule API client", () => {
     ]);
     expect(fetchValue.mock.calls[1]?.[0]).toBe(`/api/plan-templates/${TEMPLATE.id}`);
     expect(fetchValue.mock.calls[3]?.[0]).toBe(`/api/subscriptions/${SUBSCRIPTION.id}`);
+    expect(fetchValue.mock.calls[0]?.[0]).toBe("/api/plan-templates");
+    expect(fetchValue.mock.calls[2]?.[0]).toBe("/api/subscriptions");
   });
 
   it("returns parsed write errors and throws parsed list errors", async () => {

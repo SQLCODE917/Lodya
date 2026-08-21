@@ -93,6 +93,24 @@
 - Run `npm run smoke:kitchen-plans` against the real API, Vite proxy, and file SQLite database;
   generate and replace a plan, restart the API, read both revisions, and confirm retained Recipe,
   Customer, Plan Template, and Subscription routes.
+- Run the protected Local Kitchen Application Shell contract through public Web and API exports,
+  a built browser, a temporary file SQLite database, one real listener, explicit configuration,
+  startup failure, shutdown, and frozen root commands.
+- Run Application Shell tests for all four direct routes, active navigation, History restoration,
+  the local not-found view, no-account presentation, current-origin clients, and retained
+  Workspace behavior.
+- Run automated accessibility and keyboard tests for programmatic labels, visible focus order,
+  status and validation announcements, and non-color active and error indicators.
+- Run Local Runtime tests for API/static dispatch, browser fallback, content types, `GET` and
+  `HEAD`, unsafe paths, missing assets, loopback and explicit binding, sanitized SQLite startup
+  failure, listener failure cleanup, and idempotent HTTP/SQLite shutdown.
+- Run `npm run smoke:local-runtime` after a production build; use the root start command to serve
+  browser and API traffic on one origin, write and reopen SQLite state, reject invalid startup,
+  and prove process cleanup.
+- Run `npm run smoke:dev-runtime`; prove the unchanged root development command starts the API,
+  Vite, API proxy, and Swagger watcher and terminates every child on shutdown.
+- Verify generated Swagger bytes and the frozen root start, development, and nodemon command
+  strings remain unchanged.
 
 ## 4. Documentation checks
 

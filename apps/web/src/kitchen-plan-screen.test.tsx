@@ -142,7 +142,8 @@ describe("Kitchen Plan screen", () => {
     const budget = screen.getByLabelText("Maximum explored nodes");
     await user.clear(budget);
     await user.type(budget, "10");
-    await user.click(screen.getByRole("button", { name: "Generate Kitchen Plan" }));
+    screen.getByRole("button", { name: "Generate Kitchen Plan" }).focus();
+    await user.keyboard("[Enter]");
     const pending = screen.getByRole("button", { name: "Generating…" }) as HTMLButtonElement;
     expect(pending.disabled).toBe(true);
     await user.click(pending);
@@ -189,7 +190,8 @@ describe("Kitchen Plan screen", () => {
       target: { value: "2026-03-02" },
     });
     await screen.findByRole("heading", { name: "No Kitchen Plan stored" });
-    await user.click(screen.getByRole("button", { name: "Generate Kitchen Plan" }));
+    screen.getByRole("button", { name: "Generate Kitchen Plan" }).focus();
+    await user.keyboard("[Enter]");
     expect(await screen.findByText("Kitchen Plan generated and stored.")).toBeTruthy();
     expect(screen.getByText("Ada Customer")).toBeTruthy();
     expect(screen.getByText("Proven minimum of 1 dishes")).toBeTruthy();
@@ -234,7 +236,8 @@ describe("Kitchen Plan screen", () => {
     expect(within(assignment).queryByRole("option", { name: DRINK.name })).toBeNull();
     await user.selectOptions(assignment, ALTERNATE.id);
     await user.type(screen.getByLabelText("Reason for manual revision"), "Kitchen review.");
-    await user.click(screen.getByRole("button", { name: "Save complete Plan Revision" }));
+    screen.getByRole("button", { name: "Save complete Plan Revision" }).focus();
+    await user.keyboard("[Enter]");
     expect(await screen.findByText("Choose another breakfast.")).toBeTruthy();
     expect((assignment as HTMLSelectElement).value).toBe(ALTERNATE.id);
     expect((screen.getByLabelText("Reason for manual revision") as HTMLInputElement).value).toBe(
@@ -282,7 +285,8 @@ describe("Kitchen Plan screen", () => {
     });
     await screen.findByText("Breakfast Oats: 1");
     await user.type(screen.getByLabelText("Reason for manual revision"), "Review.");
-    await user.click(screen.getByRole("button", { name: "Save complete Plan Revision" }));
+    screen.getByRole("button", { name: "Save complete Plan Revision" }).focus();
+    await user.keyboard("[Enter]");
     const pending = screen.getByRole("button", { name: "Saving…" }) as HTMLButtonElement;
     expect(pending.disabled).toBe(true);
     await user.click(pending);

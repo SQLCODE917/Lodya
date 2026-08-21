@@ -133,7 +133,8 @@ describe("Schedule screen", () => {
     expect(screen.getByLabelText("Breakfast required Recipe count, day 2")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Move Template Day 2 up" }));
     await user.click(screen.getByRole("button", { name: "Remove Template Day 2" }));
-    await user.click(screen.getByRole("button", { name: "Create Plan Template" }));
+    screen.getByRole("button", { name: "Create Plan Template" }).focus();
+    await user.keyboard("[Enter]");
     const saving = screen.getByRole("button", {
       name: "Saving Plan Template…",
     }) as HTMLButtonElement;
@@ -261,7 +262,8 @@ describe("Schedule screen", () => {
     await user.selectOptions(screen.getByLabelText("Plan Template"), TEMPLATE.id);
     await user.type(screen.getByLabelText("Start date"), "2026-03-01");
     await user.type(screen.getByLabelText("End date"), "2026-03-03");
-    await user.click(screen.getByRole("button", { name: "Create Subscription" }));
+    screen.getByRole("button", { name: "Create Subscription" }).focus();
+    await user.keyboard("[Enter]");
     expect(
       (screen.getByRole("button", { name: "Saving Subscription…" }) as HTMLButtonElement).disabled,
     ).toBe(true);
@@ -273,7 +275,8 @@ describe("Schedule screen", () => {
     const endDate = screen.getByLabelText("End date");
     await user.clear(endDate);
     await user.type(endDate, "2026-03-04");
-    await user.click(screen.getByRole("button", { name: "Update Subscription" }));
+    screen.getByRole("button", { name: "Update Subscription" }).focus();
+    await user.keyboard("[Enter]");
     expect(updateSubscription).toHaveBeenCalledWith(created.id, {
       customer_id: created.customer_id,
       plan_template_id: created.plan_template_id,

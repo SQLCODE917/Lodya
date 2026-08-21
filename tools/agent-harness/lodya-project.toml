@@ -12,6 +12,8 @@ production_roots = [
   "jest.config.js",
   "package.json",
   "package-lock.json",
+  "tsoa.json",
+  "src/index.ts",
   "tsconfig.json",
   "tsconfig.base.json",
   "tsconfig.workspaces.json",
@@ -33,11 +35,13 @@ test_roots = [
   "tools/product/tests/",
   "apps/api/src/customer-api.test.ts",
   "apps/api/src/kitchen-plan-api.test.ts",
+  "apps/api/src/local-runtime.test.ts",
   "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/recipe-api.test.ts",
   "apps/api/src/runtime-config.test.ts",
   "apps/api/src/schedule-api.test.ts",
   "apps/web/src/customer-api-client.test.ts",
+  "apps/web/src/application-shell.test.tsx",
   "apps/web/src/customer-catalog.test.tsx",
   "apps/web/src/kitchen-plan-api-client.test.ts",
   "apps/web/src/kitchen-plan-screen.test.tsx",
@@ -157,6 +161,45 @@ argv = [
   "node", "--test", "tools/product/tests/acceptance/test_kitchen_plan_persistence_review_contract.mjs"
 ]
 reason = "durable exact-plan generation, complete replacement, immutable history, and prior-menu integration must satisfy the frozen public contract"
+
+[[checks]]
+id = "local-kitchen-application-shell-protected-contract"
+argv = [
+  "node", "--test", "tools/product/tests/acceptance/test_local_kitchen_application_shell_contract.mjs"
+]
+reason = "the four-view shell, same-origin Local Runtime, loopback configuration, startup diagnostics, and root command cutover must satisfy the frozen contract"
+
+[[checks]]
+id = "local-runtime-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/api/src/local-runtime.test.ts",
+  "apps/api/src/runtime-config.test.ts"
+]
+reason = "static hosting, API dispatch, bind configuration, startup failure, and complete resource cleanup require focused Local Runtime tests"
+
+[[checks]]
+id = "application-shell-web-tests"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "apps/web/src/application-shell.test.tsx",
+  "apps/web/src/main.test.tsx",
+  "apps/web/src/recipe-api-client.test.ts",
+  "apps/web/src/customer-api-client.test.ts",
+  "apps/web/src/schedule-api-client.test.ts",
+  "apps/web/src/kitchen-plan-api-client.test.ts"
+]
+reason = "route navigation, active state, direct mounting, local not-found behavior, accessibility, keyboard order, and current-origin typed clients require browser tests"
+
+[[checks]]
+id = "local-runtime-smoke"
+argv = ["npm", "run", "smoke:local-runtime"]
+reason = "the unchanged root start command must serve browser and API traffic on one origin, preserve SQLite across restart, diagnose startup failure once, and shut down cleanly"
+
+[[checks]]
+id = "development-runtime-smoke"
+argv = ["npm", "run", "smoke:dev-runtime"]
+reason = "the unchanged root development command must start API, Vite, the API proxy, and cleanly terminate every child"
 
 [[checks]]
 id = "kitchen-plan-domain-tests"
@@ -399,6 +442,7 @@ check_ids = [
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
   "kitchen-plan-persistence-review-protected-contract",
+  "local-kitchen-application-shell-protected-contract",
   "workspace-coverage",
   "root-build",
   "root-check"
@@ -411,7 +455,10 @@ check_ids = [
   "customer-http-tests",
   "schedule-http-tests",
   "kitchen-plan-http-tests",
-  "kitchen-plan-smoke"
+  "kitchen-plan-smoke",
+  "local-runtime-tests",
+  "local-runtime-smoke",
+  "development-runtime-smoke"
 ]
 
 [[path_rules]]
@@ -421,7 +468,10 @@ check_ids = [
   "customer-web-tests",
   "schedule-web-tests",
   "kitchen-plan-web-tests",
-  "kitchen-plan-smoke"
+  "kitchen-plan-smoke",
+  "application-shell-web-tests",
+  "local-runtime-smoke",
+  "development-runtime-smoke"
 ]
 
 [[path_rules]]
@@ -482,7 +532,7 @@ check_ids = ["customer-http-tests", "schedule-http-tests", "kitchen-plan-http-te
 
 [[path_rules]]
 prefix = "tools/product/tests/smoke/"
-check_ids = ["kitchen-plan-smoke"]
+check_ids = ["kitchen-plan-smoke", "local-runtime-smoke", "development-runtime-smoke"]
 
 [[path_rules]]
 prefix = "package.json"
@@ -494,6 +544,7 @@ check_ids = [
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
   "kitchen-plan-persistence-review-protected-contract",
+  "local-kitchen-application-shell-protected-contract",
   "workspace-coverage",
   "recipe-sqlite-tests",
   "recipe-http-tests",
@@ -517,6 +568,10 @@ check_ids = [
   "kitchen-plan-http-tests",
   "kitchen-plan-web-tests",
   "kitchen-plan-smoke",
+  "local-runtime-tests",
+  "application-shell-web-tests",
+  "local-runtime-smoke",
+  "development-runtime-smoke",
   "root-build",
   "root-check"
 ]
@@ -530,7 +585,32 @@ check_ids = [
   "plan-templates-subscriptions-protected-contract",
   "coordinated-kitchen-day-planning-protected-contract",
   "kitchen-plan-persistence-review-protected-contract",
+  "local-kitchen-application-shell-protected-contract",
   "workspace-coverage",
+  "application-shell-web-tests",
+  "local-runtime-smoke",
+  "development-runtime-smoke",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "src/index.ts"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "local-kitchen-application-shell-protected-contract",
+  "local-runtime-smoke",
+  "development-runtime-smoke",
+  "root-build",
+  "root-check"
+]
+
+[[path_rules]]
+prefix = "tsoa.json"
+check_ids = [
+  "monorepo-boundaries-protected-contract",
+  "local-kitchen-application-shell-protected-contract",
+  "development-runtime-smoke",
   "root-build",
   "root-check"
 ]

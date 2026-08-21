@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-export type RecipeApiConfiguration = Readonly<{
+export type LodyaRuntimeConfiguration = Readonly<{
   databasePath: string;
   host: string;
   port: number;
@@ -10,9 +10,9 @@ const DEFAULT_DATABASE_PATH = fileURLToPath(
   new URL("../../../.local/lodya.sqlite", import.meta.url),
 );
 
-export function recipeApiConfiguration(
+export function lodyaRuntimeConfiguration(
   environment: Readonly<Record<string, string | undefined>> = process.env,
-): RecipeApiConfiguration {
+): LodyaRuntimeConfiguration {
   const portText = environment.LODYA_PORT ?? "8001";
   const port = Number(portText);
   if (!Number.isInteger(port) || port < 0 || port > 65_535) {
@@ -24,3 +24,6 @@ export function recipeApiConfiguration(
     port,
   };
 }
+
+export type RecipeApiConfiguration = LodyaRuntimeConfiguration;
+export const recipeApiConfiguration = lodyaRuntimeConfiguration;

@@ -9,6 +9,88 @@ body {
   margin: 0;
 }
 
+a {
+  color: #184b34;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #d98722;
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 10;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  color: #fff;
+  background: #173e2c;
+  transform: translateY(-160%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.application-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  border-bottom: 1px solid #d4ccbd;
+  padding: 1rem max(1rem, calc((100% - 84rem) / 2));
+  background: #fffdf8;
+}
+
+.application-name {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.application-header nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.application-header nav a {
+  display: block;
+  border: 2px solid transparent;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.application-header nav a[aria-current="page"] {
+  border-color: #23513a;
+  background: #e6efe9;
+  text-decoration: underline;
+  text-decoration-thickness: 0.15rem;
+}
+
+#workspace-content:focus {
+  outline: none;
+}
+
+.not-found-view {
+  max-width: 46rem;
+  margin: 4rem auto;
+  border: 1px solid #d4ccbd;
+  border-left: 0.4rem solid #9c2f24;
+  border-radius: 0.75rem;
+  padding: 2rem;
+  background: #fffdf8;
+}
+
 button,
 input,
 select {
@@ -27,17 +109,6 @@ button {
 button:disabled {
   cursor: wait;
   opacity: 0.65;
-}
-
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #d98722;
-  outline-offset: 2px;
-}
-
-select:focus-visible {
-  outline: 3px solid #d98722;
-  outline-offset: 2px;
 }
 
 .catalog-shell {
@@ -59,6 +130,10 @@ select:focus-visible {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.application-header .eyebrow {
+  margin: 0 0 0.15rem;
 }
 
 .catalog-panel {
@@ -194,6 +269,12 @@ fieldset {
 }
 
 @media (max-width: 48rem) {
+  .application-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
   .catalog-shell {
     grid-template-columns: 1fr;
     padding: 1rem;
