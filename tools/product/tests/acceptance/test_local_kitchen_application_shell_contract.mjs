@@ -36,9 +36,7 @@ test("the public Application Shell exposes four accessible routes and a local no
     assert.doesNotMatch(html, /login|log in|logout|account|sign in|sign up/i);
   }
 
-  const landing = renderToStaticMarkup(
-    createElement(web.LodyaApplicationShell, { pathname: "/" }),
-  );
+  const landing = renderToStaticMarkup(createElement(web.LodyaApplicationShell, { pathname: "/" }));
   assert.match(landing, /Recipe Catalog/);
   assert.match(landing, /href="\/recipes" aria-current="page"/);
 
