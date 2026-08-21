@@ -110,7 +110,11 @@ test("one Local Runtime serves browser assets and every retained API on one orig
   const absentApi = await fetch(`${runtime.origin}/api/not-a-route`);
   assert.equal(absentApi.status, 404);
   assert.deepEqual(await absentApi.json(), {
-    error: { code: "ROUTE_NOT_FOUND", message: "Route not found.", issues: [] },
+    error: {
+      code: "ROUTE_NOT_FOUND",
+      message: "The requested local route was not found.",
+      issues: [],
+    },
   });
 
   const missingAsset = await fetch(`${runtime.origin}/assets/not-present.js`);

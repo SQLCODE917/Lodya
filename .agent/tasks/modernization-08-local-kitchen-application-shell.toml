@@ -79,7 +79,7 @@ sha256 = "bc933b6df5058c802ca3a86d52d2e6af686270d5ed545e4e1be40a10450ab076"
 [[protected_artifacts]]
 kind = "acceptance-test"
 path = "tools/product/tests/acceptance/test_local_kitchen_application_shell_contract.mjs"
-sha256 = "3a859b4a4dbb9394dc301eb9f61a0fb0fd2a6ce60442fdbf4216d44cf0ec0a09"
+sha256 = "3a57195c6f8cb6f24cfa326abae56dcc5ccadb1bc1ac768f39b6433bb2868a56"
 
 [[protected_artifacts]]
 kind = "fixture"
