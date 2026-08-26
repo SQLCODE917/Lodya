@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generator_version": "legacy-recipe-fixture-v1",
-  "source_sha256": "dbabb42aaa48e3db2d3404e69d0df7d2dddcf19a16c776ba4b743d39968de4c8",
+  "generator_version": "recipe-catalog-seed-v2",
+  "records_sha256": "a27772a571f4b2207a4e1d4b2d997208343850f9c7fec107a0d2eb8ffa276ff3",
   "recipes": [
     {
       "id": "051eda93-74b9-410f-a21e-74dcd57423a9",
