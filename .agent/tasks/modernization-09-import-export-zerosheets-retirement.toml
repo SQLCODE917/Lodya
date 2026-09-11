@@ -208,7 +208,7 @@ profile = "portable-local"
 
 [[acceptance]]
 id = "monorepo-nonsuperseded-protected-contract-retained"
-argv = ["node", "--test", "--test-name-pattern=^(?!root commands cover)(?!the legacy registry freezes).*$", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"]
+argv = ["node", "--test", "--test-name-pattern=^(all seven private ESM workspaces expose only their root|the root owns the only JavaScript lockfile|the runtime gate accepts Node 24 and rejects another major exactly|a clean root install links every workspace without external packages|the root build and typecheck cover the workspace graph without changing Swagger|allowed API and Adapter package imports compile|package exports reject deep imports)$", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"]
 timeout_seconds = 300
 profile = "portable-local"
 
