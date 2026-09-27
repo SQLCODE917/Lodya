@@ -6,11 +6,11 @@ Tests verify contracts and prevent boundary drift.
 
 ## Boundary
 
-Domain tests use data-in and data-out assertions.
+Core domain tests use data-in and data-out assertions.
 
-Application tests use fake Ports.
+Core use-case tests use fake Ports.
 
-Adapter tests use disposable real boundaries and fixtures.
+Backend adapter tests use disposable real boundaries and fixtures.
 
 HTTP tests exercise transport contracts.
 
@@ -20,9 +20,9 @@ Protected Acceptance Tests define black-box behavior before implementation begin
 
 ## Forbidden Dependencies
 
-Domain tests cannot use Adapters.
+Core tests cannot import Backend or Frontend.
 
-Application tests cannot import concrete Adapters.
+Frontend tests cannot import Backend.
 
 Happy-path fixtures cannot contain dangling references.
 

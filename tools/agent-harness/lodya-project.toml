@@ -9,12 +9,8 @@ production_roots = [
   ".gitignore",
   ".nvmrc",
   "biome.json",
-  "jest.config.js",
   "package.json",
   "package-lock.json",
-  "tsoa.json",
-  "src/",
-  "tsconfig.json",
   "tsconfig.base.json",
   "tsconfig.workspaces.json",
   "vitest.config.mts",
@@ -22,7 +18,6 @@ production_roots = [
   "packages/",
   "tools/architecture/check-boundaries.mjs",
   "tools/architecture/check-node-version.mjs",
-  "tools/architecture/legacy-modules.json",
   "tools/architecture/src/",
   "tools/agent-harness/AGENTS.md",
   "tools/agent-harness/pyproject.toml",
@@ -34,14 +29,14 @@ test_roots = [
   "tools/architecture/tests/",
   "tools/product/tests/",
   "apps/api/src/customer-api.test.ts",
+  "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/kitchen-plan-api.test.ts",
   "apps/api/src/local-runtime.test.ts",
-  "apps/api/src/development/recipe-seed.test.ts",
   "apps/api/src/recipe-api.test.ts",
   "apps/api/src/runtime-config.test.ts",
   "apps/api/src/schedule-api.test.ts",
-  "apps/web/src/customer-api-client.test.ts",
   "apps/web/src/application-shell.test.tsx",
+  "apps/web/src/customer-api-client.test.ts",
   "apps/web/src/customer-catalog.test.tsx",
   "apps/web/src/kitchen-plan-api-client.test.ts",
   "apps/web/src/kitchen-plan-screen.test.tsx",
@@ -52,70 +47,54 @@ test_roots = [
   "apps/web/src/schedule-screen.test.tsx",
   "packages/adapters/src/sqlite-customer-repository.test.ts",
   "packages/adapters/src/sqlite-kitchen-plan.test.ts",
-  "packages/adapters/src/sqlite-recipe-repository.test.ts",
   "packages/adapters/src/sqlite-plan-template-subscription.test.ts",
+  "packages/adapters/src/sqlite-recipe-repository.test.ts",
   "packages/api-contracts/src/customer-contract.test.ts",
   "packages/api-contracts/src/kitchen-plan-contract.test.ts",
   "packages/api-contracts/src/recipe-contract.test.ts",
   "packages/api-contracts/src/schedule-contract.test.ts",
   "packages/application/src/active-subscriptions.test.ts",
+  "packages/application/src/customer-eligibility.test.ts",
+  "packages/application/src/customer-use-cases.test.ts",
   "packages/application/src/exact-kitchen-day-planner.test.ts",
   "packages/application/src/generate-kitchen-day-plan.test.ts",
   "packages/application/src/kitchen-plan-use-cases.test.ts",
+  "packages/application/src/plan-template-use-cases.test.ts",
   "packages/application/src/planner-oracle.test.ts",
   "packages/application/src/planning-scope-builder.test.ts",
   "packages/application/src/planning-test-fixtures.ts",
-  "packages/application/src/customer-eligibility.test.ts",
-  "packages/application/src/customer-use-cases.test.ts",
   "packages/application/src/recipe-use-cases.test.ts",
-  "packages/application/src/plan-template-use-cases.test.ts",
   "packages/application/src/schedule-test-fixtures.ts",
   "packages/application/src/subscription-use-cases.test.ts",
-  "packages/domain/src/customer.test.ts",
   "packages/domain/src/customer-menu.test.ts",
+  "packages/domain/src/customer.test.ts",
   "packages/domain/src/kitchen-plan.test.ts",
+  "packages/domain/src/plan-template.test.ts",
   "packages/domain/src/planning-scope.test.ts",
   "packages/domain/src/recipe-eligibility.test.ts",
   "packages/domain/src/recipe.test.ts",
-  "packages/domain/src/plan-template.test.ts",
   "packages/domain/src/subscription.test.ts",
   "packages/test-support/src/fake-customer-repository.test.ts",
   "packages/test-support/src/fake-kitchen-plan-repository.test.ts",
   "packages/test-support/src/fake-planning.test.ts",
   "packages/test-support/src/fake-recipe-repository.test.ts",
   "packages/test-support/src/fake-schedule-repositories.test.ts",
-  "src/controllers/ping.controller.test.ts",
-  "src/repositories/diet.repository.test.ts",
-  "src/repositories/restrictions.repository.test.ts",
-  "src/repositories/subscriptions.repository.test.ts",
-  "src/services/core/cartesianProduct.test.ts",
-  "src/services/core/ncr.test.ts",
-  "src/services/core/utils.test.ts",
-  "src/services/dietDay.service.test.ts",
-  "src/services/restrictions.service.test.ts",
-  "src/services/subscriptions.service.test.ts"
+  "apps/backend/src/local-runtime.test.ts",
+  "apps/backend/src/runtime-config.test.ts",
+  "packages/core/src/runtime-status.test.ts"
 ]
 
 [package_commands]
 product_test = ["npm", "test"]
-harness_acceptance = [
-  "python3", "-m", "unittest", "discover",
-  "-s", "tools/agent-harness/tests/acceptance",
-  "-p", "test_first_leaf_contract.py", "-v"
-]
 harness_unit = [
   "python3", "-m", "unittest", "discover",
   "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"
 ]
 
 [[checks]]
-id = "first-leaf-protected-contract"
-argv = [
-  "python3", "-m", "unittest", "discover",
-  "-s", "tools/agent-harness/tests/acceptance",
-  "-p", "test_first_leaf_contract.py", "-v"
-]
-reason = "repository guidance and harness behavior must satisfy the frozen contract"
+id = "mvp-baseline-reset-protected-contract"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_mvp_baseline_reset_contract.mjs"]
+reason = "the active product tree must satisfy the accepted three-Workspace baseline"
 
 [[checks]]
 id = "agent-harness-unit-contract"
@@ -123,576 +102,143 @@ argv = [
   "python3", "-m", "unittest", "discover",
   "-s", "tools/agent-harness/tests/unit", "-p", "test_*.py", "-v"
 ]
-reason = "harness internals require deterministic unit coverage"
-
-[[checks]]
-id = "monorepo-boundaries-protected-contract"
-argv = [
-  "node", "--test", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
-]
-reason = "Workspace behavior must satisfy the frozen monorepo boundary contract"
+reason = "harness configuration and deterministic evidence require unit coverage"
 
 [[checks]]
 id = "architecture-unit-contract"
 argv = ["node", "--test", "tools/architecture/tests/unit/architecture.test.mjs"]
-reason = "Workspace policy and architecture diagnostics require deterministic unit coverage"
+reason = "the Core, Backend, and Frontend import graph requires deterministic boundary tests"
 
 [[checks]]
-id = "recipe-catalog-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"
-]
-reason = "Recipe behavior must satisfy the frozen public SQLite and HTTP contract"
+id = "core-status-tests"
+argv = ["npm", "exec", "--", "vitest", "run", "packages/core/src/runtime-status.test.ts"]
+reason = "the shared runtime status parser requires exact positive and negative tests"
 
 [[checks]]
-id = "customer-constraints-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
-]
-reason = "Customer maintenance and exact Recipe eligibility must satisfy the frozen public contract"
-
-[[checks]]
-id = "plan-templates-subscriptions-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_plan_templates_subscriptions_contract.mjs"
-]
-reason = "Plan Template, Subscription, overlap, persistence, and Active Subscription behavior must satisfy the frozen public contract"
-
-[[checks]]
-id = "coordinated-kitchen-day-planning-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_coordinated_kitchen_day_planning_contract.mjs"
-]
-reason = "coordinated optimal planning, deterministic Search Budget behavior, and the no-persistence boundary must satisfy the frozen public contract"
-
-[[checks]]
-id = "kitchen-plan-persistence-review-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_kitchen_plan_persistence_review_contract.mjs"
-]
-reason = "durable exact-plan generation, complete replacement, immutable history, and prior-menu integration must satisfy the frozen public contract"
-
-[[checks]]
-id = "local-kitchen-application-shell-protected-contract"
-argv = [
-  "node", "--test", "tools/product/tests/acceptance/test_local_kitchen_application_shell_contract.mjs"
-]
-reason = "the four-view shell, same-origin Local Runtime, loopback configuration, startup diagnostics, and root command cutover must satisfy the frozen contract"
-
-[[checks]]
-id = "local-runtime-tests"
+id = "baseline-runtime-tests"
 argv = [
   "npm", "exec", "--", "vitest", "run",
-  "apps/api/src/local-runtime.test.ts",
-  "apps/api/src/runtime-config.test.ts"
+  "apps/backend/src/runtime-config.test.ts", "apps/backend/src/local-runtime.test.ts"
 ]
-reason = "static hosting, API dispatch, bind configuration, startup failure, and complete resource cleanup require focused Local Runtime tests"
-
-[[checks]]
-id = "application-shell-web-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/web/src/application-shell.test.tsx",
-  "apps/web/src/main.test.tsx",
-  "apps/web/src/recipe-api-client.test.ts",
-  "apps/web/src/customer-api-client.test.ts",
-  "apps/web/src/schedule-api-client.test.ts",
-  "apps/web/src/kitchen-plan-api-client.test.ts"
-]
-reason = "route navigation, active state, direct mounting, local not-found behavior, accessibility, keyboard order, and current-origin typed clients require browser tests"
-
-[[checks]]
-id = "local-runtime-smoke"
-argv = ["npm", "run", "smoke:local-runtime"]
-reason = "the direct ESM root start command must serve browser and API traffic on one origin, preserve SQLite across restart, diagnose startup failure once, and shut down cleanly"
-
-[[checks]]
-id = "development-runtime-smoke"
-argv = ["npm", "run", "smoke:dev-runtime"]
-reason = "the root development command must start API, Vite, the API proxy, and cleanly terminate both children"
-
-[[checks]]
-id = "kitchen-plan-domain-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/domain/src/kitchen-plan.test.ts",
-  "packages/domain/src/customer-menu.test.ts"
-]
-reason = "Stored Plan structure, revision semantics, Dish Requirements, and retained hard constraints require pure Domain tests"
-
-[[checks]]
-id = "kitchen-plan-application-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/application/src/kitchen-plan-use-cases.test.ts",
-  "packages/test-support/src/fake-kitchen-plan-repository.test.ts"
-]
-reason = "generation, complete replacement, optimistic concurrency, reference precedence, and fake Port conformance require Application tests"
-
-[[checks]]
-id = "kitchen-plan-sqlite-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/adapters/src/sqlite-kitchen-plan.test.ts"
-]
-reason = "migration 004, immutable revisions, mapping diagnostics, atomic writes, races, and prior-menu reads require real SQLite tests"
-
-[[checks]]
-id = "kitchen-plan-http-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/api-contracts/src/kitchen-plan-contract.test.ts",
-  "apps/api/src/kitchen-plan-api.test.ts"
-]
-reason = "strict Kitchen Plan contracts, exact status classes, full replacement, and sanitized failures require HTTP tests"
-
-[[checks]]
-id = "kitchen-plan-web-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/web/src/kitchen-plan-api-client.test.ts",
-  "apps/web/src/kitchen-plan-screen.test.tsx",
-  "apps/web/src/main.test.tsx"
-]
-reason = "Plan generation, review, editing, immutable history, retained states, and API parsing require browser-unit tests"
-
-[[checks]]
-id = "kitchen-plan-smoke"
-argv = ["npm", "run", "smoke:kitchen-plans"]
-reason = "the real API, Vite proxy, file SQLite database, restart, and retained routes must work together"
+reason = "the local SQLite and HTTP runtime requires focused lifecycle and failure tests"
 
 [[checks]]
 id = "workspace-coverage"
 argv = ["npm", "run", "test:workspaces"]
-reason = "modern Domain, Application, Adapter, API, and Web code must meet coverage floors"
-
-[[checks]]
-id = "recipe-sqlite-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/adapters/src/sqlite-recipe-repository.test.ts"
-]
-reason = "Recipe migrations, mappings, persistence, and transaction rollback require real SQLite tests"
-
-[[checks]]
-id = "recipe-http-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/api/src/recipe-api.test.ts",
-  "apps/api/src/runtime-config.test.ts",
-  "apps/api/src/development/recipe-seed.test.ts"
-]
-reason = "Recipe HTTP status classes, concurrency, runtime configuration, and seeding require integration tests"
-
-[[checks]]
-id = "recipe-web-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/web/src/recipe-api-client.test.ts",
-  "apps/web/src/recipe-catalog.test.tsx"
-]
-reason = "Recipe Web states, workflows, accessibility, and API response parsing require browser-unit tests"
-
-[[checks]]
-id = "customer-domain-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/domain/src/customer.test.ts",
-  "packages/domain/src/recipe-eligibility.test.ts"
-]
-reason = "Customer validation and exact ordered Recipe eligibility require pure Domain tests"
-
-[[checks]]
-id = "customer-application-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/application/src/customer-use-cases.test.ts",
-  "packages/application/src/customer-eligibility.test.ts",
-  "packages/test-support/src/fake-customer-repository.test.ts"
-]
-reason = "Customer CRUD, missing references, and fake Port conformance require Application tests"
-
-[[checks]]
-id = "customer-sqlite-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/adapters/src/sqlite-customer-repository.test.ts"
-]
-reason = "Customer migration, mappings, persistence, uniqueness, and rollback require real SQLite tests"
-
-[[checks]]
-id = "customer-http-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/api-contracts/src/customer-contract.test.ts",
-  "apps/api/src/customer-api.test.ts"
-]
-reason = "Customer contracts, HTTP outcomes, shared routing, and concurrency require integration tests"
-
-[[checks]]
-id = "customer-web-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/web/src/customer-api-client.test.ts",
-  "apps/web/src/customer-catalog.test.tsx",
-  "apps/web/src/main.test.tsx"
-]
-reason = "Customer Web states, workflows, routing, accessibility, and response parsing require browser-unit tests"
-
-[[checks]]
-id = "plan-template-domain-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/domain/src/plan-template.test.ts",
-  "packages/domain/src/subscription.test.ts"
-]
-reason = "Plan Template structure, Service Dates, inclusive ranges, overlap, and repeating day selection require pure Domain tests"
-
-[[checks]]
-id = "schedule-application-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/application/src/plan-template-use-cases.test.ts",
-  "packages/application/src/subscription-use-cases.test.ts",
-  "packages/application/src/active-subscriptions.test.ts",
-  "packages/test-support/src/fake-schedule-repositories.test.ts"
-]
-reason = "Schedule CRUD precedence, active planning inputs, adapter races, and fake Port conformance require Application tests"
-
-[[checks]]
-id = "schedule-sqlite-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/adapters/src/sqlite-plan-template-subscription.test.ts"
-]
-reason = "Migration 003, mappings, aggregate transactions, persistence, and exact overlap triggers require real SQLite tests"
-
-[[checks]]
-id = "schedule-http-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/api-contracts/src/schedule-contract.test.ts",
-  "apps/api/src/schedule-api.test.ts"
-]
-reason = "Schedule contracts, status classes, missing references, retained routes, and concurrency require integration tests"
-
-[[checks]]
-id = "schedule-web-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "apps/web/src/schedule-api-client.test.ts",
-  "apps/web/src/schedule-screen.test.tsx",
-  "apps/web/src/main.test.tsx"
-]
-reason = "Schedule Web states, maintenance workflows, filtering, ordering, accessibility, and response parsing require browser-unit tests"
-
-[[checks]]
-id = "kitchen-day-domain-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/domain/src/customer-menu.test.ts",
-  "packages/domain/src/planning-scope.test.ts"
-]
-reason = "Customer Menu hard constraints, Planning Scope validation, prior-day boundaries, immutability, and Daily Dish Count require pure Domain tests"
-
-[[checks]]
-id = "planning-scope-application-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/application/src/planning-scope-builder.test.ts",
-  "packages/application/src/generate-kitchen-day-plan.test.ts",
-  "packages/test-support/src/fake-planning.test.ts"
-]
-reason = "Scope construction precedence, prior-menu reads, missing references, fake Port conformance, and one coordinated Planner call require Application tests"
-
-[[checks]]
-id = "exact-planner-tests"
-argv = [
-  "npm", "exec", "--", "vitest", "run",
-  "packages/application/src/exact-kitchen-day-planner.test.ts",
-  "packages/application/src/planner-oracle.test.ts"
-]
-reason = "exact optimality, infeasibility, Search Budget boundaries, canonical tie-breaks, deterministic counters, and bounded oracle comparison require focused Planner tests"
+reason = "all active Workspace production code requires configured coverage"
 
 [[checks]]
 id = "root-build"
 argv = ["npm", "run", "build"]
-reason = "Workspace and root configuration changes must preserve the complete build"
+reason = "all three Workspaces and Frontend assets must build together"
 
 [[checks]]
 id = "root-check"
 argv = ["npm", "run", "check"]
-reason = "Workspace and root configuration changes require the complete repository check"
+reason = "the complete repeatable repository check must pass"
+
+[[checks]]
+id = "local-runtime-smoke"
+argv = ["npm", "run", "smoke:local-runtime"]
+reason = "the production command must serve semantic HTML and status from one listener"
 
 [[path_rules]]
 prefix = "tools/agent-harness/"
-check_ids = [
-  "first-leaf-protected-contract",
-  "agent-harness-unit-contract",
-  "monorepo-boundaries-protected-contract",
-  "architecture-unit-contract"
-]
+check_ids = ["agent-harness-unit-contract", "root-check"]
 
 [[path_rules]]
 prefix = "tools/architecture/"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "architecture-unit-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "root-check"
-]
+check_ids = ["architecture-unit-contract", "root-check"]
 
 [[path_rules]]
-prefix = "apps/"
+prefix = "apps/backend/"
 check_ids = [
-  "monorepo-boundaries-protected-contract",
+  "mvp-baseline-reset-protected-contract",
   "architecture-unit-contract",
-  "recipe-catalog-protected-contract",
-  "customer-constraints-protected-contract",
-  "plan-templates-subscriptions-protected-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "kitchen-plan-persistence-review-protected-contract",
-  "local-kitchen-application-shell-protected-contract",
+  "baseline-runtime-tests",
   "workspace-coverage",
   "root-build",
-  "root-check"
+  "root-check",
+  "local-runtime-smoke"
 ]
 
 [[path_rules]]
-prefix = "apps/api/"
+prefix = "apps/frontend/"
 check_ids = [
-  "recipe-http-tests",
-  "customer-http-tests",
-  "schedule-http-tests",
-  "kitchen-plan-http-tests",
-  "kitchen-plan-smoke",
-  "local-runtime-tests",
-  "local-runtime-smoke",
-  "development-runtime-smoke"
-]
-
-[[path_rules]]
-prefix = "apps/web/"
-check_ids = [
-  "recipe-web-tests",
-  "customer-web-tests",
-  "schedule-web-tests",
-  "kitchen-plan-web-tests",
-  "kitchen-plan-smoke",
-  "application-shell-web-tests",
-  "local-runtime-smoke",
-  "development-runtime-smoke"
-]
-
-[[path_rules]]
-prefix = "packages/"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
+  "mvp-baseline-reset-protected-contract",
   "architecture-unit-contract",
-  "recipe-catalog-protected-contract",
-  "customer-constraints-protected-contract",
-  "plan-templates-subscriptions-protected-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "kitchen-plan-persistence-review-protected-contract",
   "workspace-coverage",
   "root-build",
-  "root-check"
+  "root-check",
+  "local-runtime-smoke"
 ]
 
 [[path_rules]]
-prefix = "packages/domain/"
+prefix = "packages/core/"
 check_ids = [
-  "customer-domain-tests",
-  "plan-template-domain-tests",
-  "kitchen-day-domain-tests",
-  "kitchen-plan-domain-tests"
+  "mvp-baseline-reset-protected-contract",
+  "architecture-unit-contract",
+  "core-status-tests",
+  "baseline-runtime-tests",
+  "workspace-coverage",
+  "root-build",
+  "root-check",
+  "local-runtime-smoke"
 ]
-
-[[path_rules]]
-prefix = "packages/application/"
-check_ids = [
-  "customer-application-tests",
-  "schedule-application-tests",
-  "planning-scope-application-tests",
-  "exact-planner-tests",
-  "kitchen-plan-application-tests"
-]
-
-[[path_rules]]
-prefix = "packages/test-support/"
-check_ids = [
-  "customer-application-tests",
-  "schedule-application-tests",
-  "planning-scope-application-tests",
-  "kitchen-plan-application-tests"
-]
-
-[[path_rules]]
-prefix = "packages/adapters/"
-check_ids = [
-  "recipe-sqlite-tests",
-  "customer-sqlite-tests",
-  "schedule-sqlite-tests",
-  "kitchen-plan-sqlite-tests"
-]
-
-[[path_rules]]
-prefix = "packages/api-contracts/"
-check_ids = ["customer-http-tests", "schedule-http-tests", "kitchen-plan-http-tests"]
 
 [[path_rules]]
 prefix = "tools/product/tests/smoke/"
-check_ids = ["kitchen-plan-smoke", "local-runtime-smoke", "development-runtime-smoke"]
+check_ids = ["local-runtime-smoke", "root-check"]
 
 [[path_rules]]
 prefix = "package.json"
 check_ids = [
-  "monorepo-boundaries-protected-contract",
+  "mvp-baseline-reset-protected-contract",
   "architecture-unit-contract",
-  "recipe-catalog-protected-contract",
-  "customer-constraints-protected-contract",
-  "plan-templates-subscriptions-protected-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "kitchen-plan-persistence-review-protected-contract",
-  "local-kitchen-application-shell-protected-contract",
   "workspace-coverage",
-  "recipe-sqlite-tests",
-  "recipe-http-tests",
-  "recipe-web-tests",
-  "customer-domain-tests",
-  "customer-application-tests",
-  "customer-sqlite-tests",
-  "customer-http-tests",
-  "customer-web-tests",
-  "plan-template-domain-tests",
-  "schedule-application-tests",
-  "schedule-sqlite-tests",
-  "schedule-http-tests",
-  "schedule-web-tests",
-  "kitchen-day-domain-tests",
-  "planning-scope-application-tests",
-  "exact-planner-tests",
-  "kitchen-plan-domain-tests",
-  "kitchen-plan-application-tests",
-  "kitchen-plan-sqlite-tests",
-  "kitchen-plan-http-tests",
-  "kitchen-plan-web-tests",
-  "kitchen-plan-smoke",
-  "local-runtime-tests",
-  "application-shell-web-tests",
-  "local-runtime-smoke",
-  "development-runtime-smoke",
   "root-build",
-  "root-check"
+  "root-check",
+  "local-runtime-smoke"
 ]
 
 [[path_rules]]
 prefix = "package-lock.json"
 check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "recipe-catalog-protected-contract",
-  "customer-constraints-protected-contract",
-  "plan-templates-subscriptions-protected-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "kitchen-plan-persistence-review-protected-contract",
-  "local-kitchen-application-shell-protected-contract",
+  "mvp-baseline-reset-protected-contract",
   "workspace-coverage",
-  "application-shell-web-tests",
-  "local-runtime-smoke",
-  "development-runtime-smoke",
   "root-build",
-  "root-check"
+  "root-check",
+  "local-runtime-smoke"
 ]
-
-[[path_rules]]
-prefix = "src/"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "local-kitchen-application-shell-protected-contract",
-  "local-runtime-smoke",
-  "development-runtime-smoke",
-  "root-build",
-  "root-check"
-]
-
-[[path_rules]]
-prefix = "tsoa.json"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "local-kitchen-application-shell-protected-contract",
-  "development-runtime-smoke",
-  "root-build",
-  "root-check"
-]
-
-[[path_rules]]
-prefix = ".nvmrc"
-check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
 
 [[path_rules]]
 prefix = "tsconfig.base.json"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "architecture-unit-contract",
-  "root-build",
-  "root-check"
-]
+check_ids = ["architecture-unit-contract", "root-build", "root-check"]
 
 [[path_rules]]
 prefix = "tsconfig.workspaces.json"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "architecture-unit-contract",
-  "root-build",
-  "root-check"
-]
-
-[[path_rules]]
-prefix = "tsconfig.json"
-check_ids = ["monorepo-boundaries-protected-contract", "root-build", "root-check"]
-
-[[path_rules]]
-prefix = "jest.config.js"
-check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
-
-[[path_rules]]
-prefix = "biome.json"
-check_ids = ["monorepo-boundaries-protected-contract", "root-check"]
+check_ids = ["architecture-unit-contract", "root-build", "root-check"]
 
 [[path_rules]]
 prefix = "vitest.config.mts"
-check_ids = [
-  "monorepo-boundaries-protected-contract",
-  "coordinated-kitchen-day-planning-protected-contract",
-  "workspace-coverage",
-  "recipe-sqlite-tests",
-  "recipe-http-tests",
-  "recipe-web-tests",
-  "customer-domain-tests",
-  "customer-application-tests",
-  "customer-sqlite-tests",
-  "customer-http-tests",
-  "customer-web-tests",
-  "plan-template-domain-tests",
-  "schedule-application-tests",
-  "schedule-sqlite-tests",
-  "schedule-http-tests",
-  "schedule-web-tests",
-  "kitchen-day-domain-tests",
-  "planning-scope-application-tests",
-  "exact-planner-tests",
-  "kitchen-plan-domain-tests",
-  "kitchen-plan-application-tests",
-  "kitchen-plan-sqlite-tests",
-  "kitchen-plan-http-tests",
-  "kitchen-plan-web-tests",
-  "root-check"
-]
+check_ids = ["workspace-coverage", "root-check"]
+
+[[path_rules]]
+prefix = "biome.json"
+check_ids = ["root-check"]
 
 [[path_rules]]
 prefix = "docs/agent/"
-check_ids = ["first-leaf-protected-contract"]
+check_ids = ["root-check"]
 
 [[path_rules]]
 prefix = "AGENTS.md"
-check_ids = ["first-leaf-protected-contract"]
+check_ids = ["root-check"]
+
+[[path_rules]]
+prefix = "README.md"
+check_ids = ["root-check"]
+
+[[path_rules]]
+prefix = "docs/CHECK_PLAN.md"
+check_ids = ["root-check"]

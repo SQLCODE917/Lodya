@@ -1,31 +1,31 @@
-# Adapter Rules
+# Backend Adapter Rules
 
 ## Purpose
 
-Connect Lodya Ports to SQLite and external file formats.
+Connect Core Ports to SQLite, Workbook files, and HTTP values.
 
 ## Boundary
 
-Adapters implement Application Layer Ports.
+Backend implements Core Ports.
 
-Adapters parse external values into Domain records or Application DTOs.
+Backend parses external values into Core records and DTOs.
 
-Adapters serialize outbound values from validated records or DTOs.
+Backend serializes outbound values from validated Core records and DTOs.
 
 Nontrivial translations use named mapping functions.
 
 ## Forbidden Dependencies
 
-Adapters cannot decide Customer eligibility, planner objectives, or use case outcomes.
+Backend adapters cannot decide domain meaning or use case outcomes.
 
-Adapters cannot pass database rows or file-native maps across a Port.
+Backend adapters cannot pass database rows or file-native maps across a Port.
 
-Adapters cannot silently repair invalid deterministic values.
+Backend adapters cannot silently repair invalid deterministic values.
 
 ## Checks
 
 Run Port contract tests against fake and concrete implementations.
 
-Run Adapter tests with positive and named negative fixtures.
+Run Backend adapter tests with positive and named negative fixtures.
 
 Assert exact failures at each external boundary.

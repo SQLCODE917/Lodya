@@ -1,24 +1,24 @@
-# HTTP API Rules
+# HTTP Rules
 
 ## Purpose
 
-Expose local Lodya use cases through validated transport contracts.
+Expose local Core use cases through validated HTTP contracts.
 
 ## Boundary
 
-The HTTP API is an inbound Adapter and the composition root.
+Backend owns the HTTP adapter and runtime composition.
 
-The HTTP API validates request shapes before it calls a use case.
+HTTP handlers validate request shapes before they call a Core use case.
 
-The HTTP API maps each typed Application result to one stable response class.
+HTTP handlers map each typed Core result to one stable response class.
 
 ## Forbidden Dependencies
 
-Controllers cannot contain domain rules or database queries.
+HTTP handlers cannot contain domain rules or direct database queries.
 
-API contracts cannot expose database-native values.
+HTTP contracts cannot expose database-native values.
 
-The HTTP API cannot add an account, login, role, session, or tenant boundary.
+Backend cannot add an account, login, role, session, or tenant boundary.
 
 ## Checks
 

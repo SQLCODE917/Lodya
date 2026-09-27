@@ -1,7 +1,7 @@
 {
   "name": "Lodya",
   "version": "1.0.0",
-  "description": "Meal Planning Tool",
+  "description": "Local commercial kitchen backoffice",
   "private": true,
   "workspaces": [
     "apps/*",
@@ -13,21 +13,19 @@
   "packageManager": "npm@11.12.1",
   "scripts": {
     "preinstall": "node tools/architecture/check-node-version.mjs",
-    "start": "node apps/api/dist/production.js",
-    "build": "npm run check:boundaries && tsc -b tsconfig.workspaces.json && npm run build:browser --workspace @lodya/web",
-    "format": "biome format --write apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json tools/product/tests/fixtures/kitchen-plan-persistence-review-contract-v1.json tools/product/tests/fixtures/local-kitchen-application-shell-contract-v1.json tools/product/tests/smoke",
-    "format:check": "biome format apps packages docs README.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/fixtures/recipe-catalog-contract-v1.json tools/product/tests/fixtures/plan-templates-subscriptions-contract-v1.json tools/product/tests/fixtures/coordinated-kitchen-day-planning-contract-v1.json tools/product/tests/fixtures/kitchen-plan-persistence-review-contract-v1.json tools/product/tests/fixtures/local-kitchen-application-shell-contract-v1.json tools/product/tests/smoke",
+    "start": "node apps/backend/dist/production.js",
+    "build": "npm run check:boundaries && tsc -b tsconfig.workspaces.json && npm run build:browser --workspace @lodya/frontend",
+    "format": "biome format --write apps packages docs README.md AGENTS.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/smoke",
+    "format:check": "biome format apps packages docs README.md AGENTS.md biome.json package.json package-lock.json tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/smoke",
     "lint": "biome lint .",
     "typecheck": "tsc -b tsconfig.workspaces.json --pretty false",
     "check:boundaries": "node tools/architecture/check-boundaries.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run check:boundaries",
-    "dev": "concurrently \"npm run dev --workspace @lodya/api\" \"npm run dev --workspace @lodya/web\"",
+    "dev": "npm run build && npm start",
     "test": "npm run test:workspaces && npm run test:architecture",
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
-    "smoke:kitchen-plans": "npm run build && node tools/product/tests/smoke/kitchen-plan-workflow.mjs",
     "smoke:local-runtime": "npm run build && node tools/product/tests/smoke/local-runtime.mjs",
-    "smoke:dev-runtime": "node tools/product/tests/smoke/development-runtime.mjs",
     "coverage": "npm test"
   },
   "repository": {
@@ -45,7 +43,6 @@
     "@biomejs/biome": "2.5.9",
     "@types/node": "24.13.3",
     "@vitest/coverage-v8": "4.1.11",
-    "concurrently": "^7.6.0",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
   }

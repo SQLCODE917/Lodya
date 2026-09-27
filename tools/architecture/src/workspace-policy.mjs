@@ -1,70 +1,27 @@
 import { builtinModules } from "node:module";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { posix, resolve } from "node:path";
 
 import ts from "typescript";
 
 export const WORKSPACE_POLICIES = Object.freeze([
   Object.freeze({
-    name: "@lodya/domain",
-    path: "packages/domain",
+    name: "@lodya/core",
+    path: "packages/core",
     allowed: Object.freeze([]),
     references: Object.freeze([]),
   }),
   Object.freeze({
-    name: "@lodya/application",
-    path: "packages/application",
-    allowed: Object.freeze(["@lodya/domain"]),
-    references: Object.freeze([{ name: "@lodya/domain", path: "../domain" }]),
+    name: "@lodya/backend",
+    path: "apps/backend",
+    allowed: Object.freeze(["@lodya/core"]),
+    references: Object.freeze([{ name: "@lodya/core", path: "../../packages/core" }]),
   }),
   Object.freeze({
-    name: "@lodya/adapters",
-    path: "packages/adapters",
-    allowed: Object.freeze(["@lodya/application", "@lodya/domain"]),
-    references: Object.freeze([
-      { name: "@lodya/application", path: "../application" },
-      { name: "@lodya/domain", path: "../domain" },
-    ]),
-  }),
-  Object.freeze({
-    name: "@lodya/api-contracts",
-    path: "packages/api-contracts",
-    allowed: Object.freeze([]),
-    references: Object.freeze([]),
-  }),
-  Object.freeze({
-    name: "@lodya/api",
-    path: "apps/api",
-    allowed: Object.freeze([
-      "@lodya/adapters",
-      "@lodya/api-contracts",
-      "@lodya/application",
-      "@lodya/domain",
-    ]),
-    references: Object.freeze([
-      { name: "@lodya/adapters", path: "../../packages/adapters" },
-      { name: "@lodya/api-contracts", path: "../../packages/api-contracts" },
-      { name: "@lodya/application", path: "../../packages/application" },
-      { name: "@lodya/domain", path: "../../packages/domain" },
-    ]),
-  }),
-  Object.freeze({
-    name: "@lodya/web",
-    path: "apps/web",
-    allowed: Object.freeze(["@lodya/api-contracts"]),
-    references: Object.freeze([
-      { name: "@lodya/api-contracts", path: "../../packages/api-contracts" },
-    ]),
-  }),
-  Object.freeze({
-    name: "@lodya/test-support",
-    path: "packages/test-support",
-    allowed: Object.freeze(["@lodya/api-contracts", "@lodya/application", "@lodya/domain"]),
-    references: Object.freeze([
-      { name: "@lodya/api-contracts", path: "../api-contracts" },
-      { name: "@lodya/application", path: "../application" },
-      { name: "@lodya/domain", path: "../domain" },
-    ]),
+    name: "@lodya/frontend",
+    path: "apps/frontend",
+    allowed: Object.freeze(["@lodya/core"]),
+    references: Object.freeze([{ name: "@lodya/core", path: "../../packages/core" }]),
   }),
 ]);
 
@@ -73,14 +30,7 @@ const POLICIES_BY_PATH = new Map(WORKSPACE_POLICIES.map((policy) => [policy.path
 const NODE_IMPORTS = new Set(
   builtinModules.flatMap((name) => [name, name.startsWith("node:") ? name : `node:${name}`]),
 );
-const SERVER_PACKAGES = new Set([
-  "better-sqlite3",
-  "express",
-  "morgan",
-  "sqlite3",
-  "swagger-ui-express",
-  "tsoa",
-]);
+const SERVER_PACKAGES = new Set(["better-sqlite3", "express", "sqlite3", "tsoa"]);
 const DEPENDENCY_SECTIONS = [
   "dependencies",
   "devDependencies",
@@ -146,9 +96,7 @@ function moduleSpecifiers(path, source) {
   const specifiers = [];
 
   function addStringLiteral(node) {
-    if (node !== undefined && ts.isStringLiteralLike(node)) {
-      specifiers.push(node.text);
-    }
+    if (node !== undefined && ts.isStringLiteralLike(node)) specifiers.push(node.text);
   }
 
   function visit(node) {
@@ -179,21 +127,8 @@ function productPackage(specifier) {
 }
 
 function barePackage(specifier) {
-  if (specifier.startsWith("@")) {
-    return specifier.split("/").slice(0, 2).join("/");
-  }
+  if (specifier.startsWith("@")) return specifier.split("/").slice(0, 2).join("/");
   return specifier.split("/", 1)[0];
-}
-
-function legacySourceTarget(root, sourcePath, specifier) {
-  if (!specifier.startsWith(".")) return null;
-  let target = posix.normalize(posix.join(posix.dirname(sourcePath), specifier));
-  if (target !== "src" && !target.startsWith("src/")) return null;
-  if (target.endsWith(".js")) {
-    const typeScriptTarget = `${target.slice(0, -3)}.ts`;
-    if (existsSync(resolve(root, typeScriptTarget))) target = typeScriptTarget;
-  }
-  return target;
 }
 
 function checkImports(root, diagnostics) {
@@ -201,30 +136,27 @@ function checkImports(root, diagnostics) {
     for (const sourcePath of listFiles(root, `${policy.path}/src`, isProductionTypeScript)) {
       const source = readFileSync(resolve(root, sourcePath), "utf8");
       for (const specifier of moduleSpecifiers(sourcePath, source)) {
-        const legacyTarget = legacySourceTarget(root, sourcePath, specifier);
-        if (legacyTarget !== null) {
-          diagnostics.push(diagnostic("legacy-source-import", sourcePath, legacyTarget));
-          continue;
-        }
         const target = productPackage(specifier);
         if (target !== null) {
           if (!POLICIES_BY_NAME.has(target.name)) {
             diagnostics.push(diagnostic("unknown-workspace-import", sourcePath, specifier));
           } else if (target.deep) {
             diagnostics.push(diagnostic("deep-workspace-import", sourcePath, specifier));
-          } else if (target.name === "@lodya/test-support" && policy.name !== target.name) {
-            diagnostics.push(diagnostic("test-support-import", sourcePath, target.name));
           } else if (!policy.allowed.includes(target.name)) {
             diagnostics.push(diagnostic("forbidden-workspace-import", sourcePath, target.name));
           }
           continue;
         }
 
-        if (policy.name === "@lodya/web") {
-          const packageName = barePackage(specifier);
-          if (NODE_IMPORTS.has(specifier) || SERVER_PACKAGES.has(packageName)) {
-            diagnostics.push(diagnostic("forbidden-web-import", sourcePath, specifier));
-          }
+        const packageName = barePackage(specifier);
+        if (policy.name === "@lodya/core" && NODE_IMPORTS.has(specifier)) {
+          diagnostics.push(diagnostic("forbidden-core-import", sourcePath, specifier));
+        }
+        if (
+          policy.name === "@lodya/frontend" &&
+          (NODE_IMPORTS.has(specifier) || SERVER_PACKAGES.has(packageName))
+        ) {
+          diagnostics.push(diagnostic("forbidden-frontend-import", sourcePath, specifier));
         }
       }
     }
@@ -245,11 +177,13 @@ function checkPackageDependencies(root, diagnostics) {
   for (const policy of WORKSPACE_POLICIES) {
     const sourcePath = `${policy.path}/package.json`;
     const packageJson = readJson(root, sourcePath);
+    if (packageJson.name !== policy.name) {
+      diagnostics.push(diagnostic("invalid-package-name", sourcePath, packageJson.name));
+    }
     const entries = productDependencies(packageJson);
     const declared = new Set(
       entries.filter(({ section }) => section === "dependencies").map(({ name }) => name),
     );
-
     for (const { name, section, version } of entries) {
       if (!policy.allowed.includes(name) || section !== "dependencies") {
         diagnostics.push(diagnostic("forbidden-package-dependency", sourcePath, name));
@@ -271,9 +205,8 @@ function checkPackageExports(root, diagnostics) {
     const packageJson = readJson(root, sourcePath);
     const exports = packageJson.exports ?? {};
     const keys = typeof exports === "object" && exports !== null ? Object.keys(exports) : [];
-    if (!keys.includes(".")) {
+    if (!keys.includes("."))
       diagnostics.push(diagnostic("missing-package-export", sourcePath, "."));
-    }
     for (const key of keys.filter((key) => key !== ".")) {
       diagnostics.push(
         diagnostic(
@@ -287,8 +220,7 @@ function checkPackageExports(root, diagnostics) {
 }
 
 function workspaceForReference(policy, reference) {
-  const targetPath = posix.normalize(posix.join(policy.path, reference));
-  return POLICIES_BY_PATH.get(targetPath) ?? null;
+  return POLICIES_BY_PATH.get(posix.normalize(posix.join(policy.path, reference))) ?? null;
 }
 
 function checkProjectReferences(root, diagnostics) {
@@ -332,56 +264,32 @@ function checkProjectReferences(root, diagnostics) {
   }
 }
 
-function checkLegacyRegistry(root, diagnostics) {
-  const registryPath = "tools/architecture/legacy-modules.json";
-  const registry = readJson(root, registryPath);
-  const actual = new Set(listFiles(root, "src", isProductionTypeScript));
-  const allowed = new Set(registry.allowedProductionModules ?? []);
-
-  for (const path of allowed) {
-    if (!actual.has(path)) {
-      diagnostics.push(diagnostic("missing-legacy-module", registryPath, path));
-    }
-  }
-  for (const path of actual) {
-    if (!allowed.has(path)) {
-      diagnostics.push(diagnostic("new-legacy-module", path, path));
-    }
-  }
-
-  const concepts = new Set();
-  const retiredPaths = new Set();
-  for (const migration of registry.migratedConcepts ?? []) {
-    if (concepts.has(migration.concept)) {
-      diagnostics.push(
-        diagnostic("duplicate-canonical-source", registryPath, migration.canonicalWorkspace),
-      );
-    }
-    concepts.add(migration.concept);
-    if (!POLICIES_BY_NAME.has(migration.canonicalWorkspace)) {
-      diagnostics.push(
-        diagnostic("unknown-canonical-workspace", registryPath, migration.canonicalWorkspace),
-      );
-    }
-    for (const path of migration.retiredLegacyPaths ?? []) {
-      if (retiredPaths.has(path)) {
-        diagnostics.push(diagnostic("duplicate-retired-legacy-path", registryPath, path));
-      }
-      retiredPaths.add(path);
-      if (existsSync(resolve(root, path)) && statSync(resolve(root, path)).isFile()) {
-        diagnostics.push(diagnostic("retired-legacy-module", path, path));
+function checkWorkspaceSet(root, diagnostics) {
+  const expected = new Set(WORKSPACE_POLICIES.map(({ path }) => path));
+  for (const parent of ["apps", "packages"]) {
+    for (const entry of readdirSync(resolve(root, parent), { withFileTypes: true })) {
+      const path = `${parent}/${entry.name}`;
+      if (
+        entry.isDirectory() &&
+        existsSync(resolve(root, path, "package.json")) &&
+        !expected.has(path)
+      ) {
+        diagnostics.push(diagnostic("unknown-workspace", "package.json", path));
       }
     }
+  }
+  if (listFiles(root, "src", isProductionTypeScript).length > 0) {
+    diagnostics.push(diagnostic("root-product-source", "src", "src"));
   }
 }
 
 export function checkRepository(root) {
   const diagnostics = [];
+  checkWorkspaceSet(root, diagnostics);
   checkImports(root, diagnostics);
   checkPackageDependencies(root, diagnostics);
   checkPackageExports(root, diagnostics);
   checkProjectReferences(root, diagnostics);
-  checkLegacyRegistry(root, diagnostics);
   diagnostics.sort(compareDiagnostics);
   return { diagnostics, ok: diagnostics.length === 0 };
 }

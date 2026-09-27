@@ -1,46 +1,46 @@
-# Domain Rules
+# Core Rules
 
 ## Purpose
 
-Keep Lodya terminology and meal planning meaning consistent.
+Keep Lodya terminology and commercial-kitchen behavior consistent.
 
 ## Canonical Terms
 
 | Term | Meaning |
 | --- | --- |
-| Lodya | The local Kitchen Day Planner. |
+| Lodya | The local commercial-kitchen backoffice tool. |
 | Kitchen User | A kitchen worker who operates Lodya. |
+| Workbook | The Google Sheets tool that defines current kitchen operations. |
+| Workbook Parity | Preservation of the Workbook's operational inputs and outputs. |
+| Workbook Import | One validated transfer from exported Workbook bytes into SQLite. |
 | Customer | A meal recipient represented by a local business record. |
-| Recipe | One dish that the kitchen can cook. |
-| Meal Type | Breakfast, lunch, dinner, snack, or drink. |
+| Recipe | One dish that the kitchen can prepare. |
+| Recipe Component | One ingredient or instruction row within a Recipe. |
+| Order | One Customer purchase represented by a local business record. |
+| Order Line | One purchased product row within an Order. |
 | Service Date | A calendar date for kitchen service. |
-| Customer Menu | One Customer's assigned Recipes for one Service Date. |
-| Kitchen Day Plan | Every Customer Menu for one Service Date. |
-| Daily Dish Count | The distinct Recipe count in one Kitchen Day Plan. |
-| Plan Template | Ordered Meal Type requirements assigned by a Subscription. |
-| Subscription | One Customer and Plan Template assignment over an inclusive range. |
-| Customer Constraint | A hard rule that excludes matching Recipes. |
-| Domain Core | The package that owns domain records and intrinsic rules. |
-| Application Layer | The package that owns use cases and Ports. |
-| Port | An interface called by the Application Layer. |
-| Adapter | A concrete implementation of a Port. |
+| Menu Assignment | One Recipe selected for one Customer, Service Date, and menu position. |
+| Production List | Recipe quantities aggregated for one Service Date. |
+| Derived View | Values calculated from canonical SQLite records. |
+| Core | The package that owns domain records, use cases, Ports, and shared types. |
+| Port | An interface that Core defines for an external capability. |
 
 ## Boundary
 
-The Domain Core owns canonical terms, domain records, intrinsic validation, and planner rules.
+Core owns canonical terms, records, intrinsic validation, use cases, Ports, and shared contracts.
 
-The Domain Core uses deterministic input and output values.
+Core uses deterministic input and output values.
 
 ## Forbidden Dependencies
 
-The Domain Core imports no database, filesystem, HTTP, browser, framework, or Agent Harness module.
+Core imports no database, filesystem, HTTP, browser, framework, or Agent Harness module.
 
-The Domain Core does not inspect environment variables or clocks.
+Core does not inspect environment variables or clocks.
 
 ## Checks
 
-Run Domain Core unit tests after every Domain Core change.
+Run Core unit tests after every Core change.
 
 Run import-boundary tests after every dependency change.
 
-Use data-in and data-out assertions without Adapters.
+Use data-in and data-out assertions without Backend or Frontend.

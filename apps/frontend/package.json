@@ -1,0 +1,29 @@
+{
+  "name": "@lodya/frontend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": true,
+  "scripts": {
+    "build": "tsc -b",
+    "build:browser": "vite build",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@lodya/core": "0.0.0"
+  },
+  "devDependencies": {
+    "vite": "8.2.1"
+  }
+}

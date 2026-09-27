@@ -11,13 +11,10 @@ export default defineConfig({
       include: ["apps/*/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"],
       exclude: [
         "**/*.test.{ts,tsx}",
-        "**/*test-fixtures.ts",
         "**/src/index.ts",
-        "apps/api/src/dev.ts",
-        "apps/api/src/production.ts",
-        "apps/api/src/development/seed-recipes.ts",
-        "apps/web/src/main.tsx",
-        "packages/test-support/**",
+        "apps/backend/src/production.ts",
+        "apps/frontend/src/main.ts",
+        "apps/frontend/src/vite-env.d.ts",
       ],
       thresholds: {
         statements: 92,

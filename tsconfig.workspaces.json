@@ -1,12 +1,8 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/domain" },
-    { "path": "packages/application" },
-    { "path": "packages/adapters" },
-    { "path": "packages/api-contracts" },
-    { "path": "apps/api" },
-    { "path": "apps/web" },
-    { "path": "packages/test-support" }
+    { "path": "packages/core" },
+    { "path": "apps/backend" },
+    { "path": "apps/frontend" }
   ]
 }

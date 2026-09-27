@@ -1,140 +1,81 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { createServer } from "node:http";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { spawn } from "node:child_process";
 
-const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
-const npmCommand = process.platform === "win32" ? "npm.cmd" : "npm";
-const directory = await mkdtemp(join(tmpdir(), "lodya-local-runtime-smoke-"));
+const directory = mkdtempSync(join(tmpdir(), "lodya-baseline-smoke-"));
 const databasePath = join(directory, "lodya.sqlite");
-const port = await availablePort();
-let processState;
+const child = spawn(process.execPath, ["apps/backend/dist/production.js"], {
+  cwd: new URL("../../../..", import.meta.url),
+  env: {
+    ...process.env,
+    LODYA_DATABASE_PATH: databasePath,
+    LODYA_HOST: "127.0.0.1",
+    LODYA_PORT: "0",
+  },
+  stdio: ["ignore", "pipe", "pipe"],
+});
 
-try {
-  processState = startRoot(databasePath, port);
-  const origin = `http://127.0.0.1:${port}`;
-  const landing = await waitFor(`${origin}/`, processState);
-  assert.equal(landing.status, 200);
-  const html = await landing.text();
-  assert.match(html, /<div id="root"><\/div>/);
-  const assetPath = html.match(/(?:src|href)="(\/assets\/[^"]+\.js)"/)?.[1];
-  assert.notEqual(assetPath, undefined);
-  assert.equal((await fetch(`${origin}${assetPath}`)).status, 200);
+let stderr = "";
+child.stderr.setEncoding("utf8");
+child.stderr.on("data", (chunk) => {
+  stderr += chunk;
+});
 
-  for (const path of ["/recipes", "/customers", "/schedule", "/plans", "/unknown"]) {
-    assert.equal((await fetch(`${origin}${path}`)).status, 200, path);
-  }
-  const recipe = {
-    id: "11111111-1111-4111-8111-111111111111",
-    name: "Runtime Oats",
-    meal_types: ["BREAKFAST"],
-    customer_constraint_tags: [],
-    within_meal_tags: [],
-    between_day_tags: [],
-  };
-  const created = await fetch(`${origin}/api/recipes`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(recipe),
-  });
-  assert.equal(created.status, 201);
-
-  await stopRoot(processState);
-  processState = startRoot(databasePath, port);
-  const reopened = await waitFor(`${origin}/api/recipes`, processState);
-  assert.equal(reopened.status, 200);
-  assert.deepEqual(await reopened.json(), { recipes: [recipe] });
-  await stopRoot(processState);
-  processState = undefined;
-  await assert.rejects(fetch(`${origin}/api/recipes`));
-
-  const invalid = startRoot(directory, await availablePort());
-  const exit = await waitForExit(invalid);
-  assert.notEqual(exit.code, 0);
-  assert.deepEqual(invalid.stderr.trim().split("\n"), [
-    `Lodya failed to start: Unable to open SQLite database at "${directory}".`,
-  ]);
-
-  process.stdout.write(
-    "Root production runtime, same-origin assets, restart, and cleanup passed.\n",
-  );
-} finally {
-  if (processState !== undefined) await stopRoot(processState);
-  await rm(directory, { recursive: true, force: true });
-}
-
-function startRoot(path, selectedPort) {
-  const child = spawn(npmCommand, ["start", "--silent"], {
-    cwd: REPOSITORY_ROOT,
-    detached: process.platform !== "win32",
-    env: {
-      ...process.env,
-      LODYA_DATABASE_PATH: path,
-      LODYA_HOST: "127.0.0.1",
-      LODYA_PORT: String(selectedPort),
-    },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  const state = { child, stdout: "", stderr: "" };
-  child.stdout.on("data", (chunk) => {
-    state.stdout += String(chunk);
-  });
-  child.stderr.on("data", (chunk) => {
-    state.stderr += String(chunk);
-  });
-  return state;
-}
-
-async function waitFor(url, state) {
-  for (let attempt = 0; attempt < 200; attempt += 1) {
-    if (state.child.exitCode !== null) {
-      throw new Error(`Local Runtime exited early.\n${state.stdout}\n${state.stderr}`);
-    }
-    try {
-      return await fetch(url);
-    } catch {
-      await new Promise((resolvePromise) => setTimeout(resolvePromise, 50));
-    }
-  }
-  throw new Error(`Local Runtime did not start.\n${state.stdout}\n${state.stderr}`);
-}
-
-async function stopRoot(state) {
-  if (state.child.exitCode !== null) return;
-  if (process.platform === "win32" || state.child.pid === undefined) state.child.kill("SIGTERM");
-  else process.kill(-state.child.pid, "SIGTERM");
-  await waitForExit(state);
-}
-
-async function waitForExit(state) {
-  if (state.child.exitCode !== null) {
-    return { code: state.child.exitCode, signal: state.child.signalCode };
-  }
-  return new Promise((resolvePromise, reject) => {
-    const timeout = setTimeout(
-      () => reject(new Error(`Process did not exit.\n${state.stdout}\n${state.stderr}`)),
-      10_000,
-    );
-    state.child.once("exit", (code, signal) => {
+function waitForOrigin() {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(`startup timed out: ${stderr}`)), 10_000);
+    let stdout = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+      const match = /Lodya listening at (http:\/\/127\.0\.0\.1:\d+)/.exec(stdout);
+      if (match?.[1] !== undefined) {
+        clearTimeout(timeout);
+        resolve(match[1]);
+      }
+    });
+    child.once("exit", (code) => {
       clearTimeout(timeout);
-      resolvePromise({ code, signal });
+      reject(new Error(`runtime exited before startup with ${code}: ${stderr}`));
     });
   });
 }
 
-async function availablePort() {
-  const server = createServer();
-  await new Promise((resolvePromise, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolvePromise);
+function waitForExit() {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("shutdown timed out")), 10_000);
+    child.once("exit", (code) => {
+      clearTimeout(timeout);
+      code === 0 ? resolve() : reject(new Error(`runtime exited with ${code}: ${stderr}`));
+    });
   });
-  const address = server.address();
-  if (address === null || typeof address === "string") throw new Error("No temporary port.");
-  await new Promise((resolvePromise, reject) =>
-    server.close((error) => (error === undefined ? resolvePromise() : reject(error))),
+}
+
+try {
+  const origin = await waitForOrigin();
+  const page = await fetch(`${origin}/`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<main>/);
+  assert.match(html, /Workbook migration/);
+
+  const status = await fetch(`${origin}/api/status`);
+  assert.equal(status.status, 200);
+  assert.deepEqual(await status.json(), { status: "ready", store: "sqlite" });
+
+  child.kill("SIGTERM");
+  await waitForExit();
+
+  const database = new DatabaseSync(databasePath);
+  assert.deepEqual(
+    database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all(),
+    [],
   );
-  return address.port;
+  database.close();
+} finally {
+  if (child.exitCode === null) child.kill("SIGKILL");
+  rmSync(directory, { recursive: true, force: true });
 }

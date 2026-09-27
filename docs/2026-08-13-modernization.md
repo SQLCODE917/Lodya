@@ -14,9 +14,9 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The only proposed TDD is `docs/2026-09-27-local-runtime-cutover.md`.
+The current TDD is `docs/2026-09-27-mvp-baseline-reset.md`.
 
-The proposed TDD becomes active after human acceptance and a new Task Manifest.
+The Kitchen User accepted the MVP Baseline Reset before implementation.
 
 The team will write the next TDD after the active change reaches a verified stopping point.
 
@@ -26,7 +26,7 @@ Lodya will replace the Kitchen User's operational spreadsheet workflow.
 
 The MVP will reach feature parity before Lodya adds automated planning.
 
-The existing Planner remains useful MVP+1 code.
+Git history preserves the prior Planner as possible MVP+1 reference code.
 
 MVP work must not use Planner assumptions to define spreadsheet records.
 
@@ -138,15 +138,15 @@ SQLite remains the only canonical store.
 
 The production runtime serves browser assets and HTTP routes through one listener.
 
-The Domain Core owns canonical records and intrinsic rules.
+Core owns canonical records, intrinsic rules, use cases, Ports, and shared contracts.
 
-The Application Layer owns use cases and Ports.
+Backend maps Workbook and SQLite values through explicit boundaries.
 
-Adapters map Workbook and SQLite values through explicit boundaries.
+Frontend consumes explicit Core contracts.
 
-The Web Application consumes explicit shared contracts.
+The product contains Core, Backend, and Frontend Workspaces.
 
-The current Workspace boundaries remain until Workbook Parity reveals a concrete simplification.
+Backend and Frontend import product code only from Core.
 
 MVP work will not add an architectural layer without an accepted boundary requirement.
 
@@ -166,7 +166,7 @@ The MVP will not add a component library or utility CSS framework.
 
 The MVP will not add client state infrastructure beyond view-local state.
 
-The team will evaluate removal of React after the first Workbook Parity vertical slice.
+Frontend uses no component framework or client state framework.
 
 ## Migration Direction
 
@@ -184,31 +184,23 @@ The Workbook Import will preserve source values that affect an operational Workb
 
 The Workbook Import will not create Planner records unless Workbook Parity requires them.
 
-The team will define the Workbook Import contract after the Local Runtime Cutover.
+The team will define the Workbook Import contract after the MVP Baseline Reset.
 
 ## Existing Code
 
-The repository already contains strict TypeScript Workspaces and boundary checks.
+The repository contains three strict TypeScript Workspaces and boundary checks.
 
-The repository already contains one SQLite store and one production Local Runtime.
+The repository contains one SQLite connection and one production Local Runtime.
 
-The repository already contains Recipe, Customer, schedule, and Kitchen Plan slices.
+The active product tree contains no canonical Workbook records.
 
-The repository already contains the Planner and Plan Revision history.
-
-The Planner can remain dormant while MVP work establishes canonical Workbook records.
-
-The current Recipe record lacks Workbook ingredient and preparation fields.
-
-The current Customer record lacks Workbook contact and delivery fields.
+Git history contains the removed Recipe, Customer, schedule, Kitchen Plan, and Planner prototypes.
 
 The current product lacks Order and Order Line records.
 
 The current product lacks a Workbook Import.
 
-The current Web Application uses React and one global stylesheet.
-
-The current collection views use lists and forms instead of editable tables.
+The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 
 ## TDD Status
 
@@ -224,7 +216,8 @@ The current collection views use lists and forms instead of editable tables.
 | Local Kitchen Application Shell | Completed historical record |
 | Import, Export, and Legacy Retirement | Superseded before completion |
 | Scale Verification | Superseded before implementation |
-| Local Runtime Cutover | Proposed TDD awaiting human acceptance |
+| Local Runtime Cutover | Completed historical record |
+| MVP Baseline Reset | Completed baseline for Workbook Parity work |
 
 ## Iteration Method
 
@@ -242,9 +235,9 @@ The team will not write later TDDs before the current slice produces evidence.
 
 ## Current Sequence
 
-1. Complete the Local Runtime Cutover.
-2. Inspect the clean runtime and choose the first Workbook Parity vertical slice.
-3. Write one TDD for that slice.
+1. Inspect exported Workbook bytes and observed column meanings.
+2. Write one TDD for Workbook Import discovery and canonical Recipe Components.
+3. Implement that vertical slice before planning later MVP work.
 
 The likely next slice is Workbook Import discovery and canonical Recipe Components.
 

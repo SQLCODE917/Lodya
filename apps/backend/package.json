@@ -1,0 +1,27 @@
+{
+  "name": "@lodya/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "npm run build && node dist/production.js",
+    "start": "node dist/production.js",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@lodya/core": "0.0.0"
+  }
+}

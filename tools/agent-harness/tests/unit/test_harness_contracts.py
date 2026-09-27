@@ -28,222 +28,53 @@ from kotekomi_devtools.verification_plan import build_verification_plan
 
 
 class ProjectAdapterTests(unittest.TestCase):
-    def test_project_configuration_owns_paths_state_and_check_rules(self) -> None:
+    def test_project_configuration_owns_current_paths_and_check_rules(self) -> None:
         project = load_project_configuration()
 
         self.assertEqual(project.project_name, "Lodya")
         self.assertTrue(str(project.state_root).endswith(".local/state/lodya/agent-runs"))
-        self.assertEqual(
-            project.classify("tools/agent-harness/src/kotekomi_devtools/cli.py"),
-            "production",
-        )
-        self.assertEqual(
-            project.classify("tools/agent-harness/tests/unit/test_harness_contracts.py"),
-            "test",
-        )
-        self.assertEqual(project.classify("package.json"), "production")
-        self.assertEqual(
-            project.classify("tools/architecture/src/workspace-policy.mjs"),
-            "production",
-        )
-        self.assertEqual(
-            project.classify("tools/architecture/tests/unit/architecture.test.mjs"),
-            "test",
-        )
-        self.assertEqual(
-            project.classify("tools/product/tests/acceptance/test_recipe_catalog_contract.mjs"),
-            "test",
-        )
-        self.assertEqual(
-            project.classify(
-                "tools/product/tests/acceptance/test_customer_constraints_contract.mjs"
-            ),
-            "test",
-        )
-        self.assertEqual(
-            project.classify(
-                "tools/product/tests/acceptance/"
-                "test_coordinated_kitchen_day_planning_contract.mjs"
-            ),
-            "test",
-        )
-        self.assertEqual(project.classify("apps/api/src/customer-api.test.ts"), "test")
-        self.assertEqual(project.classify("apps/api/src/recipe-api.test.ts"), "test")
-        self.assertEqual(project.classify("apps/api/src/schedule-api.test.ts"), "test")
-        self.assertEqual(project.classify("apps/api/src/kitchen-plan-api.test.ts"), "test")
-        self.assertEqual(project.classify("apps/api/src/local-runtime.test.ts"), "test")
-        self.assertEqual(
-            project.classify("apps/web/src/application-shell.test.tsx"), "test"
-        )
-        self.assertEqual(
-            project.classify("apps/web/src/kitchen-plan-screen.test.tsx"), "test"
-        )
-        self.assertEqual(project.classify("apps/web/src/schedule-screen.test.tsx"), "test")
-        self.assertEqual(
-            project.classify(
-                "packages/adapters/src/sqlite-plan-template-subscription.test.ts"
-            ),
-            "test",
-        )
-        self.assertEqual(
-            project.classify("packages/application/src/schedule-test-fixtures.ts"),
-            "test",
-        )
-        self.assertEqual(
-            project.classify("packages/application/src/planning-test-fixtures.ts"),
-            "test",
-        )
-        self.assertEqual(
-            project.classify("packages/domain/src/customer-menu.test.ts"),
-            "test",
-        )
-        self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
-        self.assertEqual(project.classify("src/services/dietDay.service.test.ts"), "test")
-        self.assertEqual(project.classify("src/index.ts"), "production")
-        self.assertEqual(project.classify("tsoa.json"), "production")
+        for path in (
+            "apps/backend/src/local-runtime.test.ts",
+            "packages/core/src/runtime-status.test.ts",
+            "tools/architecture/tests/unit/architecture.test.mjs",
+            "tools/product/tests/acceptance/test_mvp_baseline_reset_contract.mjs",
+        ):
+            self.assertEqual(project.classify(path), "test", path)
+        for path in (
+            "apps/backend/src/local-runtime.ts",
+            "apps/frontend/src/main.ts",
+            "packages/core/src/runtime-status.ts",
+            "tools/architecture/src/workspace-policy.mjs",
+        ):
+            self.assertEqual(project.classify(path), "production", path)
         self.assertEqual(project.classify("unowned.txt"), "other")
         self.assertEqual(
             {check.id for check in project.checks_for("tools/agent-harness/src/x.py")},
-            {
-                "first-leaf-protected-contract",
-                "agent-harness-unit-contract",
-                "monorepo-boundaries-protected-contract",
-                "architecture-unit-contract",
-            },
+            {"agent-harness-unit-contract", "root-check"},
         )
         self.assertEqual(
-            {check.id for check in project.checks_for("package.json")},
+            {check.id for check in project.checks_for("apps/backend/src/local-runtime.ts")},
             {
-                "monorepo-boundaries-protected-contract",
+                "mvp-baseline-reset-protected-contract",
                 "architecture-unit-contract",
-                "recipe-catalog-protected-contract",
-                "customer-constraints-protected-contract",
-                "plan-templates-subscriptions-protected-contract",
-                "coordinated-kitchen-day-planning-protected-contract",
-                "kitchen-plan-persistence-review-protected-contract",
-                "local-kitchen-application-shell-protected-contract",
+                "baseline-runtime-tests",
                 "workspace-coverage",
-                "recipe-sqlite-tests",
-                "recipe-http-tests",
-                "recipe-web-tests",
-                "customer-domain-tests",
-                "customer-application-tests",
-                "customer-sqlite-tests",
-                "customer-http-tests",
-                "customer-web-tests",
-                "plan-template-domain-tests",
-                "schedule-application-tests",
-                "schedule-sqlite-tests",
-                "schedule-http-tests",
-                "schedule-web-tests",
-                "kitchen-day-domain-tests",
-                "planning-scope-application-tests",
-                "exact-planner-tests",
-                "kitchen-plan-domain-tests",
-                "kitchen-plan-application-tests",
-                "kitchen-plan-sqlite-tests",
-                "kitchen-plan-http-tests",
-                "kitchen-plan-web-tests",
-                "kitchen-plan-smoke",
-                "local-runtime-tests",
-                "application-shell-web-tests",
+                "root-build",
+                "root-check",
                 "local-runtime-smoke",
-                "development-runtime-smoke",
-                "root-build",
-                "root-check",
             },
         )
         self.assertEqual(
-            {check.id for check in project.checks_for("apps/api/src/recipe-api.ts")},
+            {check.id for check in project.checks_for("packages/core/src/runtime-status.ts")},
             {
-                "monorepo-boundaries-protected-contract",
+                "mvp-baseline-reset-protected-contract",
                 "architecture-unit-contract",
-                "recipe-catalog-protected-contract",
-                "customer-constraints-protected-contract",
-                "plan-templates-subscriptions-protected-contract",
-                "coordinated-kitchen-day-planning-protected-contract",
-                "kitchen-plan-persistence-review-protected-contract",
-                "local-kitchen-application-shell-protected-contract",
+                "core-status-tests",
+                "baseline-runtime-tests",
                 "workspace-coverage",
-                "recipe-http-tests",
-                "customer-http-tests",
-                "schedule-http-tests",
-                "kitchen-plan-http-tests",
-                "kitchen-plan-smoke",
-                "local-runtime-tests",
+                "root-build",
+                "root-check",
                 "local-runtime-smoke",
-                "development-runtime-smoke",
-                "root-build",
-                "root-check",
-            },
-        )
-        self.assertEqual(
-            {check.id for check in project.checks_for("apps/web/src/recipe-catalog.tsx")},
-            {
-                "monorepo-boundaries-protected-contract",
-                "architecture-unit-contract",
-                "recipe-catalog-protected-contract",
-                "customer-constraints-protected-contract",
-                "plan-templates-subscriptions-protected-contract",
-                "coordinated-kitchen-day-planning-protected-contract",
-                "kitchen-plan-persistence-review-protected-contract",
-                "local-kitchen-application-shell-protected-contract",
-                "workspace-coverage",
-                "recipe-web-tests",
-                "customer-web-tests",
-                "schedule-web-tests",
-                "kitchen-plan-web-tests",
-                "kitchen-plan-smoke",
-                "application-shell-web-tests",
-                "local-runtime-smoke",
-                "development-runtime-smoke",
-                "root-build",
-                "root-check",
-            },
-        )
-        self.assertEqual(
-            {check.id for check in project.checks_for("packages/adapters/src/sqlite-recipe-repository.ts")},
-            {
-                "monorepo-boundaries-protected-contract",
-                "architecture-unit-contract",
-                "recipe-catalog-protected-contract",
-                "customer-constraints-protected-contract",
-                "plan-templates-subscriptions-protected-contract",
-                "coordinated-kitchen-day-planning-protected-contract",
-                "kitchen-plan-persistence-review-protected-contract",
-                "workspace-coverage",
-                "recipe-sqlite-tests",
-                "customer-sqlite-tests",
-                "schedule-sqlite-tests",
-                "kitchen-plan-sqlite-tests",
-                "root-build",
-                "root-check",
-            },
-        )
-        planning_checks = {
-            check.id
-            for check in project.checks_for(
-                "packages/application/src/exact-kitchen-day-planner.ts"
-            )
-        }
-        self.assertTrue(
-            {
-                "coordinated-kitchen-day-planning-protected-contract",
-                "planning-scope-application-tests",
-                "exact-planner-tests",
-                "workspace-coverage",
-                "architecture-unit-contract",
-            }.issubset(planning_checks)
-        )
-        self.assertEqual(
-            {check.id for check in project.checks_for("src/index.ts")},
-            {
-                "monorepo-boundaries-protected-contract",
-                "local-kitchen-application-shell-protected-contract",
-                "local-runtime-smoke",
-                "development-runtime-smoke",
-                "root-build",
-                "root-check",
             },
         )
 
@@ -274,9 +105,8 @@ argv = ["python3", "-m", "unittest", "protected"]
             [check.id for check in plan.checks],
             [
                 "agent-harness-unit-contract",
-                "architecture-unit-contract",
                 "first-leaf-protected-contract",
-                "monorepo-boundaries-protected-contract",
+                "root-check",
             ],
         )
         plan_payload = cast(dict[str, Any], plan.as_json())

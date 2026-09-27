@@ -8,13 +8,13 @@ Evolve canonical SQLite storage deterministically.
 
 Each migration has one ordered version and one immutable body.
 
-The SQLite Adapter owns migration execution.
+Backend owns migration execution.
 
-Application use cases own transaction intent for product changes.
+Core use cases own transaction intent for product changes.
 
 ## Forbidden Dependencies
 
-Migrations cannot encode planner policy or user workflow decisions.
+Migrations cannot encode user workflow decisions.
 
 Applied migration files cannot change.
 

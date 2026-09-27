@@ -1,29 +1,31 @@
-# Web Application Rules
+# Frontend Rules
 
 ## Purpose
 
-Provide consistent local Kitchen User workflows.
+Provide local, tabular Kitchen User workflows with browser primitives.
 
 ## Boundary
 
-The Web Application consumes validated API contracts.
+Frontend consumes validated Core contracts.
 
-Workspace Views own loading, empty, error, content, and pending states.
+Semantic HTML owns document structure, forms, tables, focus, and native validation.
 
-The Application Shell owns navigation and shared presentation behavior.
+CSS Modules own presentation.
+
+TypeScript owns interactions that HTML cannot express.
 
 ## Forbidden Dependencies
 
-Browser modules cannot import Node, SQLite, or product implementation packages.
+Frontend cannot import Backend, Node, SQLite, or server modules.
 
-Browser modules cannot parse server stack traces.
+Frontend cannot add a component framework, utility CSS framework, or client state framework.
 
-The Web Application cannot add a login or account workflow.
+Frontend cannot add a login or account workflow.
 
 ## Checks
 
-Run component tests for every presentation state.
+Run browser tests for visible Kitchen User workflows.
 
-Run keyboard and automated accessibility tests.
+Run keyboard and automated accessibility tests for interactive views.
 
-Run production browser build and local runtime smoke tests.
+Run the production browser build and local runtime smoke test.
