@@ -148,19 +148,12 @@ test("an invalid SQLite path reports one typed, sanitized startup failure", asyn
   );
 });
 
-test("the frozen root commands now launch the Local Runtime without changing their strings", async () => {
+test("the root commands launch the direct ESM Local Runtime and development services", async () => {
   const packageJson = JSON.parse(await readFile(resolve(REPOSITORY_ROOT, "package.json"), "utf8"));
-  assert.equal(packageJson.scripts.start, "node build/index.js");
-  assert.equal(packageJson.scripts.dev, 'concurrently "nodemon" "nodemon -x tsoa spec"');
-  assert.deepEqual(packageJson.nodemonConfig, {
-    watch: ["src"],
-    ext: "ts",
-    exec: "ts-node src/index.ts",
-  });
-
-  const entry = await readFile(resolve(REPOSITORY_ROOT, "src/index.ts"), "utf8");
-  assert.doesNotMatch(entry, /app\.listen|express\s*\(/);
-  assert.match(entry, /apps\/api\/dist/);
-  assert.match(entry, /@lodya\/api/);
-  assert.match(entry, /@lodya\/web/);
+  assert.equal(packageJson.scripts.start, "node apps/api/dist/production.js");
+  assert.equal(
+    packageJson.scripts.dev,
+    'concurrently "npm run dev --workspace @lodya/api" "npm run dev --workspace @lodya/web"',
+  );
+  assert.equal(packageJson.nodemonConfig, undefined);
 });

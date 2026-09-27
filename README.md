@@ -6,10 +6,9 @@ The repository is pre-release and under modernization.
 
 The seven modern Workspaces use strict ESM TypeScript.
 
-Recipes, Customers, Plan Templates, Subscriptions, coordinated Kitchen Day Planning, and durable
-Plan Revisions are canonical modern product slices. The Application Shell exposes all four
-Kitchen User workspaces, and one Local Runtime serves the browser and HTTP API from the same local
-origin. The CommonJS `src/index.ts` entry is now only a temporary root process launcher.
+Recipes, Customers, Plan Templates, Subscriptions, and Kitchen Plans use one canonical SQLite
+store. The Application Shell exposes four Kitchen User views. One Local Runtime serves the browser
+and HTTP API from the same local origin.
 
 ## Setup
 
@@ -28,16 +27,16 @@ The install links every package declared by the root npm Workspace.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run build` | Generate Swagger, build the root launcher, check boundaries, and build every Workspace and browser asset. |
+| `npm run build` | Check boundaries and build every Workspace and browser asset. |
 | `npm run format` | Format new Workspace and repository-tooling files with Biome. |
 | `npm run format:check` | Check Biome formatting without changing files. |
 | `npm run lint` | Lint new Workspace and repository-tooling files with Biome. |
-| `npm run typecheck` | Typecheck the legacy server and every strict Workspace project. |
-| `npm test` | Run legacy Jest, Workspace Vitest, and architecture unit tests. |
-| `npm run check:boundaries` | Check package imports, metadata, references, exports, and the legacy registry. |
+| `npm run typecheck` | Typecheck every strict Workspace project. |
+| `npm test` | Run Workspace coverage and architecture unit tests. |
+| `npm run check:boundaries` | Check package imports, metadata, references, exports, and the retirement registry. |
 | `npm run check` | Run formatting, linting, typechecking, tests, and boundary checks. |
-| `npm run dev` | Start the API, Vite browser service, API proxy, and Swagger generator. |
-| `npm start` | Start the production Local Runtime from the compiled root launcher. |
+| `npm run dev` | Start the API and Vite browser service with its API proxy. |
+| `npm start` | Start the built production Local Runtime. |
 
 Run `npm run build` before `npm start`, then open `http://127.0.0.1:8001/recipes`.
 
@@ -111,26 +110,15 @@ The Web Application cannot import Node built-ins, server packages, or implementa
 
 Production sources cannot import `@lodya/test-support`.
 
-No modern Workspace can reach into the legacy `src` tree through a relative import. This keeps the
-exact Planner isolated from the legacy Cartesian-product implementation.
+No modern Workspace can reach into a reintroduced `src` tree through a relative import.
 
-## Transition boundary
+## Retired boundary
 
-`src` is a temporary legacy boundary.
+The repository runs only the ESM Workspaces. Vitest owns product tests.
 
-Its `index.ts` file launches the ESM Local Runtime in production and the two Workspace development
-services in development. The remaining files under `src` are not read by the modern product and
-remain only for characterization and Leaf 9 retirement.
+`tools/architecture/legacy-modules.json` records every retired production path and permits no
+production module under `src`.
 
-Jest runs only legacy tests under `src` and ignores stale compiled output under `build`.
-
-Vitest owns tests for the new ESM Workspaces.
-
-`tools/architecture/legacy-modules.json` lists every permitted legacy production module.
-
-`npm run check:boundaries` rejects new legacy modules and stale migration records.
-
-Leaf 9 will add explicit import/export boundaries and retire the remaining legacy and ZeroSheets
-paths.
+`npm run check:boundaries` rejects reintroduced legacy modules and invalid retirement records.
 
 See `docs/2026-08-13-modernization.md` for the program roadmap.

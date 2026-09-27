@@ -50,26 +50,40 @@ describe("Recipe development seed", () => {
     [null, "Development seed must be an object."],
     [{}, "Development seed fields do not match schema version 1."],
     [
-      { generator_version: "wrong", recipes: [], schema_version: 1, source_sha256: "0".repeat(64) },
+      {
+        generator_version: "wrong",
+        recipes: [],
+        records_sha256: "0".repeat(64),
+        schema_version: 1,
+      },
       "Development seed version is not supported.",
     ],
     [
       {
-        generator_version: "legacy-recipe-fixture-v1",
+        generator_version: "recipe-catalog-seed-v2",
         recipes: [],
+        records_sha256: "bad",
         schema_version: 1,
-        source_sha256: "bad",
       },
-      "Development seed source_sha256 is invalid.",
+      "Development seed records_sha256 is invalid.",
     ],
     [
       {
-        generator_version: "legacy-recipe-fixture-v1",
+        generator_version: "recipe-catalog-seed-v2",
         recipes: null,
+        records_sha256: "0".repeat(64),
         schema_version: 1,
-        source_sha256: "0".repeat(64),
       },
       "Development seed recipes must be an array.",
+    ],
+    [
+      {
+        generator_version: "recipe-catalog-seed-v2",
+        recipes: [],
+        records_sha256: "0".repeat(64),
+        schema_version: 1,
+      },
+      "Development seed records_sha256 does not match its Recipes.",
     ],
   ])("rejects an invalid fixture", async (value, message) => {
     const store = openSqliteRecipeStore(":memory:");

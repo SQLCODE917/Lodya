@@ -25,12 +25,11 @@
 - Run formatting, lint, strict typecheck, unit tests, integration tests, and browser tests.
 - Run import-boundary tests for every affected package.
 - Run `npm ci --no-audit --no-fund` from the root lockfile.
-- Run `npm run build` and verify tracked Swagger output remains unchanged.
+- Run `npm run build` and verify every ESM Workspace and browser asset builds.
 - Run `npm run check` for the complete repository check.
 - Run the protected monorepo boundary contract.
-- Run architecture unit tests for imports, package metadata, project references, exports, the legacy registry, and Node parsing.
+- Run architecture unit tests for imports, package metadata, project references, exports, the retirement registry, and Node parsing.
 - Verify the Node gate accepts major 24 and rejects another major with the exact diagnostic.
-- Verify Jest discovers tests only under the legacy `src` tree.
 - Verify Vitest owns ESM Workspace tests.
 - Run `npm run test:workspaces` and enforce 92 percent statements, lines, and functions and 87
   percent branches across modern production code.
@@ -93,9 +92,9 @@
 - Run `npm run smoke:kitchen-plans` against the real API, Vite proxy, and file SQLite database;
   generate and replace a plan, restart the API, read both revisions, and confirm retained Recipe,
   Customer, Plan Template, and Subscription routes.
-- Run the protected Local Kitchen Application Shell contract through public Web and API exports,
-  a built browser, a temporary file SQLite database, one real listener, explicit configuration,
-  startup failure, shutdown, and frozen root commands.
+- Run the non-superseded Local Kitchen Application Shell contract through public Web and API
+  exports, a built browser, a temporary file SQLite database, one real listener, explicit
+  configuration, startup failure, and shutdown.
 - Run Application Shell tests for all four direct routes, active navigation, History restoration,
   the local not-found view, no-account presentation, current-origin clients, and retained
   Workspace behavior.
@@ -107,10 +106,10 @@
 - Run `npm run smoke:local-runtime` after a production build; use the root start command to serve
   browser and API traffic on one origin, write and reopen SQLite state, reject invalid startup,
   and prove process cleanup.
-- Run `npm run smoke:dev-runtime`; prove the unchanged root development command starts the API,
-  Vite, API proxy, and Swagger watcher and terminates every child on shutdown.
-- Verify generated Swagger bytes and the frozen root start, development, and nodemon command
-  strings remain unchanged.
+- Run `npm run smoke:dev-runtime`; prove the root development command starts only the API and Vite,
+  proxies `/api`, and terminates both children on shutdown.
+- Verify root `src`, Jest, Tsoa, Swagger, nodemon, obsolete packages, and production fixture imports
+  remain absent.
 
 ## 4. Documentation checks
 

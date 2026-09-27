@@ -11,7 +11,6 @@ const SEED_URL = new URL(
   "../../../../fixtures/development/recipe-catalog-v1.json",
   import.meta.url,
 );
-const LEGACY_RECIPE_URL = new URL("../../../../src/data/recipes.ts", import.meta.url);
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const TAG = /^[A-Z][A-Z0-9_]*$/;
 const MEAL_TYPES = new Set(["BREAKFAST", "LUNCH", "DINNER", "SNACK", "DRINK"]);
@@ -42,10 +41,14 @@ function mutableRecipe(recipe) {
 
 test("the development seed is explicit, deterministic, and canonical", async () => {
   const fixture = JSON.parse(await readFile(SEED_URL, "utf8"));
-  const source = await readFile(LEGACY_RECIPE_URL);
   assert.equal(fixture.schema_version, 1);
-  assert.equal(fixture.generator_version, "legacy-recipe-fixture-v1");
-  assert.equal(fixture.source_sha256, createHash("sha256").update(source).digest("hex"));
+  assert.equal(fixture.generator_version, "recipe-catalog-seed-v2");
+  assert.equal(
+    fixture.records_sha256,
+    createHash("sha256")
+      .update(Buffer.from(JSON.stringify(fixture.recipes)))
+      .digest("hex"),
+  );
   assert.equal(fixture.recipes.length, 100);
   assert.equal(new Set(fixture.recipes.map(({ id }) => id)).size, 100);
 

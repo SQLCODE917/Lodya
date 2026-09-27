@@ -98,6 +98,7 @@ class ProjectAdapterTests(unittest.TestCase):
             "test",
         )
         self.assertEqual(project.classify("apps/api/src/recipe-api.ts"), "production")
+        self.assertEqual(project.classify("src/services/dietDay.service.test.ts"), "test")
         self.assertEqual(project.classify("src/index.ts"), "production")
         self.assertEqual(project.classify("tsoa.json"), "production")
         self.assertEqual(project.classify("unowned.txt"), "other")

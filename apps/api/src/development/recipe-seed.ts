@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { parseCreateRecipeRequest } from "@lodya/api-contracts";
 import type { RecipeRepository } from "@lodya/application";
 import { type Recipe, validateRecipe } from "@lodya/domain";
@@ -56,18 +58,24 @@ function parseSeedFixture(value: unknown): readonly Recipe[] {
   const fields = Object.keys(value).sort();
   if (
     fields.join(",") !==
-    ["generator_version", "recipes", "schema_version", "source_sha256"].join(",")
+    ["generator_version", "recipes", "records_sha256", "schema_version"].join(",")
   ) {
     throw invalidFixture("Development seed fields do not match schema version 1.");
   }
-  if (value.schema_version !== 1 || value.generator_version !== "legacy-recipe-fixture-v1") {
+  if (value.schema_version !== 1 || value.generator_version !== "recipe-catalog-seed-v2") {
     throw invalidFixture("Development seed version is not supported.");
-  }
-  if (typeof value.source_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(value.source_sha256)) {
-    throw invalidFixture("Development seed source_sha256 is invalid.");
   }
   if (!Array.isArray(value.recipes))
     throw invalidFixture("Development seed recipes must be an array.");
+  if (typeof value.records_sha256 !== "string" || !/^[0-9a-f]{64}$/.test(value.records_sha256)) {
+    throw invalidFixture("Development seed records_sha256 is invalid.");
+  }
+  const recordsSha256 = createHash("sha256")
+    .update(Buffer.from(JSON.stringify(value.recipes)))
+    .digest("hex");
+  if (value.records_sha256 !== recordsSha256) {
+    throw invalidFixture("Development seed records_sha256 does not match its Recipes.");
+  }
 
   const recipes: Recipe[] = [];
   for (const [index, candidate] of value.recipes.entries()) {

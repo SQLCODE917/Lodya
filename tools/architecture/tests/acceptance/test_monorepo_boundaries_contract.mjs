@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -155,30 +154,6 @@ function listLockfiles(directory) {
   return locks.sort();
 }
 
-function hashDirectory(path) {
-  const hash = createHash("sha256");
-  if (!existsSync(path)) {
-    return hash.digest("hex");
-  }
-
-  function visit(current) {
-    for (const entry of readdirSync(current, { withFileTypes: true }).sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      const absolute = join(current, entry.name);
-      if (entry.isDirectory()) {
-        visit(absolute);
-      } else {
-        hash.update(relative(path, absolute));
-        hash.update(readFileSync(absolute));
-      }
-    }
-  }
-
-  visit(path);
-  return hash.digest("hex");
-}
-
 function copyBoundaryFixture(target) {
   for (const path of [
     "package.json",
@@ -273,7 +248,7 @@ test("the runtime gate accepts Node 24 and rejects another major exactly", () =>
   );
 });
 
-test("root commands cover the repository and preserve legacy entry points", () => {
+test("root commands launch only the ESM workspaces and direct Local Runtime", () => {
   const packageJson = readJson("package.json");
   for (const command of [
     "build",
@@ -288,19 +263,51 @@ test("root commands cover the repository and preserve legacy entry points", () =
   ]) {
     assert.equal(typeof packageJson.scripts[command], "string", `missing ${command}`);
   }
-  assert.match(packageJson.scripts.build, /build:legacy/);
-  assert.match(packageJson.scripts.build, /build:workspaces/);
-  assert.equal(packageJson.scripts.start, "node build/index.js");
-  assert.equal(packageJson.scripts.dev, 'concurrently "nodemon" "nodemon -x tsoa spec"');
-  assert.equal(packageJson.scripts.swagger, "tsoa spec");
-  assert.equal(packageJson.scripts.predev, "npm run swagger");
-  assert.equal(packageJson.scripts.prebuild, "npm run swagger");
-  assert.deepEqual(packageJson.nodemonConfig, {
-    watch: ["src"],
-    ext: "ts",
-    exec: "ts-node src/index.ts",
-  });
-  assert.equal(readJson("tsoa.json").entryFile, "src/index.ts");
+  assert.equal(
+    packageJson.scripts.build,
+    "npm run check:boundaries && tsc -b tsconfig.workspaces.json && npm run build:browser --workspace @lodya/web",
+  );
+  assert.equal(packageJson.scripts.start, "node apps/api/dist/production.js");
+  assert.equal(
+    packageJson.scripts.dev,
+    'concurrently "npm run dev --workspace @lodya/api" "npm run dev --workspace @lodya/web"',
+  );
+  for (const command of [
+    "build:legacy",
+    "prebuild",
+    "predev",
+    "swagger",
+    "test:legacy",
+    "test-debug",
+    "test-debug-suite",
+  ]) {
+    assert.equal(packageJson.scripts[command], undefined, `obsolete ${command}`);
+  }
+  assert.equal(packageJson.nodemonConfig, undefined);
+  for (const dependency of [
+    "express",
+    "jest",
+    "moment",
+    "morgan",
+    "nodemon",
+    "swagger-ui-express",
+    "ts-jest",
+    "ts-node",
+    "tsoa",
+  ]) {
+    assert.equal(packageJson.dependencies?.[dependency], undefined, dependency);
+    assert.equal(packageJson.devDependencies?.[dependency], undefined, dependency);
+  }
+  for (const path of ["jest.config.js", "public/swagger.json", "tsconfig.json", "tsoa.json"]) {
+    assert.equal(existsSync(resolve(ROOT, path)), false, path);
+  }
+  assert.deepEqual(
+    (existsSync(resolve(ROOT, "src"))
+      ? readdirSync(resolve(ROOT, "src"), { recursive: true })
+      : []
+    ).filter((path) => path.endsWith(".ts")),
+    [],
+  );
 });
 
 test("a clean root install links every workspace without external packages", () => {
@@ -352,11 +359,11 @@ test("a clean root install links every workspace without external packages", () 
   });
 });
 
-test("the root build and typecheck cover the workspace graph without changing Swagger", () => {
-  const swaggerBefore = hashDirectory(resolve(ROOT, "public"));
+test("the root build and typecheck cover the workspace graph without generated Swagger", () => {
+  assert.equal(existsSync(resolve(ROOT, "public/swagger.json")), false);
   const build = run("npm", ["run", "build"]);
   assert.equal(build.status, 0, `${build.stdout}\n${build.stderr}`);
-  assert.equal(hashDirectory(resolve(ROOT, "public")), swaggerBefore);
+  assert.equal(existsSync(resolve(ROOT, "public/swagger.json")), false);
 
   const typecheck = run("npm", ["run", "typecheck"]);
   assert.equal(typecheck.status, 0, `${typecheck.stdout}\n${typecheck.stderr}`);
@@ -453,11 +460,16 @@ test("the boundary precheck rejects browser imports of Node and server packages"
   });
 });
 
-test("the legacy registry freezes current modules and the clean repository passes", () => {
+test("the retirement registry freezes every removed module and the clean repository passes", () => {
   const registry = readJson("tools/architecture/legacy-modules.json");
   assert.equal(registry.schemaVersion, 1);
-  assert.deepEqual(registry.allowedProductionModules, LEGACY_MODULES);
-  assert.deepEqual(registry.migratedConcepts, []);
+  assert.deepEqual(registry.allowedProductionModules, []);
+  const retiredPaths = registry.migratedConcepts
+    .flatMap(({ retiredLegacyPaths }) => retiredLegacyPaths)
+    .sort();
+  assert.deepEqual(retiredPaths, [...LEGACY_MODULES].sort());
+  assert.equal(new Set(retiredPaths).size, retiredPaths.length);
+  for (const path of retiredPaths) assert.equal(existsSync(resolve(ROOT, path)), false, path);
 
   const check = run(process.execPath, ["tools/architecture/check-boundaries.mjs"]);
   assert.equal(check.status, 0, check.stderr);

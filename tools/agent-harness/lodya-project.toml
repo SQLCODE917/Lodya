@@ -13,7 +13,7 @@ production_roots = [
   "package.json",
   "package-lock.json",
   "tsoa.json",
-  "src/index.ts",
+  "src/",
   "tsconfig.json",
   "tsconfig.base.json",
   "tsconfig.workspaces.json",
@@ -83,7 +83,17 @@ test_roots = [
   "packages/test-support/src/fake-kitchen-plan-repository.test.ts",
   "packages/test-support/src/fake-planning.test.ts",
   "packages/test-support/src/fake-recipe-repository.test.ts",
-  "packages/test-support/src/fake-schedule-repositories.test.ts"
+  "packages/test-support/src/fake-schedule-repositories.test.ts",
+  "src/controllers/ping.controller.test.ts",
+  "src/repositories/diet.repository.test.ts",
+  "src/repositories/restrictions.repository.test.ts",
+  "src/repositories/subscriptions.repository.test.ts",
+  "src/services/core/cartesianProduct.test.ts",
+  "src/services/core/ncr.test.ts",
+  "src/services/core/utils.test.ts",
+  "src/services/dietDay.service.test.ts",
+  "src/services/restrictions.service.test.ts",
+  "src/services/subscriptions.service.test.ts"
 ]
 
 [package_commands]
@@ -118,7 +128,7 @@ reason = "harness internals require deterministic unit coverage"
 [[checks]]
 id = "monorepo-boundaries-protected-contract"
 argv = [
-  "node", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
+  "node", "--test", "tools/architecture/tests/acceptance/test_monorepo_boundaries_contract.mjs"
 ]
 reason = "Workspace behavior must satisfy the frozen monorepo boundary contract"
 
@@ -194,12 +204,12 @@ reason = "route navigation, active state, direct mounting, local not-found behav
 [[checks]]
 id = "local-runtime-smoke"
 argv = ["npm", "run", "smoke:local-runtime"]
-reason = "the unchanged root start command must serve browser and API traffic on one origin, preserve SQLite across restart, diagnose startup failure once, and shut down cleanly"
+reason = "the direct ESM root start command must serve browser and API traffic on one origin, preserve SQLite across restart, diagnose startup failure once, and shut down cleanly"
 
 [[checks]]
 id = "development-runtime-smoke"
 argv = ["npm", "run", "smoke:dev-runtime"]
-reason = "the unchanged root development command must start API, Vite, the API proxy, and cleanly terminate every child"
+reason = "the root development command must start API, Vite, the API proxy, and cleanly terminate both children"
 
 [[checks]]
 id = "kitchen-plan-domain-tests"
@@ -595,7 +605,7 @@ check_ids = [
 ]
 
 [[path_rules]]
-prefix = "src/index.ts"
+prefix = "src/"
 check_ids = [
   "monorepo-boundaries-protected-contract",
   "local-kitchen-application-shell-protected-contract",
