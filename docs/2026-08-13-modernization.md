@@ -1,301 +1,263 @@
-# Lodya Modernization
+# Lodya Spreadsheet-Parity MVP
 
-## Context & Problem
+## Status
 
-Lodya is a planned local Kitchen Day Planner for a subscription meal kitchen.
+This document is the central product brief for current Lodya work.
 
-The Kitchen User maintains customer menus and the kitchen's daily production plan.
+The Kitchen User's Google Sheets workbook defines MVP behavior.
 
-A Customer receives one menu that satisfies the Customer's constraints.
+Completed TDDs remain historical design records for code that already exists.
 
-A Kitchen Day Plan contains every Customer Menu for one Service Date.
+The unfinished Import, Export, and Legacy Retirement TDD is superseded.
 
-A Dish is one Recipe that the kitchen must cook on one Service Date.
+The unfinished Scale Verification TDD is superseded.
 
-The Daily Dish Count is the number of distinct Recipe identifiers in a Kitchen Day Plan.
+Only one implementation TDD can be active at a time.
 
-The current repository contains useful TypeScript rules and tests.
+The only proposed TDD is `docs/2026-09-27-local-runtime-cutover.md`.
 
-The current repository does not generate or store a complete Kitchen Day Plan.
+The proposed TDD becomes active after human acceptance and a new Task Manifest.
 
-The current repository also mixes business rules, hardcoded records, HTTP calls, and repositories.
+The team will write the next TDD after the active change reaches a verified stopping point.
 
-The unfinished ZeroSheets adapter was intended to provide storage and a spreadsheet UI.
+## Product Direction
 
-The modernization will replace those responsibilities with separate local modules.
+Lodya will replace the Kitchen User's operational spreadsheet workflow.
 
-The modernized product will use hexagonal architecture in a local monorepo.
+The MVP will reach feature parity before Lodya adds automated planning.
 
-The modernized repository will also use a deterministic Agent Harness for leaf TDD work.
+The existing Planner remains useful MVP+1 code.
 
-The Primary Flow is:
+MVP work must not use Planner assumptions to define spreadsheet records.
 
-1. The Kitchen User selects a Service Date.
-2. Lodya loads every active Subscription and its Customer constraints.
-3. Lodya assigns one valid Customer Menu to every active Customer.
-4. Lodya minimizes the Daily Dish Count across all Customer Menus.
-5. Lodya stores the Kitchen Day Plan as one atomic change.
-6. The Kitchen User reviews Customer Menus and the aggregated Dish quantities.
+The implemented MVP will provide evidence for the next design decision.
 
-## Goals
+The team will prefer a working vertical slice over a complete future roadmap.
 
-- The Kitchen User can operate Lodya on one local computer without an account.
-- Every active Customer receives one valid Customer Menu for each Service Date.
-- The kitchen receives a plan with the minimum provable Daily Dish Count.
-- The Kitchen User can maintain Recipes, Customers, Plan Templates, and Subscriptions.
-- The Kitchen User can review and edit a stored Kitchen Day Plan.
-- The repository gives implementation agents routed, repeatable task instructions.
-- The Agent Harness measures each leaf TDD execution through deterministic evidence.
-- A representative workload includes thousands of stored Subscriptions and 20 active Customers.
+## Definitions
 
-## Requirements
+A Workbook is the current Google Sheets kitchen tool.
 
-### Local Product
+The source Workbook identifier is `1IkngFa61Aa8K_phF3M7B3ManMJDIgfoAPnSgtduFpNc`.
 
-- LP-01: The product runs on one local computer.
-- LP-02: The product binds its HTTP listener to the loopback interface by default.
-- LP-03: The product provides no account, login, session, role, or tenant boundary.
-- LP-04: The product stores canonical product records in one local SQLite database.
-- LP-05: The product starts its required local services through one root command.
+Workbook Parity means Lodya preserves the Workbook's operational inputs and outputs.
 
-### Domain Core
+A Workbook Import reads one exported Workbook and writes accepted records to SQLite.
 
-- DC-01: The Domain Core owns meal planning records and intrinsic rules.
-- DC-02: The Domain Core imports no web, database, filesystem, or Agent Harness module.
-- DC-03: The Domain Core represents a Customer separately from an account concept.
-- DC-04: The Domain Core treats Customer constraints as hard planning constraints.
-- DC-05: The Domain Core defines Daily Dish Count from distinct Recipe identifiers.
+A Menu Assignment selects one Recipe for one Customer, Service Date, and menu position.
 
-### Application Layer
+A Production List aggregates Recipe quantities for one Service Date.
 
-- AL-01: The Application Layer defines product use cases and Ports.
-- AL-02: The Application Layer coordinates all active Customers for one Service Date.
-- AL-03: The Application Layer owns atomic Kitchen Day Plan creation.
-- AL-04: Public use cases use explicit input and result DTOs.
-- AL-05: The Application Layer returns typed infeasible and search-budget results.
+A Derived View displays values calculated from canonical SQLite records.
 
-### Adapters
+The Planner is the existing automated Kitchen Day Plan generator.
 
-- AD-01: Adapters implement Application Layer Ports.
-- AD-02: Adapters validate external values before they cross a Port.
-- AD-03: The SQLite Adapter owns schema migrations and record mapping.
-- AD-04: Import and export Adapters own external file shapes.
-- AD-05: Adapters make no meal planning decision.
+## Workbook Findings
 
-### Web Application
+The inspected Workbook contains 25 sheets.
 
-- WA-01: The Web Application exposes local product workflows.
-- WA-02: The Web Application uses validated API contracts.
-- WA-03: The Web Application displays failures without hiding valid stored records.
+Seventeen sheets are visible.
 
-### Agent System
+The Workbook contains 353 distinct dish names across 1,195 Recipe rows.
 
-- AS-01: Root agent guidance routes repeatable tasks to task-specific guidance.
-- AS-02: Package guidance states each package boundary and required checks.
-- AS-03: The Agent Harness remains independent from product packages.
-- AS-04: Each implementation task uses one accepted leaf TDD and Task Manifest.
-- AS-05: Protected acceptance tests remain frozen during implementation.
-- AS-06: The Agent Harness records scope, budget, checks, goals, and repair loops.
+The Workbook sample contains four Customers and eight daily menu views.
 
-### Modernization Program
+The Workbook contains 250 Orders across 622 Order Lines.
 
-- MP-01: Each leaf TDD defines one independently shippable change.
-- MP-02: Each completed leaf removes the superseded code inside its boundary.
-- MP-03: The program uses clean cutovers instead of dual-read or dual-write paths.
-- MP-04: The program preserves useful current behavior through characterization tests.
-- MP-05: The program retires ZeroSheets after SQLite and Web workflows replace it.
-
-## Proposed Architecture
-
-```text
-+------------------+       +------------------+
-| Web Application  | ----> | HTTP API         |
-+------------------+       +--------+---------+
-                               |
-                               v
-                      +--------+---------+
-                      | Application Layer|
-                      +---+-----------+--+
-                          |           |
-                          v           v
-                  +-------+--+  +-----+----------+
-                  | Domain   |  | Adapters       |
-                  | Core     |  | SQLite / Files |
-                  +----------+  +----------------+
+The `Recipes` sheet stores one ingredient or instruction row per dish component.
 
-+------------------+
-| Agent Harness    |  repository tooling only
-+------------------+
-```
+The `Orders` sheet stores Order, Customer, delivery, product, and note values.
 
-The Web Application owns local user interaction.
+The `Input` sheet stores Customer menu selections by weekday.
 
-The HTTP API validates transport values and invokes Application Layer use cases.
+The `CustomerDays` sheet maps each Customer and weekday to a menu day number.
 
-The Application Layer coordinates use cases and defines Ports.
+The weekday menu sheets project Customer menus from `Input` and `CustomerDays`.
 
-The Domain Core owns planning records, constraints, and optimization semantics.
+The `DishesByDay` sheet aggregates dishes, quantities, and preparation notes.
 
-Adapters connect Ports to SQLite and external files.
+The `HealthyMeals` and `FreeTastings` sheets filter Order Lines by SKU and date.
 
-The Agent Harness controls implementation tasks and imports no product package.
+The `ThursdayFriday` sheet contains a kitchen production list with preparation notes.
 
-## Key Interactions
+The hidden sheets contain formula helpers and third-party spreadsheet configuration.
 
-```text
-Kitchen User   Web App   HTTP API   Application   Domain Core   SQLite Adapter
-     |            |         |            |             |              |
-     | select day |         |            |             |              |
-     |----------->| generate|            |             |              |
-     |            |-------->| load scope |             |              |
-     |            |         |----------->| read records|              |
-     |            |         |            |--------------------------->|
-     |            |         |            | optimize    |              |
-     |            |         |            |------------>|              |
-     |            |         |            | store atomically           |
-     |            |         |            |--------------------------->|
-     |            |<--------| Kitchen Day Plan          |              |
-     |<-----------| menus and Dish quantities           |              |
-```
+## Canonical Records and Derived Views
 
-```text
-Human Reviewer   Task Manifest   Agent Harness   Implementing Agent   Checks
-      |                |               |                 |                |
-      | accept leaf TDD|               |                 |                |
-      |--------------->| preflight     |                 |                |
-      |                |-------------->| bounded task    |                |
-      |                |               |---------------->| implement      |
-      |                |               |                 |--------------->|
-      |                |               | verify evidence |<---------------|
-      |                |               |<----------------|                |
-      |<---------------| retrospective and goal report  |                |
-```
-
-## Data Model
-
-The existing TypeScript types are prototypes and are not published contracts.
-
-The modernization will create these canonical records:
-
-```text
-Recipe
-Customer
-CustomerConstraint
-PlanTemplate
-Subscription
-KitchenDayPlan
-CustomerMenu
-PlannedMeal
-DishRequirement
-```
-
-A Subscription links one Customer to one Plan Template for an inclusive date range.
-
-A Kitchen Day Plan owns the Customer Menus for one Service Date.
-
-A Customer Menu belongs to one Subscription inside one Kitchen Day Plan.
-
-A Planned Meal contains assigned Recipe identifiers for one meal.
-
-A Dish Requirement aggregates one Recipe across all Customer Menus for one Service Date.
-
-Leaf TDDs will define each stored shape before its first write boundary.
-
-## APIs / Interfaces
-
-The HTTP API is a local inbound Adapter.
-
-The Web Application consumes explicit request and result contracts.
-
-The Application Layer defines repository, transaction, and planning Ports.
-
-The Agent Harness exposes deterministic commands for task lifecycle evidence.
-
-Leaf TDDs will define exact contracts for each independently shippable workflow.
-
-## Behavior & Domain Rules
-
-Customer constraints always outrank the Daily Dish Count objective.
-
-Lodya assigns the same Recipe to multiple Customers when every assignment is valid.
-
-Lodya counts an assigned Recipe once in the Daily Dish Count.
-
-Lodya solves Service Dates in chronological order when prior-day rules apply.
-
-Lodya stores all Customer Menus for a Kitchen Day Plan in one transaction.
-
-Lodya stores no partial Kitchen Day Plan after an infeasible or interrupted run.
-
-Lodya returns the same result for the same canonical input and planner version.
-
-The modernization treats the existing API, database shape, and DTOs as unpublished.
-
-## Acceptance Criteria
-
-- AC-LP-01: A local smoke test starts and uses the product without an account.
-- AC-LP-02: A configuration test proves the default listener uses loopback.
-- AC-LP-03: Contract and browser tests find no account boundary.
-- AC-LP-04: An integration test reopens SQLite and reads canonical records.
-- AC-LP-05: A root smoke test starts every required local service.
-- AC-DC-01: Domain tests exercise records and intrinsic rules without Adapters.
-- AC-DC-02: An import-boundary test rejects outward Domain Core imports.
-- AC-DC-03: Domain contracts contain Customer records and no account record.
-- AC-DC-04: Planner tests reject every Customer Constraint violation.
-- AC-DC-05: Domain tests count distinct Recipe identifiers across Customer Menus.
-- AC-AL-01: Application tests use declared Ports and use cases.
-- AC-AL-02: An Application test plans at least two Customers together.
-- AC-AL-03: A fault test proves Kitchen Day Plan creation is atomic.
-- AC-AL-04: Public use case tests parse explicit input and result DTOs.
-- AC-AL-05: Tests distinguish infeasible and search-budget results.
-- AC-AD-01: Adapter contract tests prove each implementation satisfies its Port.
-- AC-AD-02: Negative Adapter fixtures assert exact validation failures.
-- AC-AD-03: Migration and mapping tests verify the SQLite Adapter boundary.
-- AC-AD-04: File fixture tests verify import and export Adapter boundaries.
-- AC-AD-05: Static tests reject planning decisions inside Adapters.
-- AC-WA-01: Browser tests cover every workflow named in the leaf TDDs.
-- AC-WA-02: Browser and API tests share the same validated contracts.
-- AC-WA-03: Browser tests preserve stored records after visible failures.
-- AC-AS-01: A static test proves every declared task route resolves to guidance.
-- AC-AS-02: Static tests verify each package boundary and check list.
-- AC-AS-03: Import tests prove product packages and Agent Harness stay independent.
-- AC-AS-04: Harness tests reject implementation without an accepted leaf TDD.
-- AC-AS-05: Scope tests reject changes to Protected Acceptance Tests.
-- AC-AS-06: A retrospective fixture reports first-pass status and repair loops.
-- AC-MP-01: Every Task Manifest names exactly one leaf TDD.
-- AC-MP-02: Each leaf verification rejects dead superseded code in its boundary.
-- AC-MP-03: Static checks reject declared dual-read and dual-write patterns.
-- AC-MP-04: Each migrated rule has a characterization or replacement contract test.
-- AC-MP-05: Final checks find no ZeroSheets dependency, type, configuration, or guide.
-
-## Reference Implementations
-
-- Agent guidance: `/home/serdm/gits/KoteKomi/AGENTS.md`.
-- TDD style: `/home/serdm/gits/KoteKomi/docs/agent/writing-tdds.md`.
-- Agent Harness: `/home/serdm/gits/KoteKomi/packages/devtools`.
-- Current combination rules: `src/services/dietDay.service.ts`.
-- Current restriction rules: `src/services/restrictions.service.ts`.
-- Current subscription prototype: `src/repositories/subscriptions.repository.ts`.
-
-## Constraints and Halt Conditions
-
-The implementation sequence uses these leaf TDDs:
-
-1. `2026-08-13-agent-guidance-and-harness.md`.
-2. `2026-08-13-monorepo-boundaries.md`.
-3. `2026-08-13-recipe-catalog.md`.
-4. `2026-08-13-customer-constraints.md`.
-5. `2026-08-13-plan-templates-and-subscriptions.md`.
-6. `2026-08-13-coordinated-kitchen-day-planning.md`.
-7. `2026-08-13-kitchen-plan-review.md`.
-8. `2026-08-13-local-kitchen-ui.md`.
-9. `2026-08-13-import-export-and-zerosheets-retirement.md`.
-10. `2026-08-13-scale-verification.md`.
-
-An implementation agent must not implement this program from this central TDD alone.
-
-The Human Reviewer must accept each leaf TDD before its implementation begins.
-
-Halt if a leaf requires more than six architectural components.
-
-Halt if a proposed compatibility path creates two canonical sources for one record.
+Lodya will preserve Workbook behavior without copying every sheet into one table.
+
+| Workbook area | MVP treatment |
+| --- | --- |
+| `Recipes` | Canonical Recipe and Recipe Component records |
+| `Orders` | Canonical Order and Order Line records |
+| `Input` | Editable Menu Assignment table |
+| `CustomerDays` | Editable Customer Service Day table |
+| Weekday menu sheets | Derived Customer Menu views |
+| `DishesByDay` | Derived Production List |
+| `HealthyMeals` | Derived Order Line view |
+| `FreeTastings` | Derived Order Line view |
+| `ThursdayFriday` | Confirm as a Derived View or manual record during Workbook Import work |
+| Hidden helper sheets | Import evidence only |
+
+The first Workbook Import TDD will confirm exact record fields before migrations change.
+
+The first Workbook Import TDD will confirm the `ThursdayFriday` ownership rule.
+
+## MVP Outcomes
+
+- The Kitchen User can migrate the operational Workbook into Lodya.
+- The Kitchen User can maintain Recipes and Recipe Components in a semantic table.
+- The Kitchen User can maintain Customers and their service-day mapping in a semantic table.
+- The Kitchen User can review imported Orders and Order Lines in a semantic table.
+- The Kitchen User can edit Menu Assignments in a Customer-by-day table.
+- The Kitchen User can review each Customer Menu as a Derived View.
+- The Kitchen User can review the Production List as a Derived View.
+- The Kitchen User can review healthy-meal and free-tasting Order Lines as Derived Views.
+- Lodya persists canonical records in one local SQLite database.
+- One local HTTP process serves the product without an account workflow.
+
+## MVP Exclusions
+
+The MVP excludes automated Recipe assignment.
+
+The MVP excludes proof of the minimum Daily Dish Count.
+
+The MVP excludes Planner performance work.
+
+The MVP excludes a general-purpose JSON transfer format.
+
+The MVP excludes cloud synchronization and multi-user editing.
+
+The MVP excludes compatibility with unpublished Lodya database shapes.
+
+## Architecture Direction
+
+Lodya remains local and binds to loopback by default.
+
+SQLite remains the only canonical store.
+
+The production runtime serves browser assets and HTTP routes through one listener.
+
+The Domain Core owns canonical records and intrinsic rules.
+
+The Application Layer owns use cases and Ports.
+
+Adapters map Workbook and SQLite values through explicit boundaries.
+
+The Web Application consumes explicit shared contracts.
+
+The current Workspace boundaries remain until Workbook Parity reveals a concrete simplification.
+
+MVP work will not add an architectural layer without an accepted boundary requirement.
+
+## Web Direction
+
+The Web Application will prioritize tabular reading and editing.
+
+Views will use semantic `table`, `form`, `label`, `input`, `select`, and `button` elements.
+
+Views will use native browser behavior for form submission, focus, and validation feedback.
+
+TypeScript will coordinate only interactions that HTML cannot express.
+
+CSS Modules will own view styles.
+
+The MVP will not add a component library or utility CSS framework.
+
+The MVP will not add client state infrastructure beyond view-local state.
+
+The team will evaluate removal of React after the first Workbook Parity vertical slice.
+
+## Migration Direction
+
+The Workbook Import will read exact user-selected Workbook bytes.
+
+The Workbook Import will validate source rows before it writes canonical records.
+
+The Workbook Import will report every safe diagnostic with a source sheet and cell location.
+
+The Workbook Import will write all accepted canonical records in one SQLite transaction.
+
+The Workbook Import will leave SQLite unchanged after a failed validation or write.
+
+The Workbook Import will preserve source values that affect an operational Workbook view.
+
+The Workbook Import will not create Planner records unless Workbook Parity requires them.
+
+The team will define the Workbook Import contract after the Local Runtime Cutover.
+
+## Existing Code
+
+The repository already contains strict TypeScript Workspaces and boundary checks.
+
+The repository already contains one SQLite store and one production Local Runtime.
+
+The repository already contains Recipe, Customer, schedule, and Kitchen Plan slices.
+
+The repository already contains the Planner and Plan Revision history.
+
+The Planner can remain dormant while MVP work establishes canonical Workbook records.
+
+The current Recipe record lacks Workbook ingredient and preparation fields.
+
+The current Customer record lacks Workbook contact and delivery fields.
+
+The current product lacks Order and Order Line records.
+
+The current product lacks a Workbook Import.
+
+The current Web Application uses React and one global stylesheet.
+
+The current collection views use lists and forms instead of editable tables.
+
+## TDD Status
+
+| Design record | Status |
+| --- | --- |
+| Agent Guidance and Harness | Completed historical record |
+| Monorepo Boundaries | Completed historical record |
+| Recipe Catalog | Completed historical record |
+| Customer Constraints | Completed historical record |
+| Plan Templates and Subscriptions | Completed historical record |
+| Coordinated Kitchen Day Planning | Completed historical record for MVP+1 |
+| Kitchen Plan Persistence and Review | Completed historical record for MVP+1 |
+| Local Kitchen Application Shell | Completed historical record |
+| Import, Export, and Legacy Retirement | Superseded before completion |
+| Scale Verification | Superseded before implementation |
+| Local Runtime Cutover | Proposed TDD awaiting human acceptance |
+
+## Iteration Method
+
+The team will maintain this file as the only forward product brief.
+
+The team will maintain one accepted implementation TDD.
+
+Each TDD will deliver one user-visible outcome or one required enabling change.
+
+Each completed change will update this brief with observed facts.
+
+The team will choose the next slice from the highest-risk unknown that blocks Workbook Parity.
+
+The team will not write later TDDs before the current slice produces evidence.
+
+## Current Sequence
+
+1. Complete the Local Runtime Cutover.
+2. Inspect the clean runtime and choose the first Workbook Parity vertical slice.
+3. Write one TDD for that slice.
+
+The likely next slice is Workbook Import discovery and canonical Recipe Components.
+
+That likelihood is not an implementation commitment.
+
+## Halt Conditions
+
+Halt if a change discards a Workbook value before its operational purpose is known.
+
+Halt if a change makes the Planner the authority for an MVP record.
+
+Halt if a change adds a second canonical store.
+
+Halt if a change requires a network service for local operation.
+
+Halt if a TDD specifies work beyond one independently shippable change.
