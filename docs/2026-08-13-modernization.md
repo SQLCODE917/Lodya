@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-No leaf TDD is currently active.
+The accepted leaf TDD is `docs/2026-09-28-menu-assignments.md`.
 
 The MVP Baseline Reset is complete.
 
@@ -166,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-The next implementation TDD will cover Menu Assignments.
+The Menu Assignments TDD is active.
 
 ### Progress Rules
 
