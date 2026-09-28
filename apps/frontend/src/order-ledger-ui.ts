@@ -1,7 +1,7 @@
 import { ORDER_LEDGER_CONTRACT, type Order } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type OrderLedgerState = Readonly<{
   orders: readonly Order[];
@@ -90,6 +90,7 @@ const HEADINGS = [
 export function renderOrderLedger(state: OrderLedgerState): string {
   if (state.phase === "loading") return "<p>Loading Orders…</p>";
   if (state.phase === "failed") return '<p role="alert">Unable to load Orders.</p>';
+  if (state.orders.length === 0) return renderEmptyState("No Orders are available.");
   const rows = projectOrderLedger(state.orders).map((row) => {
     const values = [
       row.orderNumber,

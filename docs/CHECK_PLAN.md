@@ -54,6 +54,10 @@
 - Verify a failed second seed preserves the complete first seed.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
+- Verify an empty migrated database returns successful empty values from every read route.
+- Verify Runtime Status distinguishes empty and present canonical records.
+- Verify browser workflows fail on unexpected HTTP, console, and page errors.
+- Verify development request logs preserve failures without canonical record values.
 
 ## 2. Documentation checks
 

@@ -1,5 +1,6 @@
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
@@ -218,7 +219,9 @@ export const LIST_CUSTOMERS_CONTRACT: FirstPartyNetworkContract<void, readonly C
     },
     encodeResponse: (value) => json(200, value),
     parseResponse(response) {
-      if (response.status !== 200 || !jsonType(response.headers))
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!jsonType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The Customer list response is invalid.");
       const parsed = parse(response.body);
       if (!parsed.ok) return parsed;
@@ -263,7 +266,9 @@ export const UPDATE_CUSTOMER_CONTRACT: FirstPartyNetworkContract<Customer, Updat
       );
     },
     parseResponse(response) {
-      if (![200, 404, 422].includes(response.status) || !jsonType(response.headers))
+      const parsedStatus = parseResponseStatus(response, [200, 404, 422]);
+      if (!parsedStatus.ok) return parsedStatus;
+      if (!jsonType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The Customer update response is invalid.");
       const parsed = parse(response.body);
       if (!parsed.ok) return parsed;

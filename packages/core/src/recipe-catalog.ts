@@ -1,5 +1,6 @@
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
   type WireResponse,
@@ -299,7 +300,9 @@ export const LIST_RECIPES_CONTRACT: FirstPartyNetworkContract<void, RecipeCatalo
       return jsonResponse(200, value);
     },
     parseResponse(response) {
-      if (response.status !== 200 || !hasJsonContentType(response.headers)) {
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!hasJsonContentType(response.headers)) {
         return contractFailure("INVALID_RESPONSE", "The Recipe list response is invalid.");
       }
       const parsed = parseJson(response.body, "Recipe list response");
@@ -354,7 +357,9 @@ export const UPDATE_RECIPE_CONTRACT: FirstPartyNetworkContract<Recipe, UpdateRec
       );
     },
     parseResponse(response) {
-      if (![200, 404, 422].includes(response.status) || !hasJsonContentType(response.headers)) {
+      const status = parseResponseStatus(response, [200, 404, 422]);
+      if (!status.ok) return status;
+      if (!hasJsonContentType(response.headers)) {
         return contractFailure("INVALID_RESPONSE", "The Recipe update response is invalid.");
       }
       const parsed = parseJson(response.body, "Recipe update response");

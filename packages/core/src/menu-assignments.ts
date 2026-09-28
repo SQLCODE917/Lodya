@@ -2,6 +2,7 @@ import type { Customer } from "./customer-days.js";
 import { PLANNING_DAYS, type PlanningDay } from "./customer-days.js";
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
@@ -478,7 +479,9 @@ export const LIST_MENU_POSITIONS_CONTRACT: FirstPartyNetworkContract<void, MenuP
     },
     encodeResponse: (value) => json(200, value),
     parseResponse(response) {
-      if (response.status !== 200 || !jsonType(response.headers))
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!jsonType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The Menu Position list response is invalid.");
       const parsed = parse(response.body);
       if (!parsed.ok) return parsed;
@@ -521,7 +524,9 @@ export const UPDATE_MENU_POSITION_CONTRACT: FirstPartyNetworkContract<
     return json(value.outcome === "updated" ? 200 : value.outcome === "invalid" ? 422 : 404, value);
   },
   parseResponse(response) {
-    if (![200, 404, 422].includes(response.status) || !jsonType(response.headers))
+    const parsedStatus = parseResponseStatus(response, [200, 404, 422]);
+    if (!parsedStatus.ok) return parsedStatus;
+    if (!jsonType(response.headers))
       return contractFailure("INVALID_RESPONSE", "The Menu Position update response is invalid.");
     const parsed = parse(response.body);
     if (!parsed.ok) return parsed;

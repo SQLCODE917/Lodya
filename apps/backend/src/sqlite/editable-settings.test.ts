@@ -53,9 +53,9 @@ describe("SqliteEditableSettings", () => {
     expect(settings.load()).toEqual(changed);
   });
 
-  it("rejects an uninitialized database", () => {
+  it("returns an empty read and rejects a replacement when settings are absent", () => {
     const { settings } = openSettings(false);
-    expect(() => settings.load()).toThrowError(SettingsNotInitializedError);
+    expect(settings.load()).toBeNull();
     expect(() => settings.replace(SETTINGS)).toThrowError(SettingsNotInitializedError);
   });
 

@@ -9,7 +9,7 @@ import {
 } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type MenuAssignmentsState = Readonly<{
   menuPositions: readonly MenuPosition[];
@@ -184,6 +184,9 @@ export function renderMenuAssignments(state: MenuAssignmentsState): string {
   if (state.phase === "loading") return "<p>Loading Menu Assignments…</p>";
   if (state.phase === "failed") {
     return `<p role="alert">${escapeHtml(state.message ?? "Unable to load Menu Assignments.")}</p>`;
+  }
+  if (state.menuPositions.length === 0) {
+    return renderEmptyState("No Menu Assignments are available.");
   }
   const rows = state.menuPositions.map(
     (position) =>

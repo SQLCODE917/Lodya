@@ -7,7 +7,7 @@ import {
   type UpdateCustomerResult,
 } from "@lodya/core";
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type CustomerDaysState = Readonly<{
   customers: readonly Customer[];
@@ -125,6 +125,7 @@ export function renderCustomerDays(state: CustomerDaysState): string {
   if (state.phase === "loading") return "<p>Loading Customer Meal Plan Days…</p>";
   if (state.phase === "failed")
     return `<p role="alert">${escapeHtml(state.message ?? "Unable to load Customer Meal Plan Days.")}</p>`;
+  if (state.customers.length === 0) return renderEmptyState("No Customers are available.");
   const rows = state.customers.map(
     (customer) =>
       `<tr><th scope="row"><input aria-label="Customer name ${escapeHtml(customer.customerId)}" data-customer-name="${escapeHtml(customer.customerId)}" value="${escapeHtml(customer.displayName)}"></th>${PLANNING_DAYS.map((day) => `<td><input type="number" min="1" step="1" aria-label="${LABELS[day]} for ${escapeHtml(customer.displayName)}" data-customer-day="${escapeHtml(customer.customerId)}" data-planning-day="${day}" value="${customer.days[day] ?? ""}"></td>`).join("")}<td><button type="submit" data-save-customer="${escapeHtml(customer.customerId)}">Save</button></td></tr>`,

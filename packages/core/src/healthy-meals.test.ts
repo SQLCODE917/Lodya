@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { EditableSettings, EditableSettingsPort } from "./editable-settings.js";
 import { HEALTHY_MEALS_CONTRACT, deriveHealthyMeals, isHealthyMealRow } from "./healthy-meals.js";
+import { ConfigurationRequiredError } from "./editable-settings.js";
 import type { Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
 
 const settings: EditableSettings = {
@@ -43,7 +44,7 @@ const order = (values: Partial<Order> = {}): Order => ({
 
 function ports(
   orders: readonly Order[],
-  values: EditableSettings = settings,
+  values: EditableSettings | null = settings,
 ): readonly [OrderLedgerPort, EditableSettingsPort] {
   return [{ list: () => orders }, { load: () => values, replace: () => undefined }];
 }
@@ -117,6 +118,29 @@ describe("Healthy Meals", () => {
   it("returns an empty list when no Order Line matches", async () => {
     const [orders, editableSettings] = ports([order({ lines: [line({ sku: "OTHER" })] })]);
     expect(await deriveHealthyMeals(orders, editableSettings)).toEqual([]);
+  });
+
+  it("returns an empty list without loading settings when Orders are empty", async () => {
+    let settingsLoaded = false;
+    await expect(
+      deriveHealthyMeals(
+        { list: () => [] },
+        {
+          load: () => {
+            settingsLoaded = true;
+            return null;
+          },
+          replace: () => undefined,
+        },
+      ),
+    ).resolves.toEqual([]);
+    expect(settingsLoaded).toBe(false);
+  });
+
+  it("requires settings when Orders exist", async () => {
+    await expect(deriveHealthyMeals(...ports([order()], null))).rejects.toThrowError(
+      ConfigurationRequiredError,
+    );
   });
 });
 

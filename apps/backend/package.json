@@ -17,7 +17,7 @@
   "sideEffects": false,
   "scripts": {
     "build": "tsc -b",
-    "dev": "npm run build && node dist/production.js",
+    "dev": "npm run build && LODYA_LOG_LEVEL=debug node dist/production.js",
     "seed:workbook": "node dist/seed.js",
     "start": "node dist/production.js",
     "test": "vitest run --passWithNoTests"

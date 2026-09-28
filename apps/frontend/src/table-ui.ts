@@ -7,6 +7,10 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+export function renderEmptyState(message: string): string {
+  return `<p role="status" data-empty-state>${escapeHtml(message)}</p>`;
+}
+
 export function renderTableFrame(
   options: Readonly<{
     caption: string;

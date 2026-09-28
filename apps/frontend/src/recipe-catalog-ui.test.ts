@@ -214,9 +214,13 @@ describe("Recipe Catalog view", () => {
     );
   });
 
-  it("renders the empty loading view without an edit form", () => {
+  it("renders distinct loading and Empty States without an edit form", () => {
     const view = projectRecipeCatalog(INITIAL_RECIPE_CATALOG_STATE);
     expect(view.rows).toEqual([]);
-    expect(renderRecipeCatalog(view)).toContain("Select a Recipe to edit it.");
+    expect(renderRecipeCatalog(view)).toContain("Loading Recipes");
+    expect(renderRecipeCatalog({ ...view, phase: "ready" })).toContain(
+      'role="status" data-empty-state',
+    );
+    expect(renderRecipeCatalog({ ...view, phase: "failed" })).toContain('role="alert"');
   });
 });

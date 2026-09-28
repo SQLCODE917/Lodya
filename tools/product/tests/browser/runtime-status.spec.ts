@@ -19,8 +19,8 @@ test("renders a Core-encoded mocked runtime status", async ({ page }) => {
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Lodya" })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("ready; sqlite");
-  await expect(page.getByRole("status")).toHaveAttribute("data-state", "ready");
+  await expect(page.locator("#runtime-status")).toHaveText("ready; sqlite; present");
+  await expect(page.locator("#runtime-status")).toHaveAttribute("data-state", "ready");
   expect(requestMethod).toBe(RUNTIME_STATUS_CONTRACT.method);
   expect(acceptHeader).toBe("application/json");
 });
@@ -37,8 +37,8 @@ test("renders unavailable after a malformed mocked response", async ({ page }) =
 
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("Unavailable");
-  await expect(page.getByRole("status")).toHaveAttribute("data-state", "unavailable");
+  await expect(page.locator("#runtime-status")).toHaveText("Unavailable");
+  await expect(page.locator("#runtime-status")).toHaveAttribute("data-state", "unavailable");
 });
 
 test("renders unavailable after a network failure", async ({ page }) => {
@@ -46,13 +46,34 @@ test("renders unavailable after a network failure", async ({ page }) => {
 
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("Unavailable");
-  await expect(page.getByRole("status")).toHaveAttribute("data-state", "unavailable");
+  await expect(page.locator("#runtime-status")).toHaveText("Unavailable");
+  await expect(page.locator("#runtime-status")).toHaveAttribute("data-state", "unavailable");
 });
 
 test("renders status from the unmocked production endpoint", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("status")).toHaveText("ready; sqlite");
-  await expect(page.getByRole("status")).toHaveAttribute("data-state", "ready");
+  await expect(page.locator("#runtime-status")).toHaveText("ready; sqlite; empty");
+  await expect(page.locator("#runtime-status")).toHaveAttribute("data-state", "ready");
+});
+
+test("renders every empty workflow without unexpected browser or API errors", async ({ page }) => {
+  const responseErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("response", (response) => {
+    if (response.status() >= 400) responseErrors.push(`${response.status()} ${response.url()}`);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+
+  await expect(page.locator("[data-empty-state]")).toHaveCount(9);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  expect(responseErrors).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
 });

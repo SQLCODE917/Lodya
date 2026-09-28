@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import {
   CUSTOMER_MENUS_CONTRACT,
+  EMPTY_RUNTIME_STATUS,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   LIST_CUSTOMERS_CONTRACT,
@@ -14,7 +15,6 @@ import {
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   PRODUCTION_LIST_CONTRACT,
-  RUNTIME_STATUS,
   UPDATE_RECIPE_CONTRACT,
   UPDATE_CUSTOMER_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
@@ -96,11 +96,34 @@ describe("Local Runtime", () => {
 
     const status = await fetch(`${runtime.origin}/api/status`);
     expect(status.status).toBe(200);
-    expect(await status.json()).toEqual(RUNTIME_STATUS);
+    expect(await status.json()).toEqual(EMPTY_RUNTIME_STATUS);
 
     const orders = await fetch(`${runtime.origin}${ORDER_LEDGER_CONTRACT.path}`);
     expect(orders.status).toBe(200);
     expect(await orders.json()).toEqual([]);
+
+    for (const contract of [
+      LIST_RECIPES_CONTRACT,
+      LOAD_SETTINGS_CONTRACT,
+      LIST_CUSTOMERS_CONTRACT,
+      LIST_MENU_POSITIONS_CONTRACT,
+      CUSTOMER_MENUS_CONTRACT,
+      PRODUCTION_LIST_CONTRACT,
+      HEALTHY_MEALS_CONTRACT,
+      FREE_TASTINGS_CONTRACT,
+    ]) {
+      const response = await fetch(`${runtime.origin}${contract.path}`);
+      expect(response.status, contract.path).toBe(200);
+    }
+    expect(await (await fetch(`${runtime.origin}${LOAD_SETTINGS_CONTRACT.path}`)).json()).toEqual({
+      state: "empty",
+    });
+    expect(await (await fetch(`${runtime.origin}${HEALTHY_MEALS_CONTRACT.path}`)).json()).toEqual(
+      [],
+    );
+    expect(await (await fetch(`${runtime.origin}${FREE_TASTINGS_CONTRACT.path}`)).json()).toEqual(
+      [],
+    );
   });
 
   it("keeps API failures separate from browser fallback", async () => {
@@ -114,6 +137,104 @@ describe("Local Runtime", () => {
     const unsupported = await fetch(`${runtime.origin}/api/status`, { method: "POST" });
     expect(unsupported.status).toBe(405);
     expect(unsupported.headers.get("allow")).toBe("GET, HEAD");
+  });
+
+  it("logs request context and preserves unexpected API failures", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    runMigrations(database);
+    database.prepare("INSERT INTO editable_settings VALUES (1, 'bad', '2026-01-01')").run();
+    database.close();
+    const debug: Record<string, unknown>[] = [];
+    const errors: Readonly<{ fields: Record<string, unknown>; error: unknown }>[] = [];
+    const runtime = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+      logger: {
+        debug: (fields) => debug.push(fields),
+        error: (fields, error) => errors.push({ fields, error }),
+      },
+    });
+    runtimes.push(runtime);
+
+    const response = await fetch(`${runtime.origin}${LOAD_SETTINGS_CONTRACT.path}`);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "The local service encountered an unexpected error.",
+      },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(debug).toContainEqual(
+      expect.objectContaining({
+        event: "http_request",
+        method: "GET",
+        path: LOAD_SETTINGS_CONTRACT.path,
+        status: 500,
+      }),
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.fields).toMatchObject({
+      event: "api_request_failed",
+      method: "GET",
+      path: LOAD_SETTINGS_CONTRACT.path,
+    });
+    expect(errors[0]?.error).toBeInstanceOf(Error);
+  });
+
+  it("reports unavailable canonical tables through the Core failure contract", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    runMigrations(database);
+    database.exec("DROP TABLE orders");
+    database.close();
+    const runtime = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(runtime);
+
+    const response = await fetch(`${runtime.origin}/api/status`);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({
+      error: { code: "STORE_UNAVAILABLE", message: "The local data store is unavailable." },
+    });
+  });
+
+  it("reports missing settings only when Orders require configured filters", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    runMigrations(database);
+    database
+      .prepare(
+        `INSERT INTO orders (
+          order_number, first_source_row, customer_email, first_name, last_name,
+          billing_address, shipping_address, phone, created_on
+        ) VALUES ('100', 2, 'customer@example.test', 'First', 'Customer',
+          'Billing', NULL, '555-0100', '2026-01-01T00:00:00.000Z')`,
+      )
+      .run();
+    database.close();
+    const runtime = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(runtime);
+
+    for (const contract of [HEALTHY_MEALS_CONTRACT, FREE_TASTINGS_CONTRACT]) {
+      const response = await fetch(`${runtime.origin}${contract.path}`);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "CONFIGURATION_REQUIRED",
+          message: "Editable Settings are required for this view.",
+        },
+      });
+    }
   });
 
   it("lists, updates, and preserves a seeded Recipe across restart", async () => {
@@ -308,7 +429,7 @@ describe("Local Runtime", () => {
     });
     runtimes.push(second);
     const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
-    expect(await persisted.json()).toEqual(candidate);
+    expect(await persisted.json()).toEqual({ state: "available", settings: candidate });
     const healthyMeals = await fetch(`${second.origin}${HEALTHY_MEALS_CONTRACT.path}`);
     expect(await healthyMeals.json()).toEqual([
       expect.objectContaining({

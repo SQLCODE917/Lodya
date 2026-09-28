@@ -16,7 +16,7 @@ export const UNAVAILABLE_RUNTIME_STATUS: RuntimeStatusViewModel = Object.freeze(
 });
 
 export function projectRuntimeStatus(status: RuntimeStatus): RuntimeStatusViewModel {
-  return { text: `${status.status}; ${status.store}`, state: "ready" };
+  return { text: `${status.status}; ${status.store}; ${status.dataState}`, state: "ready" };
 }
 
 export async function resolveRuntimeStatus(

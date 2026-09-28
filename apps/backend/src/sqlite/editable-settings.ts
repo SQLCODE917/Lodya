@@ -55,11 +55,11 @@ export function mapSettingsRows(row: SettingsRow, skuRows: readonly SkuRow[]): E
 export class SqliteEditableSettings implements EditableSettingsPort {
   constructor(private readonly database: DatabaseSync) {}
 
-  load(): EditableSettings {
+  load(): EditableSettings | null {
     const row = this.database
       .prepare("SELECT planning_date_from, planning_date_to FROM editable_settings WHERE id = 1")
       .get() as SettingsRow | undefined;
-    if (row === undefined) throw new SettingsNotInitializedError();
+    if (row === undefined) return null;
     const skuRows = this.database
       .prepare("SELECT category, position, sku FROM setting_skus ORDER BY category, position")
       .all() as unknown as SkuRow[];

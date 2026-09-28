@@ -47,12 +47,12 @@ describe("Healthy Meals UI", () => {
     expect(html).not.toContain("<button");
   });
 
-  it("renders an empty table plus loading and failure states", () => {
+  it("renders an Empty State plus loading and failure states", () => {
     expect(
       renderHealthyMeals(
         reduceHealthyMeals(INITIAL_HEALTHY_MEALS_STATE, { type: "loaded", rows: [] }),
       ),
-    ).toContain("<tbody></tbody>");
+    ).toContain('role="status" data-empty-state');
     expect(renderHealthyMeals(INITIAL_HEALTHY_MEALS_STATE)).toContain("Loading Healthy Meals");
     expect(
       renderHealthyMeals(reduceHealthyMeals(INITIAL_HEALTHY_MEALS_STATE, { type: "failed" })),

@@ -2,10 +2,13 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 
 import {
   encodeApiFailure,
+  CONFIGURATION_REQUIRED_FAILURE,
+  ConfigurationRequiredError,
   CUSTOMER_MENUS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   INVALID_REQUEST_FAILURE,
+  INTERNAL_ERROR_FAILURE,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
@@ -24,7 +27,6 @@ import {
   PAYLOAD_TOO_LARGE_FAILURE,
   PRODUCTION_LIST_CONTRACT,
   ROUTE_NOT_FOUND_FAILURE,
-  RUNTIME_STATUS,
   RUNTIME_STATUS_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
@@ -34,15 +36,21 @@ import {
   updateCustomerDays,
   updateMenuPosition,
   updateRecipeCatalog,
+  STORE_UNAVAILABLE_FAILURE,
+  StoreUnavailableError,
+  getRuntimeStatus,
   type ContractDiagnostic,
   type CustomerDaysPort,
   type EditableSettingsPort,
   type MenuPositionPort,
   type OrderLedgerPort,
   type RecipeCatalogPort,
+  type RuntimeStatePort,
   type WireRequest,
   type WireResponse,
 } from "@lodya/core";
+
+import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
 
 const MAX_REQUEST_BYTES = 1_000_000;
 
@@ -88,14 +96,14 @@ function diagnosticResponse(
   allowedMethods: readonly string[],
 ): WireResponse {
   if (diagnostic.code === "METHOD_NOT_ALLOWED") {
-    return encodeApiFailure(405, METHOD_NOT_ALLOWED_FAILURE, {
+    return encodeApiFailure(METHOD_NOT_ALLOWED_FAILURE, {
       allow: allowedMethods.join(", "),
     });
   }
   if (diagnostic.code === "ROUTE_NOT_FOUND") {
-    return encodeApiFailure(404, ROUTE_NOT_FOUND_FAILURE);
+    return encodeApiFailure(ROUTE_NOT_FOUND_FAILURE);
   }
-  return encodeApiFailure(400, INVALID_REQUEST_FAILURE);
+  return encodeApiFailure(INVALID_REQUEST_FAILURE);
 }
 
 export function createApiHandler(
@@ -104,6 +112,8 @@ export function createApiHandler(
   orderLedger: OrderLedgerPort,
   customerDays: CustomerDaysPort,
   menuPositions: MenuPositionPort,
+  runtimeState: RuntimeStatePort,
+  logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -113,8 +123,8 @@ export function createApiHandler(
       } catch (error) {
         const result =
           error instanceof PayloadTooLargeError
-            ? encodeApiFailure(413, PAYLOAD_TOO_LARGE_FAILURE)
-            : encodeApiFailure(400, INVALID_REQUEST_FAILURE);
+            ? encodeApiFailure(PAYLOAD_TOO_LARGE_FAILURE)
+            : encodeApiFailure(INVALID_REQUEST_FAILURE);
         sendWireResponse(response, result, request.method ?? "");
         return;
       }
@@ -122,7 +132,7 @@ export function createApiHandler(
       if (wireRequest.path === RUNTIME_STATUS_CONTRACT.path) {
         const parsed = RUNTIME_STATUS_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
-          ? RUNTIME_STATUS_CONTRACT.encodeResponse(RUNTIME_STATUS)
+          ? RUNTIME_STATUS_CONTRACT.encodeResponse(await getRuntimeStatus(runtimeState))
           : diagnosticResponse(parsed.diagnostic, RUNTIME_STATUS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
@@ -247,18 +257,24 @@ export function createApiHandler(
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
-      sendWireResponse(
-        response,
-        encodeApiFailure(404, ROUTE_NOT_FOUND_FAILURE),
-        wireRequest.method,
+      sendWireResponse(response, encodeApiFailure(ROUTE_NOT_FOUND_FAILURE), wireRequest.method);
+    })().catch((error: unknown) => {
+      logger.error(
+        {
+          event: "api_request_failed",
+          method: request.method ?? "",
+          path: new URL(request.url ?? "/", "http://lodya.local").pathname,
+        },
+        error,
       );
-    })().catch(() => {
       if (!response.headersSent) {
-        sendWireResponse(
-          response,
-          encodeApiFailure(400, INVALID_REQUEST_FAILURE),
-          request.method ?? "",
-        );
+        const failure =
+          error instanceof ConfigurationRequiredError
+            ? encodeApiFailure(CONFIGURATION_REQUIRED_FAILURE)
+            : error instanceof StoreUnavailableError
+              ? encodeApiFailure(STORE_UNAVAILABLE_FAILURE)
+              : encodeApiFailure(INTERNAL_ERROR_FAILURE);
+        sendWireResponse(response, failure, request.method ?? "");
       } else {
         response.destroy();
       }

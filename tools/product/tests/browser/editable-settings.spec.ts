@@ -47,7 +47,7 @@ async function seededSettings() {
 
 test("edits every Workbook setting group through one explicit save", async ({ page }) => {
   const settings = await seededSettings();
-  const loadResponse = LOAD_SETTINGS_CONTRACT.encodeResponse(settings);
+  const loadResponse = LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings });
   let submitted: EditableSettings | undefined;
   await page.route(`**${LOAD_SETTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({
@@ -98,7 +98,7 @@ test("edits every Workbook setting group through one explicit save", async ({ pa
 
 test("shows Core settings validation without discarding edits", async ({ page }) => {
   const settings = await seededSettings();
-  const loadResponse = LOAD_SETTINGS_CONTRACT.encodeResponse(settings);
+  const loadResponse = LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings });
   await page.route(`**${LOAD_SETTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({
       status: loadResponse.status,

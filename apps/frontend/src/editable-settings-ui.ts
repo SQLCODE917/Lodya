@@ -2,6 +2,7 @@ import {
   LOAD_SETTINGS_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
   type EditableSettings,
+  type EditableSettingsSnapshot,
   type UpdateSettingsResult,
 } from "@lodya/core";
 
@@ -14,12 +15,12 @@ type DateField = "planningDateFrom" | "planningDateTo";
 export type EditableSettingsState = Readonly<{
   stored: EditableSettings | null;
   draft: EditableSettings | null;
-  phase: "loading" | "ready" | "saving" | "failed";
+  phase: "loading" | "empty" | "ready" | "saving" | "failed";
   message: string | null;
 }>;
 
 export type EditableSettingsAction =
-  | Readonly<{ type: "loaded"; settings: EditableSettings }>
+  | Readonly<{ type: "loaded"; snapshot: EditableSettingsSnapshot }>
   | Readonly<{ type: "loadFailed" }>
   | Readonly<{ type: "skuChanged"; field: SkuField; value: string }>
   | Readonly<{ type: "dateChanged"; field: DateField; value: string }>
@@ -51,10 +52,16 @@ export function reduceEditableSettings(
   action: EditableSettingsAction,
 ): Readonly<{ state: EditableSettingsState; effects: readonly EditableSettingsEffect[] }> {
   if (action.type === "loaded") {
+    if (action.snapshot.state === "empty") {
+      return {
+        state: { stored: null, draft: null, phase: "empty", message: null },
+        effects: [],
+      };
+    }
     return {
       state: {
-        stored: action.settings,
-        draft: action.settings,
+        stored: action.snapshot.settings,
+        draft: action.snapshot.settings,
         phase: "ready",
         message: null,
       },
@@ -124,6 +131,9 @@ function textarea(label: string, field: SkuField, values: readonly string[]): st
 }
 
 export function renderEditableSettings(state: EditableSettingsState): string {
+  if (state.phase === "empty") {
+    return '<p role="status" data-empty-state>No Editable Settings are available.</p>';
+  }
   if (state.draft === null) {
     return `<p data-settings-message aria-live="polite">${escapeHtml(state.message ?? "Loading Editable Settings…")}</p>`;
   }
@@ -165,7 +175,7 @@ export async function mountEditableSettings(
       try {
         dispatch(
           effect.type === "load"
-            ? { type: "loaded", settings: await execute(LOAD_SETTINGS_CONTRACT, undefined) }
+            ? { type: "loaded", snapshot: await execute(LOAD_SETTINGS_CONTRACT, undefined) }
             : {
                 type: "saveCompleted",
                 result: await execute(UPDATE_SETTINGS_CONTRACT, effect.settings),

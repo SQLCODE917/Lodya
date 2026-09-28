@@ -24,7 +24,7 @@ describe("Editable Settings controller", () => {
     });
     let state = reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
       type: "loaded",
-      settings: SETTINGS,
+      snapshot: { state: "available", settings: SETTINGS },
     }).state;
     state = reduceEditableSettings(state, {
       type: "skuChanged",
@@ -52,7 +52,7 @@ describe("Editable Settings controller", () => {
   it("projects saved, validation, and network outcomes", () => {
     const loaded = reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
       type: "loaded",
-      settings: SETTINGS,
+      snapshot: { state: "available", settings: SETTINGS },
     }).state;
     expect(
       reduceEditableSettings(loaded, {
@@ -100,7 +100,7 @@ describe("Editable Settings view", () => {
   it("renders a semantic table, native form, textareas, and date inputs", () => {
     const state = reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
       type: "loaded",
-      settings: SETTINGS,
+      snapshot: { state: "available", settings: SETTINGS },
     }).state;
     const html = renderEditableSettings(state);
     expect(html).toContain("<form data-settings-form>");
@@ -122,5 +122,11 @@ describe("Editable Settings view", () => {
         message: "<Unavailable>",
       }),
     ).toContain("&lt;Unavailable&gt;");
+    const empty = reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
+      type: "loaded",
+      snapshot: { state: "empty" },
+    }).state;
+    expect(renderEditableSettings(empty)).toContain('role="status" data-empty-state');
+    expect(renderEditableSettings(empty)).not.toContain("<form");
   });
 });

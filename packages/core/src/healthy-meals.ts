@@ -1,6 +1,7 @@
-import type { EditableSettingsPort } from "./editable-settings.js";
+import { ConfigurationRequiredError, type EditableSettingsPort } from "./editable-settings.js";
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
@@ -22,7 +23,10 @@ export async function deriveHealthyMeals(
   orderLedger: OrderLedgerPort,
   editableSettings: EditableSettingsPort,
 ): Promise<readonly HealthyMealRow[]> {
-  const [orders, settings] = await Promise.all([orderLedger.list(), editableSettings.load()]);
+  const orders = await orderLedger.list();
+  if (orders.length === 0) return [];
+  const settings = await editableSettings.load();
+  if (settings === null) throw new ConfigurationRequiredError();
   const skus = new Set(settings.healthyMealSkus);
   return orders
     .flatMap((order) => {
@@ -148,7 +152,9 @@ export const HEALTHY_MEALS_CONTRACT: FirstPartyNetworkContract<void, readonly He
       body: `${JSON.stringify(value)}\n`,
     }),
     parseResponse(response) {
-      if (response.status !== 200 || !jsonType(response.headers))
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!jsonType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The Healthy Meals response is invalid.");
       const parsed = parse(response.body);
       if (!parsed.ok) return parsed;

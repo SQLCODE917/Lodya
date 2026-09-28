@@ -47,12 +47,12 @@ describe("Free Tastings UI", () => {
     expect(html).not.toContain("<button");
   });
 
-  it("renders an empty table plus loading and failure states", () => {
+  it("renders an Empty State plus loading and failure states", () => {
     expect(
       renderFreeTastings(
         reduceFreeTastings(INITIAL_FREE_TASTINGS_STATE, { type: "loaded", rows: [] }),
       ),
-    ).toContain("<tbody></tbody>");
+    ).toContain('role="status" data-empty-state');
     expect(renderFreeTastings(INITIAL_FREE_TASTINGS_STATE)).toContain("Loading Free Tastings");
     expect(
       renderFreeTastings(reduceFreeTastings(INITIAL_FREE_TASTINGS_STATE, { type: "failed" })),

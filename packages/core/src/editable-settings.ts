@@ -1,5 +1,6 @@
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
   type WireResponse,
@@ -12,6 +13,10 @@ export type EditableSettings = Readonly<{
   planningDateFrom: string;
   planningDateTo: string;
 }>;
+
+export type EditableSettingsSnapshot =
+  | Readonly<{ state: "empty" }>
+  | Readonly<{ state: "available"; settings: EditableSettings }>;
 
 export type SettingsField = keyof EditableSettings;
 
@@ -31,8 +36,17 @@ export type UpdateSettingsResult =
   | Readonly<{ outcome: "invalid"; diagnostics: readonly SettingsDiagnostic[] }>;
 
 export interface EditableSettingsPort {
-  load(): Promise<EditableSettings> | EditableSettings;
+  load(): Promise<EditableSettings | null> | EditableSettings | null;
   replace(settings: EditableSettings): Promise<void> | void;
+}
+
+export class ConfigurationRequiredError extends Error {
+  readonly code = "CONFIGURATION_REQUIRED";
+
+  constructor() {
+    super("Editable Settings are required for this view.");
+    this.name = "ConfigurationRequiredError";
+  }
 }
 
 const SKU_FIELDS = [
@@ -113,8 +127,11 @@ export function validateEditableSettings(candidate: EditableSettings): ValidateS
     : { ok: false, diagnostics };
 }
 
-export async function loadEditableSettings(port: EditableSettingsPort): Promise<EditableSettings> {
-  return port.load();
+export async function loadEditableSettings(
+  port: EditableSettingsPort,
+): Promise<EditableSettingsSnapshot> {
+  const settings = await port.load();
+  return settings === null ? { state: "empty" } : { state: "available", settings };
 }
 
 export async function updateEditableSettings(
@@ -129,6 +146,16 @@ export async function updateEditableSettings(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isEditableSettingsSnapshot(value: unknown): value is EditableSettingsSnapshot {
+  if (!isRecord(value)) return false;
+  if (value.state === "empty") return hasExactKeys(value, ["state"]);
+  return (
+    value.state === "available" &&
+    hasExactKeys(value, ["state", "settings"]) &&
+    isEditableSettings(value.settings)
+  );
 }
 
 function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): boolean {
@@ -200,7 +227,7 @@ function hasJsonContentType(headers: Readonly<Record<string, string>>): boolean 
 const SETTINGS_PATH = "/api/settings";
 const SETTINGS_METHODS = Object.freeze(["GET", "HEAD"]);
 
-export const LOAD_SETTINGS_CONTRACT: FirstPartyNetworkContract<void, EditableSettings> =
+export const LOAD_SETTINGS_CONTRACT: FirstPartyNetworkContract<void, EditableSettingsSnapshot> =
   Object.freeze({
     method: "GET",
     path: SETTINGS_PATH,
@@ -226,11 +253,13 @@ export const LOAD_SETTINGS_CONTRACT: FirstPartyNetworkContract<void, EditableSet
       return jsonResponse(200, value);
     },
     parseResponse(response) {
-      if (response.status !== 200 || !hasJsonContentType(response.headers))
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!hasJsonContentType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The settings response is invalid.");
       const parsed = parseJson(response.body, "settings response");
       if (!parsed.ok) return parsed;
-      return isEditableSettings(parsed.value)
+      return isEditableSettingsSnapshot(parsed.value)
         ? { ok: true, value: parsed.value }
         : contractFailure("INVALID_RESPONSE", "The settings response body has an invalid shape.");
     },
@@ -276,7 +305,9 @@ export const UPDATE_SETTINGS_CONTRACT: FirstPartyNetworkContract<
     return jsonResponse(value.outcome === "updated" ? 200 : 422, value);
   },
   parseResponse(response) {
-    if (![200, 422].includes(response.status) || !hasJsonContentType(response.headers))
+    const status = parseResponseStatus(response, [200, 422]);
+    if (!status.ok) return status;
+    if (!hasJsonContentType(response.headers))
       return contractFailure("INVALID_RESPONSE", "The settings update response is invalid.");
     const parsed = parseJson(response.body, "settings update response");
     if (!parsed.ok) return parsed;

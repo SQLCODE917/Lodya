@@ -22,7 +22,7 @@ test("renders private Workbook settings without tracked scenario output", async 
     },
   });
   if (settings === undefined) throw new Error("Workbook Seed did not create settings.");
-  const response = LOAD_SETTINGS_CONTRACT.encodeResponse(settings);
+  const response = LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings });
   await page.route(`**${LOAD_SETTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );

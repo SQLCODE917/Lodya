@@ -7,7 +7,7 @@ import {
 } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type CustomerMenusState = Readonly<{
   snapshot: CustomerMenusSnapshot | null;
@@ -68,6 +68,7 @@ export function renderCustomerMenus(state: CustomerMenusState): string {
     return '<p role="alert">Unable to load Customer Menus.</p>';
   }
   const menus = state.snapshot.menus[state.selectedDay];
+  if (menus.length === 0) return renderEmptyState("No Customer Menus are available.");
   const rows = menus.map(
     (menu) =>
       `<tr><th scope="row">${escapeHtml(menu.displayName)}</th><td>${menu.mealPlanDay === null ? "Skipped" : `Day ${menu.mealPlanDay}`}</td><td>${renderItems(menu)}</td></tr>`,

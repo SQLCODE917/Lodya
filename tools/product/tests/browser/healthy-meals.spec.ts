@@ -82,15 +82,14 @@ test("renders exact SKU matches on both planning date boundaries", async ({ page
   await expect(table).not.toContainText("102");
 });
 
-test("renders an empty Healthy Meals table", async ({ page }) => {
+test("renders an empty Healthy Meals state", async ({ page }) => {
   const response = HEALTHY_MEALS_CONTRACT.encodeResponse([]);
   await page.route(`**${HEALTHY_MEALS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
   await page.goto("/");
-  await expect(
-    page
-      .getByRole("table", { name: "Healthy Meal Order Lines for the current planning range" })
-      .getByRole("row"),
-  ).toHaveCount(1);
+  await expect(page.locator("#healthy-meals-view [data-empty-state]")).toHaveText(
+    "No Healthy Meal Orders are available.",
+  );
+  await expect(page.locator("#healthy-meals-view table")).toHaveCount(0);
 });

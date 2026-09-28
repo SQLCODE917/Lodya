@@ -1,5 +1,6 @@
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
@@ -338,10 +339,9 @@ export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<void, readonly Ord
       };
     },
     parseResponse(response) {
-      if (
-        response.status !== 200 ||
-        response.headers["content-type"]?.toLowerCase().startsWith("application/json") !== true
-      )
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (response.headers["content-type"]?.toLowerCase().startsWith("application/json") !== true)
         return contractFailure("INVALID_RESPONSE", "The Order Ledger response is invalid.");
       const parsed = parseJson(response.body);
       if (!parsed.ok) return parsed;

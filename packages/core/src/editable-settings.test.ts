@@ -21,7 +21,7 @@ const SETTINGS: EditableSettings = {
 
 class FakePort implements EditableSettingsPort {
   replacements: EditableSettings[] = [];
-  constructor(readonly settings: EditableSettings) {}
+  constructor(readonly settings: EditableSettings | null) {}
   load() {
     return this.settings;
   }
@@ -33,11 +33,18 @@ class FakePort implements EditableSettingsPort {
 describe("Editable Settings", () => {
   it("loads and replaces normalized settings through one Port call", async () => {
     const port = new FakePort(SETTINGS);
-    await expect(loadEditableSettings(port)).resolves.toBe(SETTINGS);
+    await expect(loadEditableSettings(port)).resolves.toEqual({
+      state: "available",
+      settings: SETTINGS,
+    });
     await expect(
       updateEditableSettings({ ...SETTINGS, healthyMealSkus: [" HEALTHY-A ", "HEALTHY-B"] }, port),
     ).resolves.toEqual({ outcome: "updated", settings: SETTINGS });
     expect(port.replacements).toEqual([SETTINGS]);
+  });
+
+  it("returns an explicit empty snapshot when settings are absent", async () => {
+    await expect(loadEditableSettings(new FakePort(null))).resolves.toEqual({ state: "empty" });
   });
 
   it("accepts empty lists, equal dates, and one SKU in different lists", () => {
@@ -90,8 +97,15 @@ describe("Editable Settings contracts", () => {
       value: undefined,
     });
     expect(
-      LOAD_SETTINGS_CONTRACT.parseResponse(LOAD_SETTINGS_CONTRACT.encodeResponse(SETTINGS)),
-    ).toEqual({ ok: true, value: SETTINGS });
+      LOAD_SETTINGS_CONTRACT.parseResponse(
+        LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings: SETTINGS }),
+      ),
+    ).toEqual({ ok: true, value: { state: "available", settings: SETTINGS } });
+    expect(
+      LOAD_SETTINGS_CONTRACT.parseResponse(
+        LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "empty" }),
+      ),
+    ).toEqual({ ok: true, value: { state: "empty" } });
     expect(
       UPDATE_SETTINGS_CONTRACT.parseRequest(UPDATE_SETTINGS_CONTRACT.encodeRequest(SETTINGS)),
     ).toEqual({ ok: true, value: SETTINGS });
@@ -174,7 +188,7 @@ describe("Editable Settings contracts", () => {
   });
 
   it("rejects malformed read and update response classes", () => {
-    const load = LOAD_SETTINGS_CONTRACT.encodeResponse(SETTINGS);
+    const load = LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings: SETTINGS });
     for (const response of [
       { ...load, status: 500 },
       { ...load, headers: {} },

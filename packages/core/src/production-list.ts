@@ -2,6 +2,7 @@ import { PLANNING_DAYS, type PlanningDay } from "./customer-days.js";
 import type { MenuPositionPort } from "./menu-assignments.js";
 import {
   contractFailure,
+  parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
@@ -259,7 +260,9 @@ export const PRODUCTION_LIST_CONTRACT: FirstPartyNetworkContract<void, Productio
       body: `${JSON.stringify(value)}\n`,
     }),
     parseResponse(response) {
-      if (response.status !== 200 || !jsonType(response.headers))
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      if (!jsonType(response.headers))
         return contractFailure("INVALID_RESPONSE", "The Production List response is invalid.");
       const parsed = parse(response.body);
       if (!parsed.ok) return parsed;

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { openLodyaApplication } from "./composition.js";
 import { type LodyaHttpRuntime, startHttpListener } from "./http-listener.js";
+import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
 
 const DEFAULT_WEB_ROOT = fileURLToPath(new URL("../../../build/frontend", import.meta.url));
 
@@ -30,6 +31,7 @@ export type StartLodyaRuntimeOptions = Readonly<{
   host?: string;
   port?: number;
   webRoot?: string;
+  logger?: RuntimeLogger;
 }>;
 
 export type LodyaRuntime = LodyaHttpRuntime;
@@ -139,8 +141,19 @@ async function serveWebRequest(
 export function createLocalRuntimeHandler(
   apiHandler: RequestListener,
   webRoot: string,
+  logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
 ): RequestListener {
   return (request, response) => {
+    const started = performance.now();
+    response.once("finish", () => {
+      logger.debug({
+        event: "http_request",
+        method: request.method ?? "",
+        path: new URL(request.url ?? "/", "http://lodya.local").pathname,
+        status: response.statusCode,
+        durationMs: Math.round((performance.now() - started) * 100) / 100,
+      });
+    });
     const pathname = (request.url ?? "/").split("?", 1)[0] ?? "/";
     if (pathname === "/api" || pathname.startsWith("/api/")) {
       apiHandler(request, response);
@@ -153,7 +166,7 @@ export function createLocalRuntimeHandler(
 export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Promise<LodyaRuntime> {
   let application: Awaited<ReturnType<typeof openLodyaApplication>>;
   try {
-    application = await openLodyaApplication(options.databasePath);
+    application = await openLodyaApplication(options.databasePath, options.logger);
   } catch (error) {
     throw new LodyaStartupError(options.databasePath, { cause: error });
   }
@@ -167,7 +180,7 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
   }
 
   return startHttpListener({
-    handler: createLocalRuntimeHandler(application.apiHandler, webRoot),
+    handler: createLocalRuntimeHandler(application.apiHandler, webRoot, options.logger),
     host: options.host ?? "127.0.0.1",
     port: options.port ?? 8001,
     closeResources: application.close,

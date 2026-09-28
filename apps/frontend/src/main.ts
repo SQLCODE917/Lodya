@@ -17,7 +17,9 @@ const applicationClass = styles.application;
 if (applicationClass === undefined) throw new Error("Frontend styles did not build.");
 document.documentElement.classList.add(applicationClass);
 
-const execute = createFetchExecutor(globalThis.fetch.bind(globalThis));
+const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) => {
+  console.error(error);
+});
 void mountRuntimeStatus(document, () => execute(RUNTIME_STATUS_CONTRACT, undefined));
 void mountRecipeCatalog(document, execute);
 void mountEditableSettings(document, execute);

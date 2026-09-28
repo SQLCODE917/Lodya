@@ -64,7 +64,7 @@ try {
 
   const status = await fetch(`${origin}/api/status`);
   assert.equal(status.status, 200);
-  assert.deepEqual(await status.json(), { status: "ready", store: "sqlite" });
+  assert.deepEqual(await status.json(), { status: "ready", store: "sqlite", dataState: "empty" });
 
   child.kill("SIGTERM");
   await waitForExit();

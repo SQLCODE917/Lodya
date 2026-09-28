@@ -45,9 +45,15 @@ test("matches the private Workbook FreeTastings sheet without tracked Order valu
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
   await page.goto("/");
-  await expect(
-    page
-      .getByRole("table", { name: "Free Tasting Order Lines for the current planning range" })
-      .getByRole("row"),
-  ).toHaveCount(rows.length + 1);
+  if (rows.length === 0) {
+    await expect(page.locator("#free-tastings-view [data-empty-state]")).toHaveText(
+      "No Free Tastings are available.",
+    );
+  } else {
+    await expect(
+      page
+        .getByRole("table", { name: "Free Tasting Order Lines for the current planning range" })
+        .getByRole("row"),
+    ).toHaveCount(rows.length + 1);
+  }
 });

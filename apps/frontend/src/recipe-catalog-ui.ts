@@ -7,7 +7,7 @@ import type {
 import { LIST_RECIPES_CONTRACT, UPDATE_RECIPE_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 type RecipeNameField = "chineseName" | "englishName";
 type ComponentTextField = Exclude<keyof RecipeComponent, "sourceRow">;
@@ -251,6 +251,9 @@ function renderEditor(recipe: Recipe, saving: boolean): string {
 }
 
 export function renderRecipeCatalog(viewModel: RecipeCatalogViewModel): string {
+  if (viewModel.phase === "loading") return "<p>Loading Recipes…</p>";
+  if (viewModel.phase === "failed") return '<p role="alert">Unable to load Recipes.</p>';
+  if (viewModel.rows.length === 0) return renderEmptyState("No Recipes are available.");
   const rows = viewModel.rows
     .map(
       (row) => `<tr>

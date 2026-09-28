@@ -17,9 +17,12 @@ export type ContractDiagnosticCode =
   | "INVALID_JSON"
   | "INVALID_REQUEST"
   | "INVALID_RESPONSE"
+  | "CONFIGURATION_REQUIRED"
+  | "INTERNAL_ERROR"
   | "METHOD_NOT_ALLOWED"
   | "PAYLOAD_TOO_LARGE"
-  | "ROUTE_NOT_FOUND";
+  | "ROUTE_NOT_FOUND"
+  | "STORE_UNAVAILABLE";
 
 export type ContractDiagnostic = Readonly<{
   code: ContractDiagnosticCode;
@@ -41,10 +44,13 @@ export type FirstPartyNetworkContract<RequestValue, ResponseValue> = Readonly<{
 }>;
 
 export type ApiFailureCode =
+  | "CONFIGURATION_REQUIRED"
+  | "INTERNAL_ERROR"
   | "INVALID_REQUEST"
   | "METHOD_NOT_ALLOWED"
   | "PAYLOAD_TOO_LARGE"
-  | "ROUTE_NOT_FOUND";
+  | "ROUTE_NOT_FOUND"
+  | "STORE_UNAVAILABLE";
 
 export type ApiFailure = Readonly<{
   error: Readonly<{
@@ -75,13 +81,45 @@ export const ROUTE_NOT_FOUND_FAILURE = Object.freeze({
   }),
 } as const satisfies ApiFailure);
 
+export const CONFIGURATION_REQUIRED_FAILURE = Object.freeze({
+  error: Object.freeze({
+    code: "CONFIGURATION_REQUIRED",
+    message: "Editable Settings are required for this view.",
+  }),
+} as const satisfies ApiFailure);
+
+export const STORE_UNAVAILABLE_FAILURE = Object.freeze({
+  error: Object.freeze({
+    code: "STORE_UNAVAILABLE",
+    message: "The local data store is unavailable.",
+  }),
+} as const satisfies ApiFailure);
+
+export const INTERNAL_ERROR_FAILURE = Object.freeze({
+  error: Object.freeze({
+    code: "INTERNAL_ERROR",
+    message: "The local service encountered an unexpected error.",
+  }),
+} as const satisfies ApiFailure);
+
+const API_FAILURE_STATUS: Readonly<
+  Record<ApiFailureCode, 400 | 404 | 405 | 409 | 413 | 500 | 503>
+> = Object.freeze({
+  CONFIGURATION_REQUIRED: 409,
+  INTERNAL_ERROR: 500,
+  INVALID_REQUEST: 400,
+  METHOD_NOT_ALLOWED: 405,
+  PAYLOAD_TOO_LARGE: 413,
+  ROUTE_NOT_FOUND: 404,
+  STORE_UNAVAILABLE: 503,
+});
+
 export function encodeApiFailure(
-  status: 400 | 404 | 405 | 413,
   failure: ApiFailure,
   headers: Readonly<Record<string, string>> = {},
 ): WireResponse {
   return {
-    status,
+    status: API_FAILURE_STATUS[failure.error.code],
     headers: { "content-type": "application/json; charset=utf-8", ...headers },
     body: `${JSON.stringify(failure)}\n`,
   };
@@ -113,23 +151,40 @@ export function parseApiFailure(response: WireResponse): ContractParseResult<Api
   }
   const fields = error as Record<string, unknown>;
   const expected =
-    fields.code === INVALID_REQUEST_FAILURE.error.code
-      ? INVALID_REQUEST_FAILURE
-      : fields.code === METHOD_NOT_ALLOWED_FAILURE.error.code
-        ? METHOD_NOT_ALLOWED_FAILURE
-        : fields.code === PAYLOAD_TOO_LARGE_FAILURE.error.code
-          ? PAYLOAD_TOO_LARGE_FAILURE
-          : fields.code === ROUTE_NOT_FOUND_FAILURE.error.code
-            ? ROUTE_NOT_FOUND_FAILURE
-            : null;
+    fields.code === CONFIGURATION_REQUIRED_FAILURE.error.code
+      ? CONFIGURATION_REQUIRED_FAILURE
+      : fields.code === INTERNAL_ERROR_FAILURE.error.code
+        ? INTERNAL_ERROR_FAILURE
+        : fields.code === INVALID_REQUEST_FAILURE.error.code
+          ? INVALID_REQUEST_FAILURE
+          : fields.code === METHOD_NOT_ALLOWED_FAILURE.error.code
+            ? METHOD_NOT_ALLOWED_FAILURE
+            : fields.code === PAYLOAD_TOO_LARGE_FAILURE.error.code
+              ? PAYLOAD_TOO_LARGE_FAILURE
+              : fields.code === ROUTE_NOT_FOUND_FAILURE.error.code
+                ? ROUTE_NOT_FOUND_FAILURE
+                : fields.code === STORE_UNAVAILABLE_FAILURE.error.code
+                  ? STORE_UNAVAILABLE_FAILURE
+                  : null;
   if (
     expected === null ||
+    response.status !== API_FAILURE_STATUS[expected.error.code] ||
     Object.keys(fields).length !== 2 ||
     fields.message !== expected.error.message
   ) {
     return contractFailure("INVALID_RESPONSE", "The API failure body has an invalid shape.");
   }
   return { ok: true, value: expected };
+}
+
+export function parseResponseStatus(
+  response: WireResponse,
+  successStatuses: readonly number[],
+): ContractParseResult<void> {
+  if (successStatuses.includes(response.status)) return { ok: true, value: undefined };
+  const failure = parseApiFailure(response);
+  if (!failure.ok) return failure;
+  return contractFailure(failure.value.error.code, failure.value.error.message);
 }
 
 export function contractFailure(

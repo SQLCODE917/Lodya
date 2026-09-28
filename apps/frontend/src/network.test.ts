@@ -1,4 +1,9 @@
-import { RUNTIME_STATUS, RUNTIME_STATUS_CONTRACT } from "@lodya/core";
+import {
+  INTERNAL_ERROR_FAILURE,
+  RUNTIME_STATUS,
+  RUNTIME_STATUS_CONTRACT,
+  encodeApiFailure,
+} from "@lodya/core";
 import { describe, expect, it, vi } from "vitest";
 
 import { type NetworkContractError, createFetchExecutor } from "./network.js";
@@ -33,7 +38,48 @@ describe("Fetch executor", () => {
     await expect(execute(RUNTIME_STATUS_CONTRACT, undefined)).rejects.toMatchObject({
       name: "NetworkContractError",
       code: "NETWORK_CONTRACT_INVALID",
+      method: "GET",
+      path: "/api/status",
+      status: 200,
       diagnosticCode: "INVALID_RESPONSE",
+      failure: null,
     } satisfies Partial<NetworkContractError>);
+  });
+
+  it("preserves a typed Core failure and reports it through the diagnostic sink", async () => {
+    const response = encodeApiFailure(INTERNAL_ERROR_FAILURE);
+    const errors: NetworkContractError[] = [];
+    const execute = createFetchExecutor(
+      async () =>
+        new Response(response.body, { status: response.status, headers: response.headers }),
+      (error) => {
+        if (error.name === "NetworkContractError") errors.push(error as NetworkContractError);
+      },
+    );
+
+    await expect(execute(RUNTIME_STATUS_CONTRACT, undefined)).rejects.toMatchObject({
+      method: "GET",
+      path: "/api/status",
+      status: 500,
+      diagnosticCode: "INTERNAL_ERROR",
+      failure: INTERNAL_ERROR_FAILURE,
+    });
+    expect(errors).toHaveLength(1);
+  });
+
+  it("wraps transport failures with request context", async () => {
+    const cause = new Error("offline");
+    const errors: Error[] = [];
+    const execute = createFetchExecutor(
+      async () => Promise.reject(cause),
+      (error) => errors.push(error),
+    );
+    await expect(execute(RUNTIME_STATUS_CONTRACT, undefined)).rejects.toMatchObject({
+      name: "NetworkTransportError",
+      method: "GET",
+      path: "/api/status",
+      cause,
+    });
+    expect(errors).toHaveLength(1);
   });
 });

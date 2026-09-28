@@ -84,15 +84,14 @@ test("renders only the active SKU on both Free Tasting delivery date boundaries"
   await expect(table).not.toContainText("102");
 });
 
-test("renders an empty Free Tastings table", async ({ page }) => {
+test("renders an empty Free Tastings state", async ({ page }) => {
   const response = FREE_TASTINGS_CONTRACT.encodeResponse([]);
   await page.route(`**${FREE_TASTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
   await page.goto("/");
-  await expect(
-    page
-      .getByRole("table", { name: "Free Tasting Order Lines for the current planning range" })
-      .getByRole("row"),
-  ).toHaveCount(1);
+  await expect(page.locator("#free-tastings-view [data-empty-state]")).toHaveText(
+    "No Free Tastings are available.",
+  );
+  await expect(page.locator("#free-tastings-view table")).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 import { HEALTHY_MEALS_CONTRACT, type HealthyMealRow } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type HealthyMealsState = Readonly<{
   rows: readonly HealthyMealRow[];
@@ -45,6 +45,7 @@ function display(value: string | null): string {
 export function renderHealthyMeals(state: HealthyMealsState): string {
   if (state.phase === "loading") return "<p>Loading Healthy Meals…</p>";
   if (state.phase === "failed") return '<p role="alert">Unable to load Healthy Meals.</p>';
+  if (state.rows.length === 0) return renderEmptyState("No Healthy Meal Orders are available.");
   const rows = state.rows.map(
     (row) =>
       `<tr><th scope="row">${escapeHtml(row.firstName)}</th><td>${escapeHtml(row.lastName)}</td><td>${escapeHtml(display(row.shippingAddress))}</td><td>${escapeHtml(row.phone)}</td><td>${escapeHtml(row.orderNumber)}</td><td>${escapeHtml(display(row.healthyMealsDeliveryDate))}</td><td>${escapeHtml(display(row.healthyMealsNote))}</td><td>${escapeHtml(row.lineItemProductName)}</td><td>${row.lineItemQuantity}</td></tr>`,

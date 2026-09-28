@@ -1,7 +1,7 @@
 import { FREE_TASTINGS_CONTRACT, type FreeTastingRow } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type FreeTastingsState = Readonly<{
   rows: readonly FreeTastingRow[];
@@ -45,6 +45,7 @@ function display(value: string | null): string {
 export function renderFreeTastings(state: FreeTastingsState): string {
   if (state.phase === "loading") return "<p>Loading Free Tastings…</p>";
   if (state.phase === "failed") return '<p role="alert">Unable to load Free Tastings.</p>';
+  if (state.rows.length === 0) return renderEmptyState("No Free Tastings are available.");
   const rows = state.rows.map(
     (row) =>
       `<tr><th scope="row">${escapeHtml(row.firstName)}</th><td>${escapeHtml(row.lastName)}</td><td>${escapeHtml(display(row.recurringDeliveryAddress))}</td><td>${escapeHtml(row.phone)}</td><td>${escapeHtml(row.orderNumber)}</td><td>${escapeHtml(row.freeTastingDeliveryDate)}</td><td>${row.lineItemQuantity}</td><td>${escapeHtml(row.lineItemProductName)}</td><td>${escapeHtml(display(row.freeTastingDueDate))}</td></tr>`,

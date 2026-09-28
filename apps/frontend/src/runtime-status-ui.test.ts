@@ -12,14 +12,14 @@ import {
 describe("Runtime Status UI", () => {
   it("projects the ready status into display text", () => {
     expect(projectRuntimeStatus(RUNTIME_STATUS)).toEqual({
-      text: "ready; sqlite",
+      text: "ready; sqlite; present",
       state: "ready",
     });
   });
 
   it("resolves successful and failed status loads", async () => {
     await expect(resolveRuntimeStatus(async () => RUNTIME_STATUS)).resolves.toEqual({
-      text: "ready; sqlite",
+      text: "ready; sqlite; present",
       state: "ready",
     });
     await expect(
@@ -44,7 +44,7 @@ describe("Runtime Status UI", () => {
     await mountRuntimeStatus(root, async () => RUNTIME_STATUS);
     expect(output).toEqual({
       dataset: { state: "ready" },
-      textContent: "ready; sqlite",
+      textContent: "ready; sqlite; present",
     });
   });
 
@@ -60,7 +60,7 @@ describe("Runtime Status UI", () => {
     expect(output).toEqual({ dataset: { state: "checking" }, textContent: "Checking…" });
     complete?.(RUNTIME_STATUS);
     await mounted;
-    expect(output).toEqual({ dataset: { state: "ready" }, textContent: "ready; sqlite" });
+    expect(output).toEqual({ dataset: { state: "ready" }, textContent: "ready; sqlite; present" });
   });
 
   it("does nothing when the runtime-status output is absent", () => {

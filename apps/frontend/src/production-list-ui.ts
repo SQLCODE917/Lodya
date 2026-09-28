@@ -7,7 +7,7 @@ import {
 } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
-import { escapeHtml, renderTableFrame } from "./table-ui.js";
+import { escapeHtml, renderEmptyState, renderTableFrame } from "./table-ui.js";
 
 export type ProductionListState = Readonly<{
   snapshot: ProductionListSnapshot | null;
@@ -70,6 +70,9 @@ export function renderProductionList(state: ProductionListState): string {
   if (state.phase === "loading") return "<p>Loading Production List…</p>";
   if (state.phase === "failed" || state.snapshot === null) {
     return '<p role="alert">Unable to load Production List.</p>';
+  }
+  if (PLANNING_DAYS.every((day) => state.snapshot?.lists[day].length === 0)) {
+    return renderEmptyState("No Production List entries are available.");
   }
   const options = PLANNING_DAYS.map(
     (day) =>

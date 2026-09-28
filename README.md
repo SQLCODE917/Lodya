@@ -52,6 +52,16 @@ Open `http://127.0.0.1:8001/` after startup.
 
 The runtime uses `.local/lodya.sqlite` by default.
 
+An empty migrated database is a valid state.
+
+The Runtime Status displays `empty` until a canonical record exists.
+
+Every empty workflow displays an informational Empty State.
+
+`npm run dev` writes debug request records with the method, path, status, and duration.
+
+Runtime logs exclude HTTP bodies and canonical record values.
+
 Set `LODYA_DATABASE_PATH`, `LODYA_HOST`, or `LODYA_PORT` to override local defaults.
 
 ## Product boundaries
@@ -88,7 +98,7 @@ every production query, and the built Frontend before retiring the Workbook work
 
 ## Recipe Catalog flow
 
-1. Run `npm run seed:workbook` once against an empty local database.
+1. Run `npm run seed:workbook` once against an empty local database when Workbook records are needed.
 2. Start Lodya and open the local browser URL.
 3. Select a Recipe from the source-ordered Recipe table.
 4. Edit either translation or any Recipe Component text value.

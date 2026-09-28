@@ -168,7 +168,10 @@ try {
   runtime = await startLodyaRuntime({ databasePath, host: "127.0.0.1", port: 0 });
   assert.deepEqual(await request(RUNTIME_STATUS_CONTRACT), RUNTIME_STATUS);
   assert.deepEqual(await request(LIST_RECIPES_CONTRACT), await listRecipeCatalog(recipePort));
-  assert.deepEqual(await request(LOAD_SETTINGS_CONTRACT), expectedSeed.settings);
+  assert.deepEqual(await request(LOAD_SETTINGS_CONTRACT), {
+    state: "available",
+    settings: expectedSeed.settings,
+  });
   assert.deepEqual(await request(ORDER_LEDGER_CONTRACT), await listOrderLedger(orderPort));
   assert.deepEqual(await request(LIST_CUSTOMERS_CONTRACT), await listCustomerDays(customerPort));
   assert.deepEqual(await request(LIST_MENU_POSITIONS_CONTRACT), await listMenuPositions(menuPort));

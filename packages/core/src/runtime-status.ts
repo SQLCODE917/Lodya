@@ -8,9 +8,39 @@ import {
 export const RUNTIME_STATUS = Object.freeze({
   status: "ready",
   store: "sqlite",
+  dataState: "present",
 } as const);
 
-export type RuntimeStatus = typeof RUNTIME_STATUS;
+export const EMPTY_RUNTIME_STATUS = Object.freeze({
+  status: "ready",
+  store: "sqlite",
+  dataState: "empty",
+} as const);
+
+export type DataState = "empty" | "present";
+
+export type RuntimeStatus = Readonly<{
+  status: "ready";
+  store: "sqlite";
+  dataState: DataState;
+}>;
+
+export interface RuntimeStatePort {
+  inspect(): Promise<DataState> | DataState;
+}
+
+export class StoreUnavailableError extends Error {
+  readonly code = "STORE_UNAVAILABLE";
+
+  constructor(options?: ErrorOptions) {
+    super("The local data store is unavailable.", options);
+    this.name = "StoreUnavailableError";
+  }
+}
+
+export async function getRuntimeStatus(port: RuntimeStatePort): Promise<RuntimeStatus> {
+  return { status: "ready", store: "sqlite", dataState: await port.inspect() };
+}
 
 const RUNTIME_STATUS_ALLOWED_METHODS = Object.freeze(["GET", "HEAD"]);
 const RUNTIME_STATUS_PATH = "/api/status";
@@ -19,9 +49,10 @@ export function isRuntimeStatus(value: unknown): value is RuntimeStatus {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   const candidate = value as Record<string, unknown>;
   return (
-    Object.keys(candidate).length === 2 &&
+    Object.keys(candidate).length === 3 &&
     candidate.status === RUNTIME_STATUS.status &&
-    candidate.store === RUNTIME_STATUS.store
+    candidate.store === RUNTIME_STATUS.store &&
+    (candidate.dataState === "empty" || candidate.dataState === "present")
   );
 }
 
