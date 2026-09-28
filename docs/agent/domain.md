@@ -35,7 +35,7 @@ Core uses deterministic input and output values.
 
 ## Forbidden Dependencies
 
-Core imports no database, filesystem, HTTP, browser, framework, or Agent Harness module.
+Core imports no database, filesystem, HTTP, browser, framework, or repository tooling module.
 
 Core does not inspect environment variables or clocks.
 

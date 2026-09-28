@@ -204,7 +204,6 @@ The Scale Runner preserves failure measurements in the Scale Report.
 - Planner counters: `docs/2026-08-13-coordinated-kitchen-day-planning.md`.
 - Current Recipe fixture: `src/data/recipes.ts`.
 - Current Subscription fixture: `src/data/subscriptions.ts`.
-- Harness retrospective pattern: `/home/serdm/gits/KoteKomi/docs/2026-08-06-agent-retrospective-metrics.md`.
 
 ## Constraints and Halt Conditions
 

@@ -16,7 +16,7 @@ Deliver one usable and revertible Kitchen User outcome at a time.
 8. Render the workflow with semantic tables and forms.
 9. Test each changed boundary and the complete user flow.
 10. Update the central product brief and Check Plan.
-11. Run the Agent Harness verification plan and every planned check.
+11. Run every applicable check in `docs/CHECK_PLAN.md`.
 
 ## Boundary
 
@@ -42,4 +42,4 @@ Run Core unit tests before adapter integration tests.
 
 Run the visible Kitchen User flow through the production runtime.
 
-Run every check returned by the Agent Harness verification plan.
+Run every applicable check in `docs/CHECK_PLAN.md`.

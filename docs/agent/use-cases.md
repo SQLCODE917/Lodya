@@ -34,7 +34,7 @@ Use cases report optional missing relationships as warnings when the domain perm
 
 ## Forbidden Dependencies
 
-Use cases cannot import SQLite, Workbook, HTTP, browser, or Agent Harness modules.
+Use cases cannot import SQLite, Workbook, HTTP, browser, or repository tooling modules.
 
 Ports cannot expose database rows, Workbook cells, HTTP requests, or browser events.
 

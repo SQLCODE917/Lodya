@@ -5,8 +5,6 @@
       "**",
       "!!src",
       "!!public",
-      "!!.agent",
-      "!!tools/agent-harness",
       "!!tools/architecture/tests/acceptance",
       "!!node_modules",
       "!!build",

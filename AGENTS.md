@@ -15,7 +15,7 @@ Before changing the repository, read:
 1. This file.
 2. The nearest package-level `AGENTS.md`, when one exists.
 3. Every Task Guide returned by Task Routing.
-4. The accepted leaf TDD named by the Task Manifest.
+4. The accepted leaf TDD for the current task.
 5. `docs/2026-08-13-modernization.md` for current product context.
 6. `docs/CHECK_PLAN.md` before reporting candidate completion.
 
@@ -36,7 +36,6 @@ Before changing the repository, read:
 | mapping a Workbook sheet | `docs/agent/workbook-imports.md`, `docs/agent/adapters.md`, `docs/agent/fixtures.md`, `docs/agent/testing.md` |
 | adding or changing a Derived View | `docs/agent/derived-views.md`, `docs/agent/use-cases.md`, `docs/agent/domain.md`, `docs/agent/testing.md` |
 | changing fixtures | `docs/agent/fixtures.md`, `docs/agent/testing.md` |
-| changing the Agent Harness | `docs/agent/harness.md`, `docs/agent/testing.md` |
 | finishing any task | `docs/CHECK_PLAN.md`, `docs/agent/output-format.md` |
 
 Read every matching route when one change crosses task classes.
@@ -84,8 +83,6 @@ Frontend owns semantic HTML, CSS Modules, and browser TypeScript.
 
 Backend and Frontend do not import each other.
 
-The Agent Harness remains outside the product dependency graph.
-
 ## Boundary Validation Rule
 
 Core records and DTOs define boundary shapes.
@@ -98,20 +95,6 @@ Backend maps external values through named mapping functions.
 
 Core use cases validate cross-record references before accepted writes.
 
-## Agent Harness Rule
-
-Implementation agents use harness commands for task state and evidence.
-
-Implementation agents do not hand-write receipts, goal status, or retrospectives.
-
-Run `verification-plan` before candidate verification.
-
-Run each returned check through `run-check`.
-
-Run `verify-checks` before claiming verification completion.
-
-Protected artifacts remain unchanged during implementation.
-
 ## Check Plan
 
 `docs/CHECK_PLAN.md` owns repeatable repository verification.
@@ -122,7 +105,7 @@ Update the Check Plan when a new contract needs a repeatable check.
 
 ## Done Means
 
-A change is done when its planned checks pass and its evidence chain is complete.
+A change is done when its applicable checks pass.
 
 Done includes formatting, lint, typecheck, tests, documentation, and boundaries.
 

@@ -40,7 +40,7 @@ The Primary Flow is:
 ### Core
 
 - CO-01: Core owns shared product and HTTP contract types.
-- CO-02: Core imports no Backend, Frontend, database, HTTP, browser, or Agent Harness module.
+- CO-02: Core imports no Backend, Frontend, database, HTTP, or browser module.
 - CO-03: Core exports the runtime status contract used by Backend and Frontend.
 
 ### Backend
@@ -68,7 +68,7 @@ The Primary Flow is:
 - RE-04: The repository removes SQLite migrations `001` through `004`.
 - RE-05: The repository removes the prototype Recipe seed.
 - RE-06: The repository removes tests and checks that require removed product behavior.
-- RE-07: The Agent Harness continues to validate scope, budget, and checks.
+- RE-07: The Check Plan continues to define repeatable repository checks.
 - RE-08: The central product brief records this reset and names Workbook Import as the next slice.
 
 ## Proposed Architecture
@@ -79,7 +79,7 @@ Backend owns SQLite, HTTP, static asset delivery, and runtime composition.
 
 Frontend owns semantic HTML, CSS Modules, and narrow browser TypeScript.
 
-The Agent Harness remains outside the product dependency graph.
+Repository tooling remains outside the product dependency graph.
 
 ```text
                  +----------------+
@@ -158,7 +158,7 @@ The active product tree contains no compatibility alias for removed behavior.
 - AC-RE-02: The protected reset contract proves removed product paths and dependencies stay absent.
 - AC-RE-03: Repository checks prove Planner-era contracts, fixtures, migrations, and checks are absent.
 - AC-RE-04: The production smoke test starts the root runtime and reads `/api/status` and `/`.
-- AC-RE-05: Harness scope and budget audits report the complete reset diff.
+- AC-RE-05: Repository checks pass for the complete reset diff.
 
 ## Reference Implementations
 

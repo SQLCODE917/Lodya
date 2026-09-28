@@ -28,7 +28,7 @@ Backend cannot import Frontend.
 
 Frontend cannot import Backend, Node, SQLite, or server modules.
 
-Product packages cannot import the Agent Harness.
+Product packages cannot import repository tooling.
 
 ## Checks
 

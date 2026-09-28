@@ -27,7 +27,7 @@ The primary flow is:
 1. An implementation agent identifies one task class in root Task Routing.
 2. Root Task Routing names every Task Guide that governs the change.
 3. The implementation agent follows one repeatable flow across Core, Backend, and Frontend.
-4. The implementation agent verifies the slice through the Agent Harness.
+4. The implementation agent runs the applicable repository checks.
 
 ## Goals
 
@@ -92,7 +92,7 @@ Root Task Routing
        Core <- Backend / Frontend
                   |
                   v
-          Agent Harness Evidence
+        Repository Check Results
 ```
 
 Root Task Routing selects guidance by task class.

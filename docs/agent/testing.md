@@ -34,7 +34,7 @@ Implementation tasks cannot edit Protected Acceptance Tests.
 
 Run the narrowest affected tests during implementation.
 
-Run every check returned by `verification-plan` before candidate completion.
+Run every applicable check in `docs/CHECK_PLAN.md` before candidate completion.
 
 Every bug fix adds the narrowest test that proves the fix.
 

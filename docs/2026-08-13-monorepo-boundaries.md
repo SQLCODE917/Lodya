@@ -177,8 +177,6 @@ The product Workspaces will remain TypeScript.
 
 The first cutover will preserve the existing HTTP behavior required by characterization tests.
 
-The Agent Harness remains outside the JavaScript product Workspace graph.
-
 Halt if a proposed shared package has no single boundary responsibility.
 
 Halt if the cutover requires two writable sources for one record type.

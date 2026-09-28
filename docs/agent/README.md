@@ -22,7 +22,6 @@ This index maps each Task Guide to the repeatable task that it governs.
 | `derived-views.md` | adding or changing a Derived View |
 | `migrations.md` | adding a SQLite migration |
 | `fixtures.md` | changing fixtures |
-| `harness.md` | changing the Agent Harness |
 | `output-format.md` | finishing any task |
 
 Root `AGENTS.md` owns Task Routing.
