@@ -9,8 +9,12 @@ export type RecipeCatalogViewModel = Readonly<{
     chineseName: string;
     englishName: string;
     componentCount: string;
+    status: "ready" | "warning";
+    warnings: Readonly<{
+      chineseName: boolean;
+      englishName: boolean;
+    }>;
   }>[];
-  warnings: readonly string[];
   draft: Readonly<{
     firstSourceRow: string;
     chineseName: string;
@@ -33,16 +37,34 @@ function inputValue(value: string | null): string {
 }
 
 export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogViewModel {
+  const warningsByRecipe = new Map<string, { chineseName: boolean; englishName: boolean }>();
+  for (const warning of state.catalog?.warnings ?? []) {
+    const warnings = warningsByRecipe.get(warning.recipeKey) ?? {
+      chineseName: false,
+      englishName: false,
+    };
+    const field = warning.code === "MISSING_CHINESE_NAME" ? "chineseName" : "englishName";
+    warnings[field] = true;
+    warningsByRecipe.set(warning.recipeKey, warnings);
+  }
+
   return {
     rows:
-      state.catalog?.recipes.map((recipe) => ({
-        recipeKey: recipe.sourceKey,
-        sourceRow: String(recipe.firstSourceRow),
-        chineseName: display(recipe.chineseName),
-        englishName: display(recipe.englishName),
-        componentCount: String(recipe.components.length),
-      })) ?? [],
-    warnings: state.catalog?.warnings.map(({ message }) => message) ?? [],
+      state.catalog?.recipes.map((recipe) => {
+        const warnings = warningsByRecipe.get(recipe.sourceKey) ?? {
+          chineseName: false,
+          englishName: false,
+        };
+        return {
+          recipeKey: recipe.sourceKey,
+          sourceRow: String(recipe.firstSourceRow),
+          chineseName: display(recipe.chineseName),
+          englishName: display(recipe.englishName),
+          componentCount: String(recipe.components.length),
+          status: warnings.chineseName || warnings.englishName ? "warning" : "ready",
+          warnings,
+        };
+      }) ?? [],
     draft:
       state.draft === null
         ? null

@@ -16,9 +16,11 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
   const workbookPath = resolve(".local/seed/lodya-workbook.xlsx");
   await access(workbookPath);
   const recipes = buildRecipeSeed(await readRecipeSheet(workbookPath)).seed.recipes;
+  const warnings = recipes.flatMap(recipeWarnings);
+  const warningRecipeCount = new Set(warnings.map(({ recipeKey }) => recipeKey)).size;
   const response = LIST_RECIPES_CONTRACT.encodeResponse({
     recipes,
-    warnings: recipes.flatMap(recipeWarnings),
+    warnings,
   });
   await page.route(`**${LIST_RECIPES_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
@@ -28,7 +30,13 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
 
   const table = page.getByRole("table", { name: "Recipes in Workbook source order" });
   await expect(table.getByRole("row")).toHaveCount(356);
-  await table.getByRole("button").first().click();
+  await table
+    .getByRole("button", { name: /^Edit / })
+    .first()
+    .click();
   await expect(page.getByRole("table", { name: "Recipe Components" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recipe warnings" })).toBeVisible();
+  const warningRows = table.locator('tbody tr[data-status="warning"]');
+  await expect(warningRows).toHaveCount(warningRecipeCount);
+  await expect(warningRows.first().locator("[data-recipe-warning-marker]")).toHaveText("Missing");
+  await expect(warningRows.locator("[popover], [data-recipe-warning-trigger]")).toHaveCount(0);
 });

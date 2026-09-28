@@ -54,26 +54,27 @@ function renderEditor(
   </form>`;
 }
 
+function renderNameCell(value: string, missing: boolean, fieldLabel: string): string {
+  if (!missing) return escapeHtml(value);
+  return `<span data-recipe-warning-marker>Missing</span> ${fieldLabel}`;
+}
+
 export function renderRecipeCatalog(viewModel: RecipeCatalogViewModel): string {
   if (viewModel.phase === "loading") return "<p>Loading Recipes…</p>";
   if (viewModel.phase === "failed") return '<p role="alert">Unable to load Recipes.</p>';
   if (viewModel.rows.length === 0) return renderEmptyState("No Recipes are available.");
   const rows = viewModel.rows
     .map(
-      (row) => `<tr>
+      (row) => `<tr data-status="${row.status}">
         <td>${escapeHtml(row.sourceRow)}</td>
-        <td>${escapeHtml(row.chineseName)}</td>
-        <td>${escapeHtml(row.englishName)}</td>
+        <td>${renderNameCell(row.chineseName, row.warnings.chineseName, "Chinese name")}</td>
+        <td>${renderNameCell(row.englishName, row.warnings.englishName, "English name")}</td>
         <td>${escapeHtml(row.componentCount)}</td>
-        <td><button type="button" data-recipe-key="${escapeHtml(row.recipeKey)}">Edit ${escapeHtml(row.englishName === "—" ? row.chineseName : row.englishName)}</button></td>
+        <td><button type="button" data-recipe-key="${escapeHtml(row.recipeKey)}" aria-label="Edit ${escapeHtml(row.englishName === "—" ? row.chineseName : row.englishName)}">Edit</button></td>
       </tr>`,
     )
     .join("");
-  const warnings = viewModel.warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("");
-  return `<aside data-diagnostics aria-live="polite">
-      <p data-recipe-message>${escapeHtml(viewModel.message)}</p>
-      ${warnings.length === 0 ? "" : `<h3>Recipe warnings</h3><ul>${warnings}</ul>`}
-    </aside>
+  return `<p data-recipe-message aria-live="polite">${escapeHtml(viewModel.message)}</p>
     ${renderTableFrame({
       caption: "Recipes in Workbook source order",
       headings: ["Source row", "Chinese name", "English name", "Components", "Action"],

@@ -79,6 +79,21 @@
   background: #f5f4ee;
 }
 
+.application tbody tr[data-status="warning"] {
+  background: #fff2c7;
+}
+
+.application [data-recipe-warning-marker] {
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid #a66d00;
+  border-radius: 0.25rem;
+  color: #6b4600;
+  background: #ffe39a;
+  font-weight: 700;
+}
+
 .application button,
 .application input,
 .application select {

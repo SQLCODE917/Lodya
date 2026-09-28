@@ -67,8 +67,15 @@ test("edits a Workbook-seeded Recipe through semantic tables and an explicit sav
   const recipeTable = page.getByRole("table", { name: "Recipes in Workbook source order" });
   await expect(recipeTable).toBeVisible();
   await expect(recipeTable.getByRole("row")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "Recipe warnings" })).toBeVisible();
-  await page.getByRole("button", { name: "Edit Morning Congee" }).click();
+  const recipeRow = recipeTable.getByRole("row").nth(1);
+  await expect(recipeRow).toHaveAttribute("data-status", "warning");
+  await expect(recipeRow.getByText("Missing Chinese name", { exact: true })).toBeVisible();
+  await expect(recipeRow.locator("[data-recipe-warning-marker]")).toHaveText("Missing");
+  await expect(recipeRow.locator("[popover], [data-recipe-warning-trigger]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Recipe warnings" })).toHaveCount(0);
+  const editButton = page.getByRole("button", { name: "Edit Morning Congee" });
+  await expect(editButton).toHaveText("Edit");
+  await editButton.click();
   await expect(page.getByRole("table", { name: "Recipe Components" })).toBeVisible();
 
   await page.getByLabel("Chinese name").fill("早餐粥");
@@ -76,6 +83,8 @@ test("edits a Workbook-seeded Recipe through semantic tables and an explicit sav
   await page.getByRole("button", { name: "Save Recipe" }).click();
 
   await expect(page.locator("[data-recipe-message]")).toHaveText("Recipe saved.");
+  await expect(recipeTable.getByRole("row").nth(1)).toHaveAttribute("data-status", "ready");
+  await expect(recipeTable.locator("[data-recipe-warning-marker]")).toHaveCount(0);
   expect(updatedRecipe?.chineseName).toBe("早餐粥");
   expect(updatedRecipe?.components[0]?.englishNote).toBe("Keep warm");
 });

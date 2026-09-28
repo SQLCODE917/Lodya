@@ -26,9 +26,19 @@ const CATALOG: RecipeCatalogSnapshot = {
 };
 
 describe("Recipe Catalog View Model", () => {
-  it("projects catalog and draft values without HTML concerns", () => {
+  it("projects catalog, row warnings, and draft values without HTML concerns", () => {
     const viewModel = projectRecipeCatalog({
-      catalog: CATALOG,
+      catalog: {
+        ...CATALOG,
+        warnings: [
+          ...CATALOG.warnings,
+          {
+            code: "MISSING_CHINESE_NAME",
+            recipeKey: recipe.sourceKey,
+            message: "Also missing.",
+          },
+        ],
+      },
       draft: recipe,
       phase: "ready",
       message: "Saved.",
@@ -40,9 +50,13 @@ describe("Recipe Catalog View Model", () => {
         chineseName: "粥",
         englishName: "—",
         componentCount: "1",
+        status: "warning",
+        warnings: {
+          chineseName: true,
+          englishName: true,
+        },
       }),
     ]);
-    expect(viewModel.warnings).toEqual(["Missing."]);
     expect(viewModel.draft).toMatchObject({
       chineseName: "粥",
       englishName: "",
@@ -53,6 +67,29 @@ describe("Recipe Catalog View Model", () => {
   it("projects an absent catalog and draft", () => {
     expect(
       projectRecipeCatalog({ catalog: null, draft: null, phase: "loading", message: null }),
-    ).toEqual({ rows: [], warnings: [], draft: null, phase: "loading", message: "" });
+    ).toEqual({ rows: [], draft: null, phase: "loading", message: "" });
+  });
+
+  it("marks a Recipe without matching warnings as ready", () => {
+    const viewModel = projectRecipeCatalog({
+      catalog: {
+        recipes: [recipe],
+        warnings: [
+          {
+            code: "MISSING_ENGLISH_NAME",
+            recipeKey: "zh:another-recipe",
+            message: "Another Recipe warning.",
+          },
+        ],
+      },
+      draft: null,
+      phase: "ready",
+      message: null,
+    });
+
+    expect(viewModel.rows[0]).toMatchObject({
+      status: "ready",
+      warnings: { chineseName: false, englishName: false },
+    });
   });
 });
