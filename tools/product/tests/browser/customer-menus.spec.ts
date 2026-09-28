@@ -115,7 +115,7 @@ test("selects a Customer Menu day and preserves dishes for a skipped day", async
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#customer-menus");
   await expect(page.getByRole("table", { name: "Monday Customer Menus" })).toContainText("Day 1");
   await page
     .getByRole("region", { name: "Customer Menus" })

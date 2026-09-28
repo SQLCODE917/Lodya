@@ -111,7 +111,7 @@ test("matches private Workbook bilingual Production List formulas without tracke
   await page.route(`**${PRODUCTION_LIST_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
-  await page.goto("/");
+  await page.goto("/#production-list");
   await expect(
     page.getByRole("table", { name: "Monday Production List" }).getByRole("row"),
   ).toHaveCount(snapshot.lists.monday.length + 1);

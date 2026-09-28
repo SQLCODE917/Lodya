@@ -12,23 +12,22 @@ test("renders the complete Workbook-seeded runtime without boundary errors", asy
   });
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/#status", { waitUntil: "networkidle" });
 
   await expect(page.locator("#runtime-status")).toHaveText("ready; sqlite; present");
-  for (const section of [
-    "recipe-catalog-view",
-    "editable-settings-view",
-    "order-ledger-view",
-    "customer-days-view",
-    "menu-assignments-view",
-    "customer-menus-view",
-    "production-list-view",
-    "healthy-meals-view",
-    "free-tastings-view",
+  for (const [fragment, view] of [
+    ["recipes", "recipe-catalog-view"],
+    ["settings", "editable-settings-view"],
+    ["orders", "order-ledger-view"],
+    ["customer-days", "customer-days-view"],
+    ["menu-assignments", "menu-assignments-view"],
+    ["customer-menus", "customer-menus-view"],
+    ["production-list", "production-list-view"],
+    ["healthy-meals", "healthy-meals-view"],
+    ["free-tastings", "free-tastings-view"],
   ]) {
-    await expect(
-      page.locator(`#${section} table, #${section} [data-empty-state]`).first(),
-    ).toBeVisible();
+    await page.locator(`a[href="#${fragment}"]`).click();
+    await expect(page.locator(`#${view} table, #${view} [data-empty-state]`).first()).toBeVisible();
   }
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(responseErrors).toEqual([]);

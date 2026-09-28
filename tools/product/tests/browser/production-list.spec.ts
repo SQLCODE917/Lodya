@@ -115,7 +115,7 @@ test("shows grouped quantities and warnings while switching to an empty day", as
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#production-list");
   const monday = page.getByRole("table", { name: "Monday Production List" });
   await expect(monday.getByRole("row")).toHaveCount(3);
   await expect(monday.getByRole("row").nth(1)).toContainText("2");

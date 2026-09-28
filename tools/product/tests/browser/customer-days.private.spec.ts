@@ -18,7 +18,7 @@ test("renders private Workbook Customers without tracked Customer values", async
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#customer-days");
 
   const table = page.getByRole("table", { name: "Customer Meal Plan Days" });
   await expect(table.getByRole("row")).toHaveCount(customers.length + 1);

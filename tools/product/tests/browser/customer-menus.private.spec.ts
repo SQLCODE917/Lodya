@@ -68,7 +68,7 @@ test("matches all private Workbook Customer Menu sheets without tracked operatio
   await page.route(`**${CUSTOMER_MENUS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
-  await page.goto("/");
+  await page.goto("/#customer-menus");
   await expect(
     page.getByRole("table", { name: "Monday Customer Menus" }).getByRole("row"),
   ).toHaveCount(6);

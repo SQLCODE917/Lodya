@@ -62,7 +62,7 @@ test("edits a Workbook-seeded Recipe through semantic tables and an explicit sav
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#recipes");
 
   const recipeTable = page.getByRole("table", { name: "Recipes in Workbook source order" });
   await expect(recipeTable).toBeVisible();
@@ -120,7 +120,7 @@ test("shows Core validation without discarding unsaved Recipe values", async ({ 
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#recipes");
   await page.getByRole("button", { name: "Edit Morning Congee" }).click();
   await page.getByLabel("English name").fill("");
   await page.getByRole("button", { name: "Save Recipe" }).click();

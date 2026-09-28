@@ -44,7 +44,7 @@ test("matches the private Workbook FreeTastings sheet without tracked Order valu
   await page.route(`**${FREE_TASTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
-  await page.goto("/");
+  await page.goto("/#free-tastings");
   if (rows.length === 0) {
     await expect(page.locator("#free-tastings-view [data-empty-state]")).toHaveText(
       "No Free Tastings are available.",

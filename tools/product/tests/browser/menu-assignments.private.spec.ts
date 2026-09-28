@@ -40,7 +40,7 @@ test("renders private Workbook Menu Positions without tracked operational values
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#menu-assignments");
 
   const table = page.getByRole("table", { name: "Menu Assignments by Customer and Planning Day" });
   await expect(table.getByRole("row")).toHaveCount(56);

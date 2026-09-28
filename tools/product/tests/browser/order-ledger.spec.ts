@@ -32,7 +32,7 @@ test("renders the seeded Order Ledger as a read-only semantic table", async ({ p
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#orders");
 
   const table = page.getByRole("table", {
     name: "Imported Orders and Order Lines in Workbook source order",

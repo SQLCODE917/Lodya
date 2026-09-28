@@ -1,0 +1,111 @@
+import { expect, test } from "@playwright/test";
+
+import {
+  LIST_RECIPES_CONTRACT,
+  buildRecipeSeed,
+  recipeWarnings,
+} from "../../../../packages/core/dist/index.js";
+
+function workbookSeedRows() {
+  return [
+    {
+      sourceRow: 2,
+      chineseDishName: "粥",
+      rawIngredient: "Rice",
+      rawAmount: "1 cup",
+      cookedIngredient: "Cooked rice",
+      cookedAmount: "2 cups",
+      chineseNote: null,
+      englishDishName: "Morning Congee",
+      englishRawIngredient: "Rice",
+      englishAmount: "1 cup",
+      englishNote: null,
+    },
+  ];
+}
+
+test("navigates sections through fragments and preserves an unsaved Recipe edit", async ({
+  page,
+}) => {
+  const recipes = buildRecipeSeed(workbookSeedRows()).seed.recipes;
+  const response = LIST_RECIPES_CONTRACT.encodeResponse({
+    recipes,
+    warnings: recipes.flatMap(recipeWarnings),
+  });
+  let recipeRequestCount = 0;
+  await page.route(`**${LIST_RECIPES_CONTRACT.path}`, (route) => {
+    recipeRequestCount += 1;
+    return route.fulfill({
+      status: response.status,
+      headers: response.headers,
+      body: response.body,
+    });
+  });
+
+  await page.goto("/");
+
+  const navigation = page.getByRole("navigation", { name: "Workbook sections" });
+  await expect(navigation.getByRole("link")).toHaveCount(10);
+  await expect(page).toHaveURL(/#recipes$/);
+  await expect(navigation.getByRole("link", { name: "Recipes" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator("#recipes")).toBeVisible();
+  await expect(page.locator("#settings")).toBeHidden();
+
+  await page.getByRole("button", { name: "Edit Morning Congee" }).click();
+  await page.getByLabel("Chinese name", { exact: true }).fill("未保存的粥");
+  await navigation.getByRole("link", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/#settings$/);
+  await expect(page.getByRole("heading", { name: "Editable Settings" })).toBeFocused();
+  await expect(page.locator("#recipes")).toBeHidden();
+  await expect(page.locator("#settings")).toBeVisible();
+
+  await navigation.getByRole("link", { name: "Recipes" }).click();
+  await expect(page.getByLabel("Chinese name", { exact: true })).toHaveValue("未保存的粥");
+  await page.goBack();
+  await expect(page).toHaveURL(/#settings$/);
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(/#recipes$/);
+  await expect(page.getByLabel("Chinese name", { exact: true })).toHaveValue("未保存的粥");
+  expect(recipeRequestCount).toBe(1);
+
+  await page.goto("/#orders");
+  await expect(page.locator("#orders")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#orders")).toBeVisible();
+
+  await page.goto("/#unknown");
+  await expect(page).toHaveURL(/#recipes$/);
+  await expect(page.locator("#recipes")).toBeVisible();
+});
+
+test("keeps fixed navigation outside the main column at wide and narrow widths", async ({
+  page,
+}) => {
+  await page.goto("/#recipes");
+
+  const navigation = page.getByRole("navigation", { name: "Workbook sections" });
+  const main = page.locator("main");
+  await expect(navigation).toHaveCSS("position", "fixed");
+  await expect(navigation.locator("ul")).toHaveCSS("display", "grid");
+  const wideNavigationBox = await navigation.boundingBox();
+  const wideMainBox = await main.boundingBox();
+  if (wideNavigationBox === null || wideMainBox === null) {
+    throw new Error("Expected wide navigation and main layout boxes.");
+  }
+  expect(wideNavigationBox.x + wideNavigationBox.width).toBeLessThanOrEqual(wideMainBox.x);
+  expect(wideMainBox.width).toBe(1024);
+
+  await page.setViewportSize({ width: 700, height: 800 });
+  await expect(navigation).toHaveCSS("position", "fixed");
+  await expect(navigation.locator("ul")).toHaveCSS("display", "flex");
+  const narrowNavigationBox = await navigation.boundingBox();
+  const narrowMainBox = await main.boundingBox();
+  if (narrowNavigationBox === null || narrowMainBox === null) {
+    throw new Error("Expected narrow navigation and main layout boxes.");
+  }
+  expect(narrowNavigationBox.y + narrowNavigationBox.height).toBeLessThanOrEqual(narrowMainBox.y);
+});

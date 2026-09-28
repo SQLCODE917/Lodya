@@ -11,73 +11,109 @@
       <p>Local kitchen backoffice</p>
       <h1>Lodya</h1>
     </header>
+    <nav id="application-navigation" aria-label="Workbook sections"></nav>
     <main>
-      <section aria-labelledby="baseline-heading">
-        <h2 id="baseline-heading">Workbook migration</h2>
+      <section id="status" data-application-section aria-labelledby="baseline-heading" hidden>
+        <h2 id="baseline-heading" tabindex="-1">Workbook migration</h2>
         <p>The local runtime is ready for spreadsheet-parity work.</p>
         <p>
           Runtime status:
           <output id="runtime-status" aria-live="polite">Checking…</output>
         </p>
       </section>
-      <section aria-labelledby="recipe-catalog-heading">
-        <h2 id="recipe-catalog-heading">Recipe Catalog</h2>
+      <section id="recipes" data-application-section aria-labelledby="recipe-catalog-heading">
+        <h2 id="recipe-catalog-heading" tabindex="-1">Recipe Catalog</h2>
         <p>Review and edit the Recipes imported from the Workbook.</p>
         <article id="recipe-catalog-view" aria-busy="true">
           <p>Loading Recipes…</p>
         </article>
       </section>
-      <section aria-labelledby="editable-settings-heading">
-        <h2 id="editable-settings-heading">Editable Settings</h2>
+      <section
+        id="settings"
+        data-application-section
+        aria-labelledby="editable-settings-heading"
+        hidden
+      >
+        <h2 id="editable-settings-heading" tabindex="-1">Editable Settings</h2>
         <p>Maintain SKU filters and the inclusive planning date range.</p>
         <article id="editable-settings-view" aria-busy="true">
           <p>Loading Editable Settings…</p>
         </article>
       </section>
-      <section aria-labelledby="order-ledger-heading">
-        <h2 id="order-ledger-heading">Order Ledger</h2>
+      <section id="orders" data-application-section aria-labelledby="order-ledger-heading" hidden>
+        <h2 id="order-ledger-heading" tabindex="-1">Order Ledger</h2>
         <p>Review imported Orders and Order Lines. Orders are read-only in the MVP.</p>
         <article id="order-ledger-view" aria-busy="true">
           <p>Loading Orders…</p>
         </article>
       </section>
-      <section aria-labelledby="customer-days-heading">
-        <h2 id="customer-days-heading">Customer Meal Plan Days</h2>
+      <section
+        id="customer-days"
+        data-application-section
+        aria-labelledby="customer-days-heading"
+        hidden
+      >
+        <h2 id="customer-days-heading" tabindex="-1">Customer Meal Plan Days</h2>
         <p>Edit optional postpartum Meal Plan Days for each Planning Day.</p>
         <article id="customer-days-view" aria-busy="true">
           <p>Loading Customer Meal Plan Days…</p>
         </article>
       </section>
-      <section aria-labelledby="menu-assignments-heading">
-        <h2 id="menu-assignments-heading">Menu Assignments</h2>
+      <section
+        id="menu-assignments"
+        data-application-section
+        aria-labelledby="menu-assignments-heading"
+        hidden
+      >
+        <h2 id="menu-assignments-heading" tabindex="-1">Menu Assignments</h2>
         <p>Edit dishes and Display Groups for each Customer and Planning Day.</p>
         <article id="menu-assignments-view" aria-busy="true">
           <p>Loading Menu Assignments…</p>
         </article>
       </section>
-      <section aria-labelledby="customer-menus-heading">
-        <h2 id="customer-menus-heading">Customer Menus</h2>
+      <section
+        id="customer-menus"
+        data-application-section
+        aria-labelledby="customer-menus-heading"
+        hidden
+      >
+        <h2 id="customer-menus-heading" tabindex="-1">Customer Menus</h2>
         <p>Select a Planning Day to review each Customer's Meal Plan Day and ordered dishes.</p>
         <article id="customer-menus-view" aria-busy="true">
           <p>Loading Customer Menus…</p>
         </article>
       </section>
-      <section aria-labelledby="production-list-heading">
-        <h2 id="production-list-heading">Production List</h2>
+      <section
+        id="production-list"
+        data-application-section
+        aria-labelledby="production-list-heading"
+        hidden
+      >
+        <h2 id="production-list-heading" tabindex="-1">Production List</h2>
         <p>Select a Planning Day to review grouped dish quantities and preparation summaries.</p>
         <article id="production-list-view" aria-busy="true">
           <p>Loading Production List…</p>
         </article>
       </section>
-      <section aria-labelledby="healthy-meals-heading">
-        <h2 id="healthy-meals-heading">Healthy Meals</h2>
+      <section
+        id="healthy-meals"
+        data-application-section
+        aria-labelledby="healthy-meals-heading"
+        hidden
+      >
+        <h2 id="healthy-meals-heading" tabindex="-1">Healthy Meals</h2>
         <p>Review Order Lines selected by the Healthy Meal SKUs and planning date range.</p>
         <article id="healthy-meals-view" aria-busy="true">
           <p>Loading Healthy Meals…</p>
         </article>
       </section>
-      <section aria-labelledby="free-tastings-heading">
-        <h2 id="free-tastings-heading">Free Tastings</h2>
+      <section
+        id="free-tastings"
+        data-application-section
+        aria-labelledby="free-tastings-heading"
+        hidden
+      >
+        <h2 id="free-tastings-heading" tabindex="-1">Free Tastings</h2>
         <p>Review Order Lines selected by the active Free Tasting SKU and planning date range.</p>
         <article id="free-tastings-view" aria-busy="true">
           <p>Loading Free Tastings…</p>

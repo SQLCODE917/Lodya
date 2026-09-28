@@ -77,7 +77,7 @@ test("edits every Workbook setting group through one explicit save", async ({ pa
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#settings");
   await expect(page.getByRole("table", { name: "SKU filters" })).toBeVisible();
   await page.getByLabel("Free Tastings SKUs").fill("FREE-NEW\nFREE-SECOND");
   await page.getByLabel("1-Day Tasting SKUs").fill("ONE-NEW");
@@ -125,7 +125,7 @@ test("shows Core settings validation without discarding edits", async ({ page })
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#settings");
   await page.getByLabel("Planning date from").fill("2026-02-08");
   await page.getByLabel("Planning date to").fill("2026-02-01");
   await page.getByRole("button", { name: "Save Editable Settings" }).click();

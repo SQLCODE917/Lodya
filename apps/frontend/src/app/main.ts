@@ -1,6 +1,7 @@
 import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import { createFetchExecutor } from "../adapters/http/fetch-executor.js";
+import { mountApplicationNavigation } from "../features/application-navigation/browser.js";
 import { mountCustomerDays } from "../features/customer-days/browser.js";
 import { mountCustomerMenus } from "../features/customer-menus/browser.js";
 import { mountEditableSettings } from "../features/editable-settings/browser.js";
@@ -20,6 +21,7 @@ document.documentElement.classList.add(applicationClass);
 const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) => {
   console.error(error);
 });
+mountApplicationNavigation(document, window);
 void mountRuntimeStatus(document, () => execute(RUNTIME_STATUS_CONTRACT, undefined));
 void mountRecipeCatalog(document, execute);
 void mountEditableSettings(document, execute);

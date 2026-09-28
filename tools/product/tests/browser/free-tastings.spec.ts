@@ -74,7 +74,7 @@ test("renders only the active SKU on both Free Tasting delivery date boundaries"
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#free-tastings");
   const table = page.getByRole("table", {
     name: "Free Tasting Order Lines for the current planning range",
   });
@@ -89,7 +89,7 @@ test("renders an empty Free Tastings state", async ({ page }) => {
   await page.route(`**${FREE_TASTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
-  await page.goto("/");
+  await page.goto("/#free-tastings");
   await expect(page.locator("#free-tastings-view [data-empty-state]")).toHaveText(
     "No Free Tastings are available.",
   );

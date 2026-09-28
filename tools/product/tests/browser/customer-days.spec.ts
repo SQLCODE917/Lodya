@@ -90,7 +90,7 @@ test("edits skipped and nonsequential Customer days while preserving duplicate d
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#customer-days");
   const table = page.getByRole("table", { name: "Customer Meal Plan Days" });
   await expect(table.getByRole("row")).toHaveCount(3);
   await expect(page.locator("[data-customer-name]")).toHaveCount(2);

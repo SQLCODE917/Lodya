@@ -26,7 +26,7 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#recipes");
 
   const table = page.getByRole("table", { name: "Recipes in Workbook source order" });
   await expect(table.getByRole("row")).toHaveCount(356);

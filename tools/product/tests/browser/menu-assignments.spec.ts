@@ -122,7 +122,7 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
     });
   });
 
-  await page.goto("/");
+  await page.goto("/#menu-assignments");
   const table = page.getByRole("table", { name: "Menu Assignments by Customer and Planning Day" });
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(table.getByText("Missing Recipe")).toBeVisible();

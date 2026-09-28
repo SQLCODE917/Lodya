@@ -12,6 +12,7 @@
 
 .application body {
   margin: 0;
+  padding-block-start: 4.25rem;
 }
 
 .application header,
@@ -46,14 +47,58 @@
   padding-block: 2rem;
 }
 
+.application [aria-label="Workbook sections"] {
+  position: fixed;
+  z-index: 10;
+  inset-block-start: 0;
+  inset-inline: 0;
+  overflow-x: auto;
+  border-block-end: 1px solid #b7b6ad;
+  background: #fffef8;
+}
+
+.application [aria-label="Workbook sections"] ul {
+  display: flex;
+  gap: 0.25rem;
+  width: max-content;
+  margin: 0;
+  padding: 0.75rem;
+  list-style: none;
+}
+
+.application [aria-label="Workbook sections"] a {
+  display: block;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.25rem;
+  color: #315b3d;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.application [aria-label="Workbook sections"] a:hover,
+.application [aria-label="Workbook sections"] a:focus-visible {
+  background: #e4eadf;
+}
+
+.application [aria-label="Workbook sections"] a[aria-current="page"] {
+  color: #fff;
+  background: #315b3d;
+}
+
 .application section {
   padding: 1.5rem;
   border: 1px solid #b7b6ad;
   background: #fffef8;
 }
 
-.application section + section {
-  margin-block-start: 1.5rem;
+.application [data-application-section][hidden] {
+  display: none;
+}
+
+.application [data-application-section] h2:focus-visible {
+  outline: 0.2rem solid #a66d00;
+  outline-offset: 0.25rem;
 }
 
 .application table {
@@ -152,4 +197,30 @@
 
 .application output {
   font-weight: 700;
+}
+
+@media (min-width: 80rem) {
+  .application body {
+    padding-block-start: 0;
+  }
+
+  .application [aria-label="Workbook sections"] {
+    inset-block-start: 2rem;
+    inset-inline-start: max(0.25rem, calc(50% - 40rem));
+    inset-inline-end: auto;
+    width: 7.5rem;
+    max-height: calc(100vh - 4rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 1px solid #b7b6ad;
+  }
+
+  .application [aria-label="Workbook sections"] ul {
+    display: grid;
+    width: auto;
+  }
+
+  .application [aria-label="Workbook sections"] a {
+    white-space: normal;
+  }
 }

@@ -27,7 +27,7 @@ test("renders private Workbook settings without tracked scenario output", async 
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
 
-  await page.goto("/");
+  await page.goto("/#settings");
 
   await expect(page.getByRole("table", { name: "SKU filters" })).toBeVisible();
   await expect(page.getByLabel("Free Tastings SKUs")).not.toHaveValue("");

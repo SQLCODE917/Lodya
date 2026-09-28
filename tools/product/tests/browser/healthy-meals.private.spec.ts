@@ -43,7 +43,7 @@ test("matches the private Workbook HealthyMeals sheet without tracked Order valu
   await page.route(`**${HEALTHY_MEALS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
-  await page.goto("/");
+  await page.goto("/#healthy-meals");
   await expect(
     page
       .getByRole("table", { name: "Healthy Meal Order Lines for the current planning range" })
