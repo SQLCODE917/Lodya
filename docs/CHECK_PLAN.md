@@ -25,7 +25,7 @@
 - Verify Frontend imports no Backend, Node, SQLite, or server module.
 - Verify React, component frameworks, client state frameworks, and global CSS files remain absent.
 - Verify Planner, schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
-- Verify SQLite migrations remain absent until a Workbook Import TDD defines canonical records.
+- Verify SQLite migrations remain absent until a Workbook Seed TDD defines canonical records.
 - Run Core Runtime Status contract tests.
 - Run Backend configuration, API, SQLite-open, listener, asset, failure, and shutdown tests.
 - Verify Frontend uses semantic HTML, one CSS Module, and narrow status TypeScript.

@@ -59,5 +59,9 @@ The production runtime serves Frontend assets and `/api` through one loopback li
 
 SQLite is the only canonical store.
 
-The next product slice will inspect Workbook export bytes and define canonical Recipe and Recipe
-Component records from observed columns.
+The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
+
+The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
+
+The next product slice will seed canonical Recipe and Recipe Component records from the observed
+Workbook columns.

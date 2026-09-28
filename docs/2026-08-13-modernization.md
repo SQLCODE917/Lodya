@@ -14,11 +14,11 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The current TDD is `docs/2026-09-27-mvp-baseline-reset.md`.
+No implementation TDD is active.
 
-The Kitchen User accepted the MVP Baseline Reset before implementation.
+The MVP Baseline Reset is complete.
 
-The team will write the next TDD after the active change reaches a verified stopping point.
+The team will write the next TDD from the accepted Workbook domain decisions.
 
 ## Product Direction
 
@@ -42,11 +42,17 @@ The source Workbook identifier is `1IkngFa61Aa8K_phF3M7B3ManMJDIgfoAPnSgtduFpNc`
 
 Workbook Parity means Lodya preserves the Workbook's operational inputs and outputs.
 
-A Workbook Import reads one exported Workbook and writes accepted records to SQLite.
+A Workbook Seed reads one local Workbook export and initializes an empty SQLite database.
 
-A Menu Assignment selects one Recipe for one Customer, Service Date, and menu position.
+A Planning Day is one ordered value from Monday through Sunday or Next Monday.
 
-A Production List aggregates Recipe quantities for one Service Date.
+A Meal Plan Day is the manually selected day in a Customer's postpartum meal plan.
+
+A Menu Assignment selects one dish name for one Customer, Planning Day, and menu position.
+
+A Display Group controls a dish's ordering in the Production List.
+
+A Production List aggregates dish quantities for one Planning Day and Display Group.
 
 A Derived View displays values calculated from canonical SQLite records.
 
@@ -54,9 +60,9 @@ The Planner is the existing automated Kitchen Day Plan generator.
 
 ## Workbook Findings
 
-The inspected Workbook contains 25 sheets.
+The inspected Workbook contains 24 sheets.
 
-Seventeen sheets are visible.
+Sixteen sheets are visible.
 
 The Workbook contains 353 distinct dish names across 1,195 Recipe rows.
 
@@ -70,7 +76,11 @@ The `Orders` sheet stores Order, Customer, delivery, product, and note values.
 
 The `Input` sheet stores Customer menu selections by weekday.
 
-The `CustomerDays` sheet maps each Customer and weekday to a menu day number.
+The `CustomerDays` sheet maps each Customer and Planning Day to an optional Meal Plan Day.
+
+An absent Meal Plan Day means the Customer skips that Planning Day.
+
+Meal Plan Days can be nonsequential.
 
 The weekday menu sheets project Customer menus from `Input` and `CustomerDays`.
 
@@ -78,7 +88,19 @@ The `DishesByDay` sheet aggregates dishes, quantities, and preparation notes.
 
 The `HealthyMeals` and `FreeTastings` sheets filter Order Lines by SKU and date.
 
-The `ThursdayFriday` sheet contains a kitchen production list with preparation notes.
+The `Input` sheet column J orders dishes in the `DishesByDay` view.
+
+Display Group 1 is the first display group.
+
+Display Group 2 is Soup.
+
+Display Group 3 is Protein.
+
+Display Group 4 is Vegetable.
+
+The final Planning Day is Next Monday.
+
+The removed `ThursdayFriday` sheet was a one-off record and has no Lodya behavior.
 
 The hidden sheets contain formula helpers and third-party spreadsheet configuration.
 
@@ -88,26 +110,36 @@ Lodya will preserve Workbook behavior without copying every sheet into one table
 
 | Workbook area | MVP treatment |
 | --- | --- |
+| `Enum` | Editable SKU and planning-date settings |
 | `Recipes` | Canonical Recipe and Recipe Component records |
-| `Orders` | Canonical Order and Order Line records |
+| `Orders` | Seeded Order and Order Line records |
 | `Input` | Editable Menu Assignment table |
-| `CustomerDays` | Editable Customer Service Day table |
+| `CustomerDays` | Editable Customer Meal Plan Day table |
 | Weekday menu sheets | Derived Customer Menu views |
 | `DishesByDay` | Derived Production List |
 | `HealthyMeals` | Derived Order Line view |
 | `FreeTastings` | Derived Order Line view |
-| `ThursdayFriday` | Confirm as a Derived View or manual record during Workbook Import work |
-| Hidden helper sheets | Import evidence only |
+| Removed `ThursdayFriday` | Excluded one-off record |
+| Hidden helper sheets | Excluded unused views |
+| Apps Script Menu Page | Excluded automation |
+| Squarespace Integration | Post-MVP Order source |
 
-The first Workbook Import TDD will confirm exact record fields before migrations change.
+The seed mapping will preserve every source column used by an MVP record or Derived View.
 
-The first Workbook Import TDD will confirm the `ThursdayFriday` ownership rule.
+Missing Recipe relationships and missing translations produce warnings.
+
+Missing Recipe relationships do not reject Menu Assignments.
+
+The MVP uses Customer display names without claiming a universal cross-channel identity.
+
+Order customer details remain Order snapshots.
 
 ## MVP Outcomes
 
-- The Kitchen User can migrate the operational Workbook into Lodya.
+- A local seed command can initialize Lodya from the operational Workbook export.
+- The Kitchen User can maintain SKU and planning-date settings.
 - The Kitchen User can maintain Recipes and Recipe Components in a semantic table.
-- The Kitchen User can maintain Customers and their service-day mapping in a semantic table.
+- The Kitchen User can maintain Customers and their Meal Plan Days in a semantic table.
 - The Kitchen User can review imported Orders and Order Lines in a semantic table.
 - The Kitchen User can edit Menu Assignments in a Customer-by-day table.
 - The Kitchen User can review each Customer Menu as a Derived View.
@@ -130,6 +162,18 @@ The MVP excludes cloud synchronization and multi-user editing.
 
 The MVP excludes compatibility with unpublished Lodya database shapes.
 
+The MVP excludes the Apps Script Menu Page function.
+
+The MVP excludes the Squarespace Integration function.
+
+The MVP excludes manual Order entry.
+
+The MVP excludes the removed `ThursdayFriday` one-off record.
+
+The MVP excludes hidden Workbook views.
+
+The MVP excludes a universal cross-channel Customer identity.
+
 ## Architecture Direction
 
 Lodya remains local and binds to loopback by default.
@@ -140,7 +184,7 @@ The production runtime serves browser assets and HTTP routes through one listene
 
 Core owns canonical records, intrinsic rules, use cases, Ports, and shared contracts.
 
-Backend maps Workbook and SQLite values through explicit boundaries.
+Backend maps local seed Workbook and SQLite values through explicit boundaries.
 
 Frontend consumes explicit Core contracts.
 
@@ -168,23 +212,35 @@ The MVP will not add client state infrastructure beyond view-local state.
 
 Frontend uses no component framework or client state framework.
 
-## Migration Direction
+## Seed Direction
 
-The Workbook Import will read exact user-selected Workbook bytes.
+The Workbook is a one-time local seed source.
 
-The Workbook Import will validate source rows before it writes canonical records.
+The production runtime will not read the Workbook or call Google Sheets.
 
-The Workbook Import will report every safe diagnostic with a source sheet and cell location.
+The seed command will read `.local/seed/lodya-workbook.xlsx`.
 
-The Workbook Import will write all accepted canonical records in one SQLite transaction.
+The repository ignores the real Workbook and seeded SQLite database.
 
-The Workbook Import will leave SQLite unchanged after a failed validation or write.
+The seed command will validate source rows before it writes canonical records.
 
-The Workbook Import will preserve source values that affect an operational Workbook view.
+The seed command will report every safe diagnostic with a source sheet and cell location.
 
-The Workbook Import will not create Planner records unless Workbook Parity requires them.
+The seed command will write all accepted canonical records in one SQLite transaction.
 
-The team will define the Workbook Import contract after the MVP Baseline Reset.
+The seed command will refuse to write to a nonempty canonical database.
+
+The seed command will leave SQLite unchanged after a failed validation or write.
+
+The seed command will preserve source values that affect an operational Workbook view.
+
+The seed command will not create Planner records.
+
+Recipe links remain optional for seeded Menu Assignments.
+
+Missing Chinese or English Recipe names produce warnings.
+
+Squarespace and Stripe identity reconciliation remains a future domain decision.
 
 ## Existing Code
 
@@ -198,7 +254,7 @@ Git history contains the removed Recipe, Customer, schedule, Kitchen Plan, and P
 
 The current product lacks Order and Order Line records.
 
-The current product lacks a Workbook Import.
+The current product lacks a Workbook Seed.
 
 The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 
@@ -235,11 +291,10 @@ The team will not write later TDDs before the current slice produces evidence.
 
 ## Current Sequence
 
-1. Inspect exported Workbook bytes and observed column meanings.
-2. Write one TDD for Workbook Import discovery and canonical Recipe Components.
-3. Implement that vertical slice before planning later MVP work.
+1. Write one TDD for the local Workbook Seed and canonical Recipe Components.
+2. Implement that vertical slice before planning later MVP work.
 
-The likely next slice is Workbook Import discovery and canonical Recipe Components.
+The likely next slice is the local Workbook Seed and canonical Recipe Components.
 
 That likelihood is not an implementation commitment.
 

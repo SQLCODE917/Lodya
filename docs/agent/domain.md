@@ -12,15 +12,17 @@ Keep Lodya terminology and commercial-kitchen behavior consistent.
 | Kitchen User | A kitchen worker who operates Lodya. |
 | Workbook | The Google Sheets tool that defines current kitchen operations. |
 | Workbook Parity | Preservation of the Workbook's operational inputs and outputs. |
-| Workbook Import | One validated transfer from exported Workbook bytes into SQLite. |
-| Customer | A meal recipient represented by a local business record. |
+| Workbook Seed | One validated initialization from a local Workbook export into empty SQLite. |
+| Customer | A postpartum meal recipient identified by a display name in the MVP. |
 | Recipe | One dish that the kitchen can prepare. |
 | Recipe Component | One ingredient or instruction row within a Recipe. |
 | Order | One Customer purchase represented by a local business record. |
 | Order Line | One purchased product row within an Order. |
-| Service Date | A calendar date for kitchen service. |
-| Menu Assignment | One Recipe selected for one Customer, Service Date, and menu position. |
-| Production List | Recipe quantities aggregated for one Service Date. |
+| Planning Day | One ordered weekday from Monday through Sunday or Next Monday. |
+| Meal Plan Day | The manually selected day in a Customer's postpartum meal plan. |
+| Menu Assignment | One dish name selected for one Customer, Planning Day, and menu position. |
+| Display Group | The numeric group that orders dishes in the Production List. |
+| Production List | Dish quantities aggregated for one Planning Day and Display Group. |
 | Derived View | Values calculated from canonical SQLite records. |
 | Core | The package that owns domain records, use cases, Ports, and shared types. |
 | Port | An interface that Core defines for an external capability. |
