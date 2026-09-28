@@ -11,7 +11,7 @@ export.
 The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
 Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
 The Kitchen User can also review derived Customer Menus and Production Lists for every Planning
-Day.
+Day, plus Healthy Meal Order Lines for the current planning range.
 
 It runs through one local process and three product boundaries.
 
@@ -152,3 +152,12 @@ Customer Menus are derived from current Customer and Menu Assignment records and
 Lodya counts each dish across the complete Planning Day while preserving a separate row for each
 Display Group, matching the Workbook formulas. Missing Recipes and translations remain visible
 warnings. Production Lists are derived and add no stored copy.
+
+## Healthy Meals flow
+
+1. Maintain the Healthy Meal SKUs and inclusive planning dates in Editable Settings.
+2. Open Healthy Meals.
+3. Review the matching Order Lines in Healthy Meals Delivery Date order.
+
+Lodya selects exact SKUs by each parent Order's Created On calendar date. Healthy Meals are derived
+from current Orders and Editable Settings and add no stored copy or write action.

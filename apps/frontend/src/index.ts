@@ -1,4 +1,12 @@
 export {
+  INITIAL_HEALTHY_MEALS_STATE,
+  mountHealthyMeals,
+  reduceHealthyMeals,
+  renderHealthyMeals,
+  type HealthyMealsAction,
+  type HealthyMealsState,
+} from "./healthy-meals-ui.js";
+export {
   INITIAL_PRODUCTION_LIST_STATE,
   mountProductionList,
   reduceProductionList,

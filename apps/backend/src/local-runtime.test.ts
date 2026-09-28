@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import {
   CUSTOMER_MENUS_CONTRACT,
+  HEALTHY_MEALS_CONTRACT,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
@@ -19,6 +20,7 @@ import {
   UPDATE_SETTINGS_CONTRACT,
   buildRecipeSeed,
   buildCustomerSeed,
+  buildOrderSeed,
   type CustomerDays,
   type RecipeSeedSourceRow,
   type WireResponse,
@@ -226,7 +228,29 @@ describe("Local Runtime", () => {
         planningDateFrom: "2026-01-01",
         planningDateTo: "2026-01-07",
       },
-      orders: [],
+      orders: buildOrderSeed([
+        {
+          sourceRow: 2,
+          orderNumber: "100",
+          customerEmail: "customer@example.test",
+          firstName: "Local",
+          lastName: "Customer",
+          billingAddress: "Billing",
+          shippingAddress: "Shipping",
+          phone: "555-0100",
+          lineItemQuantity: 2,
+          lineItemProductName: "Healthy Meal",
+          lineItemSku: "HEALTHY-A",
+          freeTastingDeliveryDate: null,
+          deliveryDayNextWeek: null,
+          healthyMealsDeliveryDate: "2026-02-04",
+          createdOn: "2026-02-02T12:00:00.000Z",
+          recurringDeliveryAddress: null,
+          recurringCustomerName: null,
+          healthyMealsNote: "No note",
+          freeTastingDueDate: null,
+        },
+      ]),
       customers: [],
       menuPositions: [],
     });
@@ -263,6 +287,14 @@ describe("Local Runtime", () => {
     runtimes.push(second);
     const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
     expect(await persisted.json()).toEqual(candidate);
+    const healthyMeals = await fetch(`${second.origin}${HEALTHY_MEALS_CONTRACT.path}`);
+    expect(await healthyMeals.json()).toEqual([
+      expect.objectContaining({
+        orderNumber: "100",
+        lineItemProductName: "Healthy Meal",
+        lineItemQuantity: 2,
+      }),
+    ]);
   });
 
   it("updates Customer Meal Plan Days and preserves them across restart", async () => {

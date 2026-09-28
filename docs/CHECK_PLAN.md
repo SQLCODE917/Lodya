@@ -43,6 +43,9 @@
   private Workbook parity checks.
 - Verify Production Lists count exact dish occurrences across a Planning Day, preserve separate
   Display Groups, and add no canonical table or write path.
+- Run Healthy Meal SKU, inclusive Created On date, projection, ordering, contract, HTTP, table, and
+  private Workbook parity checks.
+- Verify Healthy Meals preserve all nine visible columns and add no canonical table or write path.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

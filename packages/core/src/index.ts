@@ -1,4 +1,10 @@
 export {
+  HEALTHY_MEALS_CONTRACT,
+  deriveHealthyMeals,
+  isHealthyMealRow,
+  type HealthyMealRow,
+} from "./healthy-meals.js";
+export {
   PRODUCTION_LIST_CONTRACT,
   deriveProductionList,
   isProductionListSnapshot,

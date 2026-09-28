@@ -3,6 +3,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import {
   encodeApiFailure,
   CUSTOMER_MENUS_CONTRACT,
+  HEALTHY_MEALS_CONTRACT,
   INVALID_REQUEST_FAILURE,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
@@ -13,6 +14,7 @@ import {
   listOrderLedger,
   listCustomerDays,
   deriveCustomerMenus,
+  deriveHealthyMeals,
   deriveProductionList,
   listMenuPositions,
   listRecipeCatalog,
@@ -164,6 +166,16 @@ export function createApiHandler(
         const result = parsed.ok
           ? ORDER_LEDGER_CONTRACT.encodeResponse(await listOrderLedger(orderLedger))
           : diagnosticResponse(parsed.diagnostic, ORDER_LEDGER_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === HEALTHY_MEALS_CONTRACT.path) {
+        const parsed = HEALTHY_MEALS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? HEALTHY_MEALS_CONTRACT.encodeResponse(
+              await deriveHealthyMeals(orderLedger, editableSettings),
+            )
+          : diagnosticResponse(parsed.diagnostic, HEALTHY_MEALS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
