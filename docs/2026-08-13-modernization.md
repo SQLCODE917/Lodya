@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The accepted leaf TDD is `docs/2026-09-28-workbook-recipe-catalog.md`.
 
 The MVP Baseline Reset is complete.
 
