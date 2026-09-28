@@ -1,4 +1,13 @@
 export {
+  INITIAL_MENU_ASSIGNMENTS_STATE,
+  mountMenuAssignments,
+  reduceMenuAssignments,
+  renderMenuAssignments,
+  type MenuAssignmentsAction,
+  type MenuAssignmentsEffect,
+  type MenuAssignmentsState,
+} from "./menu-assignments-ui.js";
+export {
   INITIAL_CUSTOMER_DAYS_STATE,
   mountCustomerDays,
   reduceCustomerDays,

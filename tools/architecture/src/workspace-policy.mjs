@@ -40,6 +40,8 @@ const DEPENDENCY_SECTIONS = [
 const CORE_OWNED_ROUTE_LITERALS = [
   "/api/customers",
   "/api/customers/update",
+  "/api/menu-positions",
+  "/api/menu-positions/update",
   "/api/orders",
   "/api/recipes",
   "/api/recipes/update",

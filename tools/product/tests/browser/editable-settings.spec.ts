@@ -34,6 +34,7 @@ async function seededSettings() {
     },
     [],
     [],
+    [],
     {
       initialize: (seed) => {
         settings = seed.settings;

@@ -15,6 +15,8 @@ function rowCount(
   table:
     | "editable_settings"
     | "customers"
+    | "menu_assignments"
+    | "menu_positions"
     | "order_lines"
     | "orders"
     | "recipe_components"
@@ -42,7 +44,9 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
         rowCount(this.database, "setting_skus") !== 0 ||
         rowCount(this.database, "orders") !== 0 ||
         rowCount(this.database, "order_lines") !== 0 ||
-        rowCount(this.database, "customers") !== 0
+        rowCount(this.database, "customers") !== 0 ||
+        rowCount(this.database, "menu_positions") !== 0 ||
+        rowCount(this.database, "menu_assignments") !== 0
       ) {
         throw new RecipeSeedAlreadyInitializedError();
       }
@@ -178,6 +182,34 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
             customer.days.sunday,
             customer.days.nextMonday,
           );
+        }
+        const insertMenuPosition = this.database.prepare(`
+          INSERT INTO menu_positions (
+            menu_position_id, customer_id, source_row, position, display_group
+          ) VALUES (?, ?, ?, ?, ?)
+        `);
+        const insertMenuAssignment = this.database.prepare(`
+          INSERT INTO menu_assignments (
+            menu_position_id, planning_day, dish_name, recipe_id
+          ) VALUES (?, ?, ?, (SELECT id FROM recipes WHERE source_key = ?))
+        `);
+        for (const position of seed.menuPositions) {
+          insertMenuPosition.run(
+            position.menuPositionId,
+            position.customerId,
+            position.sourceRow,
+            position.position,
+            position.displayGroup,
+          );
+          for (const assignment of Object.values(position.assignments)) {
+            if (assignment === null) continue;
+            insertMenuAssignment.run(
+              position.menuPositionId,
+              assignment.planningDay,
+              assignment.dishName,
+              assignment.recipeSourceKey,
+            );
+          }
         }
       }
       this.database.exec("COMMIT");

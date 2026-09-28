@@ -4,12 +4,14 @@ import {
   encodeApiFailure,
   INVALID_REQUEST_FAILURE,
   LIST_CUSTOMERS_CONTRACT,
+  LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   loadEditableSettings,
   listOrderLedger,
   listCustomerDays,
+  listMenuPositions,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
@@ -19,12 +21,15 @@ import {
   UPDATE_RECIPE_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
   UPDATE_CUSTOMER_CONTRACT,
+  UPDATE_MENU_POSITION_CONTRACT,
   updateEditableSettings,
   updateCustomerDays,
+  updateMenuPosition,
   updateRecipeCatalog,
   type ContractDiagnostic,
   type CustomerDaysPort,
   type EditableSettingsPort,
+  type MenuPositionPort,
   type OrderLedgerPort,
   type RecipeCatalogPort,
   type WireRequest,
@@ -90,6 +95,7 @@ export function createApiHandler(
   editableSettings: EditableSettingsPort,
   orderLedger: OrderLedgerPort,
   customerDays: CustomerDaysPort,
+  menuPositions: MenuPositionPort,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -172,6 +178,24 @@ export function createApiHandler(
               await updateCustomerDays(parsed.value, customerDays),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_CUSTOMER_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === LIST_MENU_POSITIONS_CONTRACT.path) {
+        const parsed = LIST_MENU_POSITIONS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? LIST_MENU_POSITIONS_CONTRACT.encodeResponse(await listMenuPositions(menuPositions))
+          : diagnosticResponse(parsed.diagnostic, LIST_MENU_POSITIONS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === UPDATE_MENU_POSITION_CONTRACT.path) {
+        const parsed = UPDATE_MENU_POSITION_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? UPDATE_MENU_POSITION_CONTRACT.encodeResponse(
+              await updateMenuPosition(parsed.value, menuPositions, recipeCatalog),
+            )
+          : diagnosticResponse(parsed.diagnostic, UPDATE_MENU_POSITION_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

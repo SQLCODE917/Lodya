@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   CUSTOMER_SCHEMA_VERSION,
+  MENU_SCHEMA_VERSION,
   ORDER_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
@@ -58,6 +59,7 @@ describe("Recipe migrations", () => {
       { version: SETTINGS_SCHEMA_VERSION, name: "editable_workbook_settings" },
       { version: ORDER_SCHEMA_VERSION, name: "workbook_order_ledger" },
       { version: CUSTOMER_SCHEMA_VERSION, name: "customer_meal_plan_days" },
+      { version: MENU_SCHEMA_VERSION, name: "menu_assignments" },
     ]);
     expect(
       database
@@ -257,6 +259,7 @@ describe("SqliteRecipeSeedStore", () => {
         },
         orders: [],
         customers: [],
+        menuPositions: [],
       }),
     ).toThrow(/injected setting failure/);
     for (const table of [
@@ -267,6 +270,8 @@ describe("SqliteRecipeSeedStore", () => {
       "orders",
       "order_lines",
       "customers",
+      "menu_positions",
+      "menu_assignments",
     ]) {
       expect(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({
         count: 0,

@@ -10,6 +10,7 @@ export const RECIPE_SCHEMA_VERSION = 1;
 export const SETTINGS_SCHEMA_VERSION = 2;
 export const ORDER_SCHEMA_VERSION = 3;
 export const CUSTOMER_SCHEMA_VERSION = 4;
+export const MENU_SCHEMA_VERSION = 5;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -110,6 +111,30 @@ const MIGRATIONS: readonly Migration[] = [
         first_source_row INTEGER NOT NULL UNIQUE,
         monday INTEGER, tuesday INTEGER, wednesday INTEGER, thursday INTEGER,
         friday INTEGER, saturday INTEGER, sunday INTEGER, next_monday INTEGER
+      );
+    `,
+  },
+  {
+    version: MENU_SCHEMA_VERSION,
+    name: "menu_assignments",
+    sql: `
+      CREATE TABLE menu_positions (
+        menu_position_id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL REFERENCES customers(customer_id),
+        source_row INTEGER NOT NULL UNIQUE,
+        position INTEGER NOT NULL CHECK (position > 0),
+        display_group INTEGER NOT NULL CHECK (display_group > 0),
+        UNIQUE (customer_id, position)
+      );
+
+      CREATE TABLE menu_assignments (
+        menu_position_id TEXT NOT NULL REFERENCES menu_positions(menu_position_id) ON DELETE CASCADE,
+        planning_day TEXT NOT NULL CHECK (
+          planning_day IN ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'nextMonday')
+        ),
+        dish_name TEXT NOT NULL CHECK (length(dish_name) > 0),
+        recipe_id INTEGER REFERENCES recipes(id),
+        PRIMARY KEY (menu_position_id, planning_day)
       );
     `,
   },

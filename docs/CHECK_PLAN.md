@@ -33,6 +33,9 @@
 - Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.
+- Run Menu Position validation, Input mapping, Recipe-link, SQLite, HTTP, matrix, and private conformance checks.
+- Verify one Menu Position save replaces its Display Group and complete Menu Assignment set atomically.
+- Verify missing Recipe relationships remain warnings and preserve exact dish names.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

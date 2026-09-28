@@ -49,6 +49,7 @@ async function seededCustomers(): Promise<readonly Customer[]> {
       { sourceRow: 2, displayName: "Same Customer", days: { ...blankDays, monday: 1, friday: 9 } },
       { sourceRow: 3, displayName: "Same Customer", days: { ...blankDays, tuesday: 4 } },
     ],
+    [],
     {
       initialize: (seed) => {
         customers = seed.customers;

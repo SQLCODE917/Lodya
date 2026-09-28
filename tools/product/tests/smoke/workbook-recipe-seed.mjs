@@ -10,6 +10,7 @@ import { SqliteRecipeSeedStore } from "../../../../apps/backend/dist/sqlite/reci
 import { readRecipeSheet } from "../../../../apps/backend/dist/workbook/read-recipe-sheet.js";
 import { readOrderSheet } from "../../../../apps/backend/dist/workbook/read-order-sheet.js";
 import { readCustomerDaysSheet } from "../../../../apps/backend/dist/workbook/read-customer-days-sheet.js";
+import { readInputSheet } from "../../../../apps/backend/dist/workbook/read-input-sheet.js";
 import { readSettingsSheet } from "../../../../apps/backend/dist/workbook/read-settings-sheet.js";
 
 const workbookPath = resolve(".local/seed/lodya-workbook.xlsx");
@@ -25,6 +26,7 @@ try {
     readRecipeSheet,
     readOrderSheet,
     readCustomerDaysSheet,
+    readInputSheet,
     readSettingsSheet,
     openStore: async (path) => {
       const database = await openDatabase(path);
@@ -46,6 +48,9 @@ try {
   assert.match(summary, /Order Lines: 622/);
   assert.match(summary, /Customers: 5/);
   assert.match(summary, /Assigned Meal Plan Days: 15/);
+  assert.match(summary, /Menu Positions: 55/);
+  assert.match(summary, /Menu Assignments: 158/);
+  assert.match(summary, /Missing Recipe Warnings: 58/);
   assert.match(summary, /Errors: 0/);
 
   const database = new DatabaseSync(databasePath, { readOnly: true });
@@ -63,6 +68,11 @@ try {
     assert.equal(database.prepare("SELECT COUNT(*) AS count FROM orders").get().count, 250);
     assert.equal(database.prepare("SELECT COUNT(*) AS count FROM order_lines").get().count, 622);
     assert.equal(database.prepare("SELECT COUNT(*) AS count FROM customers").get().count, 5);
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM menu_positions").get().count, 55);
+    assert.equal(
+      database.prepare("SELECT COUNT(*) AS count FROM menu_assignments").get().count,
+      158,
+    );
     assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
   } finally {
     database.close();

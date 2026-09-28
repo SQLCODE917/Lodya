@@ -1,4 +1,21 @@
 export {
+  LIST_MENU_POSITIONS_CONTRACT,
+  UPDATE_MENU_POSITION_CONTRACT,
+  MenuPositionSeedValidationError,
+  buildMenuPositionSeed,
+  isMenuPosition,
+  listMenuPositions,
+  updateMenuPosition,
+  type MenuAssignment,
+  type MenuPosition,
+  type MenuPositionDiagnostic,
+  type MenuPositionPort,
+  type MenuPositionSeed,
+  type MenuPositionSnapshot,
+  type MenuPositionSourceRow,
+  type UpdateMenuPositionResult,
+} from "./menu-assignments.js";
+export {
   LIST_CUSTOMERS_CONTRACT,
   PLANNING_DAYS,
   UPDATE_CUSTOMER_CONTRACT,

@@ -5,10 +5,11 @@ Lodya is a local backoffice tool for a commercial kitchen.
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
 The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, Order
-Lines, and Customers with their Meal Plan Days from a private local Workbook export.
+Lines, Customers with their Meal Plan Days, and Menu Assignments from a private local Workbook
+export.
 
 The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
-Meal Plan Days views, and review the read-only Order Ledger.
+Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
 
 It runs through one local process and three product boundaries.
 
@@ -72,8 +73,8 @@ The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
 
 The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
 
-Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, Customers, and their
-child values.
+Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, Customers, Menu
+Positions, and their child values.
 
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
 
@@ -118,3 +119,14 @@ The MVP keeps Orders read-only because the later Squarespace integration owns au
 Lodya preserves nonsequential values and treats the final Workbook `Monday` column as Next Monday.
 
 Customer display names can overlap; the imported source row provides the local Customer identity.
+
+## Menu Assignments flow
+
+1. Run the Workbook Seed to import the `Input` matrix.
+2. Open Menu Assignments.
+3. Edit the Display Group or any optional dish cell in one Menu Position.
+4. Choose **Save** on that Menu Position's row.
+
+Lodya preserves exact dish names and shows a warning when a dish has no exact Chinese Recipe match.
+
+Blank dish cells remain empty and the final Workbook `Monday` column remains Next Monday.

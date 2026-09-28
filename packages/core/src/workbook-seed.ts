@@ -1,8 +1,8 @@
 import {
   buildRecipeSeed,
   type RecipeSeed,
-  type RecipeSeedReport,
   type RecipeSeedSourceRow,
+  type SeedDiagnostic,
 } from "./recipe-seed.js";
 import {
   type EditableSettings,
@@ -11,22 +11,36 @@ import {
 } from "./editable-settings.js";
 import { buildOrderSeed, type Order, type OrderSourceRow } from "./order-ledger.js";
 import { buildCustomerSeed, type Customer, type CustomerDaysSourceRow } from "./customer-days.js";
+import {
+  buildMenuPositionSeed,
+  type MenuPosition,
+  type MenuPositionDiagnostic,
+  type MenuPositionSourceRow,
+} from "./menu-assignments.js";
 
 export type WorkbookSeed = RecipeSeed &
   Readonly<{
     settings: EditableSettings;
     orders: readonly Order[];
     customers: readonly Customer[];
+    menuPositions: readonly MenuPosition[];
   }>;
 
-export type WorkbookSeedReport = RecipeSeedReport &
-  Readonly<{
-    settingValueCount: number;
-    orderCount: number;
-    orderLineCount: number;
-    customerCount: number;
-    assignedMealPlanDayCount: number;
-  }>;
+export type WorkbookSeedReport = Readonly<{
+  recipeCount: number;
+  componentCount: number;
+  settingValueCount: number;
+  orderCount: number;
+  orderLineCount: number;
+  customerCount: number;
+  assignedMealPlanDayCount: number;
+  menuPositionCount: number;
+  menuAssignmentCount: number;
+  missingRecipeWarningCount: number;
+  warningCount: number;
+  errorCount: number;
+  diagnostics: readonly (SeedDiagnostic | MenuPositionDiagnostic)[];
+}>;
 
 export interface WorkbookSeedStore {
   initialize(seed: WorkbookSeed): Promise<void> | void;
@@ -46,6 +60,7 @@ export async function seedWorkbook(
   settingsCandidate: EditableSettings,
   orderRows: readonly OrderSourceRow[],
   customerRows: readonly CustomerDaysSourceRow[],
+  menuRows: readonly MenuPositionSourceRow[],
   store: WorkbookSeedStore,
 ): Promise<WorkbookSeedReport> {
   const recipeResult = buildRecipeSeed(recipeRows);
@@ -53,11 +68,13 @@ export async function seedWorkbook(
   if (!settingsResult.ok) throw new WorkbookSettingsValidationError(settingsResult.diagnostics);
   const orders = buildOrderSeed(orderRows);
   const customers = buildCustomerSeed(customerRows);
+  const menuResult = buildMenuPositionSeed(menuRows, customers, recipeResult.seed.recipes);
   const seed: WorkbookSeed = {
     recipes: recipeResult.seed.recipes,
     settings: settingsResult.settings,
     orders,
     customers,
+    menuPositions: menuResult.menuPositions,
   };
   await store.initialize(seed);
   return {
@@ -76,8 +93,15 @@ export async function seedWorkbook(
         count + Object.values(customer.days).filter((value) => value !== null).length,
       0,
     ),
-    warningCount: recipeResult.diagnostics.length,
+    menuPositionCount: menuResult.menuPositions.length,
+    menuAssignmentCount: menuResult.menuPositions.reduce(
+      (count, position) =>
+        count + Object.values(position.assignments).filter((value) => value !== null).length,
+      0,
+    ),
+    missingRecipeWarningCount: menuResult.diagnostics.length,
+    warningCount: recipeResult.diagnostics.length + menuResult.diagnostics.length,
     errorCount: 0,
-    diagnostics: recipeResult.diagnostics,
+    diagnostics: [...recipeResult.diagnostics, ...menuResult.diagnostics],
   };
 }

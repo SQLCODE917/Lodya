@@ -16,7 +16,7 @@ test("renders private Workbook settings without tracked scenario output", async 
     readSettingsSheet(workbookPath),
   ]);
   let settings: EditableSettings | undefined;
-  await seedWorkbook(recipeRows, sourceSettings, [], [], {
+  await seedWorkbook(recipeRows, sourceSettings, [], [], [], {
     initialize: (seed) => {
       settings = seed.settings;
     },

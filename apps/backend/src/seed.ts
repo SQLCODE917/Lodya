@@ -1,14 +1,15 @@
 import {
   CustomerSeedValidationError,
+  MenuPositionSeedValidationError,
   OrderSeedValidationError,
   RecipeSeedValidationError,
   WorkbookSettingsValidationError,
   seedWorkbook,
   type EditableSettings,
   type CustomerDaysSourceRow,
+  type MenuPositionSourceRow,
   type OrderSourceRow,
   type RecipeSeedSourceRow,
-  type SeedDiagnostic,
   type SettingsDiagnostic,
   type WorkbookSeedReport,
   type WorkbookSeedStore,
@@ -22,10 +23,12 @@ import {
 } from "./sqlite/recipe-seed-store.js";
 import { readRecipeSheet } from "./workbook/read-recipe-sheet.js";
 import { readCustomerDaysSheet } from "./workbook/read-customer-days-sheet.js";
+import { readInputSheet } from "./workbook/read-input-sheet.js";
 import { readOrderSheet } from "./workbook/read-order-sheet.js";
 import { readSettingsSheet } from "./workbook/read-settings-sheet.js";
 import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
 import { WorkbookCustomerDaysSheetError } from "./workbook/customer-days-sheet.js";
+import { WorkbookInputSheetError } from "./workbook/input-sheet.js";
 import { WorkbookOrderSheetError } from "./workbook/order-sheet.js";
 import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
@@ -42,6 +45,7 @@ export type SeedCommandDependencies = Readonly<{
   readSettingsSheet(path: string): Promise<EditableSettings>;
   readOrderSheet(path: string): Promise<readonly OrderSourceRow[]>;
   readCustomerDaysSheet(path: string): Promise<readonly CustomerDaysSourceRow[]>;
+  readInputSheet(path: string): Promise<readonly MenuPositionSourceRow[]>;
   openStore(path: string): Promise<OpenedSeedStore>;
   writeOutput(message: string): void;
   writeError(message: string): void;
@@ -79,7 +83,7 @@ function parseArguments(argv: readonly string[]): Readonly<{
   return { workbookPath, databasePath };
 }
 
-function formatDiagnostic(diagnostic: SeedDiagnostic): string {
+function formatDiagnostic(diagnostic: WorkbookSeedReport["diagnostics"][number]): string {
   return `${diagnostic.severity.toUpperCase()} ${diagnostic.code} ${diagnostic.sheet}!${diagnostic.cell}: ${diagnostic.message}`;
 }
 
@@ -93,6 +97,9 @@ function formatSummary(status: "imported" | "rejected", report: WorkbookSeedRepo
     `Order Lines: ${report.orderLineCount}`,
     `Customers: ${report.customerCount}`,
     `Assigned Meal Plan Days: ${report.assignedMealPlanDayCount}`,
+    `Menu Positions: ${report.menuPositionCount}`,
+    `Menu Assignments: ${report.menuAssignmentCount}`,
+    `Missing Recipe Warnings: ${report.missingRecipeWarningCount}`,
     `Warnings: ${report.warningCount}`,
     `Errors: ${report.errorCount}`,
     ...report.diagnostics.map(formatDiagnostic),
@@ -109,6 +116,9 @@ function formatFailure(message: string): string {
     "Order Lines: 0",
     "Customers: 0",
     "Assigned Meal Plan Days: 0",
+    "Menu Positions: 0",
+    "Menu Assignments: 0",
+    "Missing Recipe Warnings: 0",
     "Warnings: 0",
     "Errors: 1",
     message,
@@ -128,12 +138,13 @@ const DEFAULT_DEPENDENCIES: SeedCommandDependencies = {
   readSettingsSheet,
   readOrderSheet,
   readCustomerDaysSheet,
+  readInputSheet,
   openStore: defaultOpenStore,
   writeOutput: (message) => process.stdout.write(`${message}\n`),
   writeError: (message) => process.stderr.write(`${message}\n`),
 };
 
-function rejectedReport(diagnostics: readonly SeedDiagnostic[]): WorkbookSeedReport {
+function rejectedReport(diagnostics: WorkbookSeedReport["diagnostics"]): WorkbookSeedReport {
   return {
     recipeCount: 0,
     componentCount: 0,
@@ -142,6 +153,9 @@ function rejectedReport(diagnostics: readonly SeedDiagnostic[]): WorkbookSeedRep
     orderLineCount: 0,
     customerCount: 0,
     assignedMealPlanDayCount: 0,
+    menuPositionCount: 0,
+    menuAssignmentCount: 0,
+    missingRecipeWarningCount: diagnostics.filter(({ code }) => code === "MISSING_RECIPE").length,
     warningCount: diagnostics.filter(({ severity }) => severity === "warning").length,
     errorCount: diagnostics.filter(({ severity }) => severity === "error").length,
     diagnostics,
@@ -167,11 +181,12 @@ export async function runSeedCommand(
   let openedStore: OpenedSeedStore | undefined;
   try {
     const { workbookPath, databasePath } = parseArguments(argv);
-    const [sourceRows, settings, orderRows, customerRows] = await Promise.all([
+    const [sourceRows, settings, orderRows, customerRows, menuRows] = await Promise.all([
       dependencies.readRecipeSheet(workbookPath),
       dependencies.readSettingsSheet(workbookPath),
       dependencies.readOrderSheet(workbookPath),
       dependencies.readCustomerDaysSheet(workbookPath),
+      dependencies.readInputSheet(workbookPath),
     ]);
     openedStore = await dependencies.openStore(databasePath);
     const report = await seedWorkbook(
@@ -179,6 +194,7 @@ export async function runSeedCommand(
       settings,
       orderRows,
       customerRows,
+      menuRows,
       openedStore.store,
     );
     dependencies.writeOutput(formatSummary("imported", report));
@@ -237,6 +253,10 @@ export async function runSeedCommand(
       );
       return 1;
     }
+    if (error instanceof MenuPositionSeedValidationError) {
+      dependencies.writeError(formatSummary("rejected", rejectedReport(error.diagnostics)));
+      return 1;
+    }
     if (error instanceof WorkbookRecipeSheetError) {
       dependencies.writeError(
         formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
@@ -256,6 +276,12 @@ export async function runSeedCommand(
       return 1;
     }
     if (error instanceof WorkbookCustomerDaysSheetError) {
+      dependencies.writeError(
+        formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
+      );
+      return 1;
+    }
+    if (error instanceof WorkbookInputSheetError) {
       dependencies.writeError(
         formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
       );

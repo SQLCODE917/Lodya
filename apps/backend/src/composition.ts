@@ -5,6 +5,7 @@ import { openDatabase } from "./sqlite/open-database.js";
 import { SqliteEditableSettings } from "./sqlite/editable-settings.js";
 import { SqliteCustomerDays } from "./sqlite/customer-days.js";
 import { SqliteOrderLedger } from "./sqlite/order-ledger.js";
+import { SqliteMenuPositions } from "./sqlite/menu-assignments.js";
 import { SqliteRecipeCatalog } from "./sqlite/recipe-catalog.js";
 
 export type LodyaApplication = Readonly<{
@@ -18,10 +19,17 @@ export async function openLodyaApplication(databasePath: string): Promise<LodyaA
   const editableSettings = new SqliteEditableSettings(database);
   const orderLedger = new SqliteOrderLedger(database);
   const customerDays = new SqliteCustomerDays(database);
+  const menuPositions = new SqliteMenuPositions(database);
 
   let closed = false;
   return {
-    apiHandler: createApiHandler(recipeCatalog, editableSettings, orderLedger, customerDays),
+    apiHandler: createApiHandler(
+      recipeCatalog,
+      editableSettings,
+      orderLedger,
+      customerDays,
+      menuPositions,
+    ),
     close() {
       if (closed) return;
       closed = true;

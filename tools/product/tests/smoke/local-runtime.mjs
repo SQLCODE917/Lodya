@@ -80,6 +80,8 @@ try {
     [
       "customers",
       "editable_settings",
+      "menu_assignments",
+      "menu_positions",
       "order_lines",
       "orders",
       "recipe_components",
@@ -95,6 +97,8 @@ try {
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM orders").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM order_lines").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM customers").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM menu_positions").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM menu_assignments").get().count, 0);
   database.close();
 } finally {
   if (child.exitCode === null) child.kill("SIGKILL");
