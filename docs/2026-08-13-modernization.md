@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-There is no active leaf TDD.
+The accepted leaf TDD is `docs/2026-09-28-healthy-meals.md`.
 
 The MVP Baseline Reset is complete.
 
@@ -166,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-The Production List slice is complete.
+The Healthy Meals TDD is active.
 
 ### Progress Rules
 
