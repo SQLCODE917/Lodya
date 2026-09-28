@@ -152,29 +152,47 @@ Order customer details remain Order snapshots.
 - Lodya persists canonical records in one local SQLite database.
 - One local HTTP process serves the product without an account workflow.
 
-## Workbook Parity Delivery Sequence
+## Workbook Parity Plan
 
-This sequence records delivery order and user outcomes.
+This section is the source of truth for Workbook Parity scope, order, and progress.
 
-Each planned slice requires its own accepted leaf TDD before implementation.
+The plan contains thirteen Vertical Slices numbered 0 through 12.
+
+`Complete` means the slice meets its accepted TDD and applicable repository checks.
+
+`Next` identifies the only slice that can receive a new implementation TDD.
+
+`Planned` identifies an ordered outcome without approving its implementation details.
+
+No implementation TDD is active.
+
+### Progress Rules
+
+1. The team writes and accepts a leaf TDD only for the `Next` slice.
+2. The team implements and verifies that slice before starting another slice.
+3. The team marks the verified slice `Complete` in this table.
+4. The team inspects the resulting product and Workbook evidence again.
+5. The team promotes exactly one `Planned` slice to `Next`.
+
+The team updates this plan before changing slice order or MVP scope.
 
 Each seed-expansion slice extends the unified Workbook Seed transaction.
 
-| Slice | Status | User outcome | Workbook source |
-| --- | --- | --- | --- |
-| 0. MVP Baseline Reset | Complete | The operator runs one local SQLite-backed HTTP process without obsolete Planner code. | Existing Lodya runtime |
-| 1. Workbook Recipe Seed | Complete | The operator initializes Recipes and Recipe Components from the private Workbook. | `Recipes` |
-| 2. Shared Network Contract Foundation | Next | The Kitchen User sees runtime status through one Core-owned HTTP contract used by Backend and Frontend. | Existing status flow |
-| 3. Recipe Catalog | Planned | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | `Recipes` |
-| 4. Editable Settings | Planned | The Kitchen User edits SKU filters and planning dates without editing source code. | `Enum` |
-| 5. Order Ledger | Planned | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | `Orders` |
-| 6. Customer Meal Plan Days | Planned | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | `CustomerDays` |
-| 7. Menu Assignments | Planned | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | `Input` |
-| 8. Customer Menus | Planned | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Weekday menu sheets |
-| 9. Production List | Planned | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | `DishesByDay` and `DishesByDayEnglish` |
-| 10. Healthy Meals | Planned | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | `HealthyMeals` |
-| 11. Free Tastings | Planned | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | `FreeTastings` |
-| 12. Workbook Cutover | Planned | The operator seeds an empty database and verifies every MVP input and output before retiring the Workbook. | All accepted visible sheets |
+| Slice | Status | Depends on | User outcome | Completion evidence |
+| --- | --- | --- | --- | --- |
+| 0. MVP Baseline Reset | Complete | None | The operator runs one local SQLite-backed HTTP process without obsolete Planner code. | The production smoke test proves one listener, one database, and the three-Workspace boundary. |
+| 1. Workbook Recipe Seed | Complete | Slice 0 | The operator initializes Recipes and Recipe Components from the private Workbook. | Seed tests and private conformance prove exact Recipe grouping, diagnostics, and atomic SQLite writes. |
+| 2. Shared Network Contract Foundation | Next | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while boundary tests reject duplicated route contracts. |
+| 3. Recipe Catalog | Planned | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
+| 4. Editable Settings | Planned | Slice 3 | The Kitchen User edits SKU filters and planning dates without editing source code. | Seed and browser tests prove every accepted `Enum` setting remains editable and persists in SQLite. |
+| 5. Order Ledger | Planned | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
+| 6. Customer Meal Plan Days | Planned | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
+| 7. Menu Assignments | Planned | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Tests prove `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
+| 8. Customer Menus | Planned | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Derived View tests reproduce representative weekday-sheet results from canonical records. |
+| 9. Production List | Planned | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Derived View tests reproduce `DishesByDay` quantities, Display Groups, translations, and Recipe warnings. |
+| 10. Healthy Meals | Planned | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Derived View tests reproduce representative `HealthyMeals` filters and ordering. |
+| 11. Free Tastings | Planned | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Derived View tests reproduce representative `FreeTastings` filters and ordering. |
+| 12. Workbook Cutover | Planned | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | One clean seed writes all canonical records atomically, and the parity checklist confirms every accepted input and output. |
 
 Slice 2 establishes the shared network boundary without adding a table abstraction.
 
