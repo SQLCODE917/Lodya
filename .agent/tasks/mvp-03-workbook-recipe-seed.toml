@@ -9,7 +9,7 @@ baseline_revision = "02ca207df6a3d4b4bd5ef5651062f7418523b7ea"
 tdd_path = "docs/2026-09-27-workbook-recipe-seed.md"
 tdd_sha256 = "7f073ed5c152c7c31aaafbda5ca528a79f443c3ec78b65007733eb62feaeb649"
 goal = "Initialize canonical Recipe and Recipe Component records from the private local Workbook in one validated SQLite transaction and report deterministic diagnostics."
-depends_on = ["mvp-02-mvp-baseline-reset"]
+depends_on = []
 allowed_paths = [
   ".gitignore",
   "README.md",
@@ -21,7 +21,6 @@ allowed_paths = [
   "packages/core/",
   "tools/architecture/",
   "tools/agent-harness/lodya-project.toml",
-  "tools/product/tests/acceptance/test_workbook_recipe_seed_contract.mjs",
   "tools/product/tests/smoke/"
 ]
 reference_paths = [
