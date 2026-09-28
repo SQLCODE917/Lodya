@@ -80,7 +80,8 @@
 }
 
 .application button,
-.application input {
+.application input,
+.application select {
   min-height: 2.25rem;
   font: inherit;
 }
@@ -104,6 +105,12 @@
 .application input {
   width: 100%;
   min-width: 8rem;
+  padding-inline: 0.4rem;
+}
+
+.application select {
+  min-width: 10rem;
+  margin-inline-start: 0.5rem;
   padding-inline: 0.4rem;
 }
 

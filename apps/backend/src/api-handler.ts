@@ -2,6 +2,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 
 import {
   encodeApiFailure,
+  CUSTOMER_MENUS_CONTRACT,
   INVALID_REQUEST_FAILURE,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
@@ -11,6 +12,7 @@ import {
   loadEditableSettings,
   listOrderLedger,
   listCustomerDays,
+  deriveCustomerMenus,
   listMenuPositions,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
@@ -186,6 +188,16 @@ export function createApiHandler(
         const result = parsed.ok
           ? LIST_MENU_POSITIONS_CONTRACT.encodeResponse(await listMenuPositions(menuPositions))
           : diagnosticResponse(parsed.diagnostic, LIST_MENU_POSITIONS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === CUSTOMER_MENUS_CONTRACT.path) {
+        const parsed = CUSTOMER_MENUS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? CUSTOMER_MENUS_CONTRACT.encodeResponse(
+              await deriveCustomerMenus(customerDays, menuPositions),
+            )
+          : diagnosticResponse(parsed.diagnostic, CUSTOMER_MENUS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

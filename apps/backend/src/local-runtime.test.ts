@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import {
+  CUSTOMER_MENUS_CONTRACT,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
@@ -386,6 +387,11 @@ describe("Local Runtime", () => {
     expect((await persisted.json()).menuPositions[0]).toMatchObject({
       displayGroup: 4,
       assignments: { monday: null, tuesday: { dishName: "Known", recipeSourceKey: "zh:Known" } },
+    });
+    const menus = await fetch(`${second.origin}${CUSTOMER_MENUS_CONTRACT.path}`);
+    expect((await menus.json()).menus.tuesday[0]).toMatchObject({
+      mealPlanDay: null,
+      items: [{ dishName: "Known", position: 1, recipeSourceKey: "zh:Known" }],
     });
   });
 

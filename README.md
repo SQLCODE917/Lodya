@@ -10,6 +10,7 @@ export.
 
 The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
 Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
+The Kitchen User can also review derived Customer Menus for every Planning Day.
 
 It runs through one local process and three product boundaries.
 
@@ -130,3 +131,13 @@ Customer display names can overlap; the imported source row provides the local C
 Lodya preserves exact dish names and shows a warning when a dish has no exact Chinese Recipe match.
 
 Blank dish cells remain empty and the final Workbook `Monday` column remains Next Monday.
+
+## Customer Menus flow
+
+1. Open Customer Menus after the Workbook Seed completes.
+2. Select Monday through Sunday or Next Monday with the native Planning Day control.
+3. Review each Customer's Meal Plan Day and ordered dish list.
+
+Lodya labels a blank Meal Plan Day as skipped without hiding any entered dishes.
+
+Customer Menus are derived from current Customer and Menu Assignment records and add no stored copy.

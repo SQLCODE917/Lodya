@@ -2,6 +2,7 @@ import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import styles from "./app.module.css";
 import { mountCustomerDays } from "./customer-days-ui.js";
+import { mountCustomerMenus } from "./customer-menus-ui.js";
 import { mountEditableSettings } from "./editable-settings-ui.js";
 import { createFetchExecutor } from "./network.js";
 import { mountMenuAssignments } from "./menu-assignments-ui.js";
@@ -20,3 +21,4 @@ void mountEditableSettings(document, execute);
 void mountOrderLedger(document, execute);
 void mountCustomerDays(document, execute);
 void mountMenuAssignments(document, execute);
+void mountCustomerMenus(document, execute);

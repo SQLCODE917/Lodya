@@ -36,6 +36,9 @@
 - Run Menu Position validation, Input mapping, Recipe-link, SQLite, HTTP, matrix, and private conformance checks.
 - Verify one Menu Position save replaces its Display Group and complete Menu Assignment set atomically.
 - Verify missing Recipe relationships remain warnings and preserve exact dish names.
+- Run Customer Menu derivation, contract, HTTP, selector, and private Workbook parity checks.
+- Verify all eight Planning Days preserve Customer order, Menu Position order, and skipped days.
+- Verify Customer Menus add no canonical table or write path.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

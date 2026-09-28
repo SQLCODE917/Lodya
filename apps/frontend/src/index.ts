@@ -1,4 +1,13 @@
 export {
+  INITIAL_CUSTOMER_MENUS_STATE,
+  mountCustomerMenus,
+  reduceCustomerMenus,
+  renderCustomerMenus,
+  type CustomerMenusAction,
+  type CustomerMenusEffect,
+  type CustomerMenusState,
+} from "./customer-menus-ui.js";
+export {
   INITIAL_MENU_ASSIGNMENTS_STATE,
   mountMenuAssignments,
   reduceMenuAssignments,

@@ -1,4 +1,13 @@
 export {
+  CUSTOMER_MENUS_CONTRACT,
+  deriveCustomerMenus,
+  isCustomerMenusSnapshot,
+  type CustomerMenu,
+  type CustomerMenuItem,
+  type CustomerMenusSnapshot,
+  type CustomerMenuWarning,
+} from "./customer-menus.js";
+export {
   LIST_MENU_POSITIONS_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
   MenuPositionSeedValidationError,
