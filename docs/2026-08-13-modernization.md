@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The Repeatable Vertical Slice Guidance TDD is active.
 
 The MVP Baseline Reset is complete.
 
