@@ -32,6 +32,7 @@ async function seededSettings() {
       planningDateFrom: "2026-01-01",
       planningDateTo: "2026-01-07",
     },
+    [],
     {
       initialize: (seed) => {
         settings = seed.settings;

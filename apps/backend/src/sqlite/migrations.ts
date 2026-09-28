@@ -8,6 +8,7 @@ type Migration = Readonly<{
 
 export const RECIPE_SCHEMA_VERSION = 1;
 export const SETTINGS_SCHEMA_VERSION = 2;
+export const ORDER_SCHEMA_VERSION = 3;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -62,6 +63,40 @@ const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY (category, position),
         UNIQUE (category, sku)
       );
+    `,
+  },
+  {
+    version: ORDER_SCHEMA_VERSION,
+    name: "workbook_order_ledger",
+    sql: `
+      CREATE TABLE orders (
+        order_number TEXT PRIMARY KEY,
+        first_source_row INTEGER NOT NULL UNIQUE,
+        customer_email TEXT NOT NULL,
+        first_name TEXT NOT NULL,
+        last_name TEXT NOT NULL,
+        billing_address TEXT NOT NULL,
+        shipping_address TEXT,
+        phone TEXT NOT NULL,
+        created_on TEXT NOT NULL
+      );
+
+      CREATE TABLE order_lines (
+        source_row INTEGER PRIMARY KEY,
+        order_number TEXT NOT NULL REFERENCES orders(order_number) ON DELETE CASCADE,
+        quantity INTEGER NOT NULL CHECK (quantity > 0),
+        product_name TEXT NOT NULL,
+        sku TEXT NOT NULL,
+        free_tasting_delivery_date TEXT,
+        delivery_day_next_week TEXT,
+        healthy_meals_delivery_date TEXT,
+        recurring_delivery_address TEXT,
+        recurring_customer_name TEXT,
+        healthy_meals_note TEXT,
+        free_tasting_due_date TEXT
+      );
+
+      CREATE INDEX order_lines_order_source ON order_lines(order_number, source_row);
     `,
   },
 ];

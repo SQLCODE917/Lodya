@@ -4,8 +4,8 @@ Lodya is a local backoffice tool for a commercial kitchen.
 
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
-The current product seeds canonical Recipes, Recipe Components, and Editable Settings from a
-private local Workbook export.
+The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, and
+Order Lines from a private local Workbook export.
 
 The Kitchen User can edit those records through the Recipe Catalog and Editable Settings views.
 
@@ -71,7 +71,7 @@ The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
 
 The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
 
-Run `npm run seed:workbook` to initialize Recipes, Recipe Components, and Editable Settings.
+Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, and their child rows.
 
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
 
@@ -97,3 +97,11 @@ Lodya preserves each Workbook Recipe Key and Source Row during edits.
 4. Choose **Save Editable Settings** to replace all settings in one SQLite transaction.
 
 Lodya preserves SKU order and rejects empty or duplicate values within one group.
+
+## Order Ledger flow
+
+1. Run the Workbook Seed to import Order snapshots and their Order Lines.
+2. Open the Order Ledger.
+3. Review every Workbook column in source-row order.
+
+The MVP keeps Orders read-only because the later Squarespace integration owns automated entry.

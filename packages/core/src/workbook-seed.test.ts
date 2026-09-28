@@ -28,7 +28,7 @@ const SETTINGS = {
 describe("Workbook Seed", () => {
   it("validates and writes Recipes and Editable Settings once", async () => {
     const initialize = vi.fn();
-    await expect(seedWorkbook([ROW], SETTINGS, { initialize })).resolves.toMatchObject({
+    await expect(seedWorkbook([ROW], SETTINGS, [], { initialize })).resolves.toMatchObject({
       recipeCount: 1,
       componentCount: 1,
       settingValueCount: 6,
@@ -47,6 +47,7 @@ describe("Workbook Seed", () => {
       seedWorkbook(
         [ROW],
         { ...SETTINGS, planningDateFrom: "2026-02-02", planningDateTo: "2026-02-01" },
+        [],
         { initialize },
       ),
     ).rejects.toBeInstanceOf(WorkbookSettingsValidationError);

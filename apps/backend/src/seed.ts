@@ -1,8 +1,10 @@
 import {
+  OrderSeedValidationError,
   RecipeSeedValidationError,
   WorkbookSettingsValidationError,
   seedWorkbook,
   type EditableSettings,
+  type OrderSourceRow,
   type RecipeSeedSourceRow,
   type SeedDiagnostic,
   type SettingsDiagnostic,
@@ -17,8 +19,10 @@ import {
   SqliteRecipeSeedStore,
 } from "./sqlite/recipe-seed-store.js";
 import { readRecipeSheet } from "./workbook/read-recipe-sheet.js";
+import { readOrderSheet } from "./workbook/read-order-sheet.js";
 import { readSettingsSheet } from "./workbook/read-settings-sheet.js";
 import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
+import { WorkbookOrderSheetError } from "./workbook/order-sheet.js";
 import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
 export const DEFAULT_WORKBOOK_PATH = ".local/seed/lodya-workbook.xlsx";
@@ -32,6 +36,7 @@ type OpenedSeedStore = Readonly<{
 export type SeedCommandDependencies = Readonly<{
   readRecipeSheet(path: string): Promise<readonly RecipeSeedSourceRow[]>;
   readSettingsSheet(path: string): Promise<EditableSettings>;
+  readOrderSheet(path: string): Promise<readonly OrderSourceRow[]>;
   openStore(path: string): Promise<OpenedSeedStore>;
   writeOutput(message: string): void;
   writeError(message: string): void;
@@ -79,6 +84,8 @@ function formatSummary(status: "imported" | "rejected", report: WorkbookSeedRepo
     `Recipes: ${report.recipeCount}`,
     `Recipe Components: ${report.componentCount}`,
     `Setting Values: ${report.settingValueCount}`,
+    `Orders: ${report.orderCount}`,
+    `Order Lines: ${report.orderLineCount}`,
     `Warnings: ${report.warningCount}`,
     `Errors: ${report.errorCount}`,
     ...report.diagnostics.map(formatDiagnostic),
@@ -91,6 +98,8 @@ function formatFailure(message: string): string {
     "Recipes: 0",
     "Recipe Components: 0",
     "Setting Values: 0",
+    "Orders: 0",
+    "Order Lines: 0",
     "Warnings: 0",
     "Errors: 1",
     message,
@@ -108,6 +117,7 @@ async function defaultOpenStore(path: string): Promise<OpenedSeedStore> {
 const DEFAULT_DEPENDENCIES: SeedCommandDependencies = {
   readRecipeSheet,
   readSettingsSheet,
+  readOrderSheet,
   openStore: defaultOpenStore,
   writeOutput: (message) => process.stdout.write(`${message}\n`),
   writeError: (message) => process.stderr.write(`${message}\n`),
@@ -118,6 +128,8 @@ function rejectedReport(diagnostics: readonly SeedDiagnostic[]): WorkbookSeedRep
     recipeCount: 0,
     componentCount: 0,
     settingValueCount: 0,
+    orderCount: 0,
+    orderLineCount: 0,
     warningCount: diagnostics.filter(({ severity }) => severity === "warning").length,
     errorCount: diagnostics.filter(({ severity }) => severity === "error").length,
     diagnostics,
@@ -143,12 +155,13 @@ export async function runSeedCommand(
   let openedStore: OpenedSeedStore | undefined;
   try {
     const { workbookPath, databasePath } = parseArguments(argv);
-    const [sourceRows, settings] = await Promise.all([
+    const [sourceRows, settings, orderRows] = await Promise.all([
       dependencies.readRecipeSheet(workbookPath),
       dependencies.readSettingsSheet(workbookPath),
+      dependencies.readOrderSheet(workbookPath),
     ]);
     openedStore = await dependencies.openStore(databasePath);
-    const report = await seedWorkbook(sourceRows, settings, openedStore.store);
+    const report = await seedWorkbook(sourceRows, settings, orderRows, openedStore.store);
     dependencies.writeOutput(formatSummary("imported", report));
     return 0;
   } catch (error) {
@@ -174,6 +187,25 @@ export async function runSeedCommand(
       );
       return 1;
     }
+    if (error instanceof OrderSeedValidationError) {
+      const details = error.diagnostics.map(
+        (diagnostic) => `ERROR ${diagnostic.code} Orders!${diagnostic.cell}: ${diagnostic.message}`,
+      );
+      dependencies.writeError(
+        [
+          "Workbook Recipe Seed: rejected",
+          "Recipes: 0",
+          "Recipe Components: 0",
+          "Setting Values: 0",
+          "Orders: 0",
+          "Order Lines: 0",
+          "Warnings: 0",
+          `Errors: ${details.length}`,
+          ...details,
+        ].join("\n"),
+      );
+      return 1;
+    }
     if (error instanceof WorkbookRecipeSheetError) {
       dependencies.writeError(
         formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
@@ -181,6 +213,12 @@ export async function runSeedCommand(
       return 1;
     }
     if (error instanceof WorkbookSettingsSheetError) {
+      dependencies.writeError(
+        formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
+      );
+      return 1;
+    }
+    if (error instanceof WorkbookOrderSheetError) {
       dependencies.writeError(
         formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
       );

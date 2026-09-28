@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The accepted leaf TDD is `docs/2026-09-28-workbook-order-ledger.md`.
+No implementation TDD is active.
 
 The MVP Baseline Reset is complete.
 
@@ -187,8 +187,8 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 2. Shared Network Contract Foundation | Complete | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while browser and boundary tests reject integration drift. |
 | 3. Recipe Catalog | Complete | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
 | 4. Editable Settings | Complete | Slice 3 | The Kitchen User edits SKU filters and planning dates without editing source code. | Seed and browser tests prove every accepted `Enum` setting remains editable and persists in SQLite. |
-| 5. Order Ledger | Next | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
-| 6. Customer Meal Plan Days | Planned | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
+| 5. Order Ledger | Complete | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
+| 6. Customer Meal Plan Days | Next | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
 | 7. Menu Assignments | Planned | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Tests prove `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
 | 8. Customer Menus | Planned | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Derived View tests reproduce representative weekday-sheet results from canonical records. |
 | 9. Production List | Planned | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Derived View tests reproduce `DishesByDay` quantities, Display Groups, translations, and Recipe warnings. |

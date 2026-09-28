@@ -12,7 +12,13 @@ export class RecipeSeedAlreadyInitializedError extends Error {
 
 function rowCount(
   database: DatabaseSync,
-  table: "editable_settings" | "recipe_components" | "recipes" | "setting_skus",
+  table:
+    | "editable_settings"
+    | "order_lines"
+    | "orders"
+    | "recipe_components"
+    | "recipes"
+    | "setting_skus",
 ): number {
   const result = database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
     count: number;
@@ -32,7 +38,9 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
         rowCount(this.database, "recipes") !== 0 ||
         rowCount(this.database, "recipe_components") !== 0 ||
         rowCount(this.database, "editable_settings") !== 0 ||
-        rowCount(this.database, "setting_skus") !== 0
+        rowCount(this.database, "setting_skus") !== 0 ||
+        rowCount(this.database, "orders") !== 0 ||
+        rowCount(this.database, "order_lines") !== 0
       ) {
         throw new RecipeSeedAlreadyInitializedError();
       }
@@ -104,6 +112,49 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
           values.forEach((sku, position) => {
             insertSku.run(category, position, sku);
           });
+        }
+        const insertOrder = this.database.prepare(`
+          INSERT INTO orders (
+            order_number, first_source_row, customer_email, first_name, last_name,
+            billing_address, shipping_address, phone, created_on
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        const insertOrderLine = this.database.prepare(`
+          INSERT INTO order_lines (
+            source_row, order_number, quantity, product_name, sku,
+            free_tasting_delivery_date, delivery_day_next_week,
+            healthy_meals_delivery_date, recurring_delivery_address,
+            recurring_customer_name, healthy_meals_note, free_tasting_due_date
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const order of seed.orders) {
+          insertOrder.run(
+            order.orderNumber,
+            order.firstSourceRow,
+            order.customerEmail,
+            order.firstName,
+            order.lastName,
+            order.billingAddress,
+            order.shippingAddress,
+            order.phone,
+            order.createdOn,
+          );
+          for (const line of order.lines) {
+            insertOrderLine.run(
+              line.sourceRow,
+              order.orderNumber,
+              line.quantity,
+              line.productName,
+              line.sku,
+              line.freeTastingDeliveryDate,
+              line.deliveryDayNextWeek,
+              line.healthyMealsDeliveryDate,
+              line.recurringDeliveryAddress,
+              line.recurringCustomerName,
+              line.healthyMealsNote,
+              line.freeTastingDueDate,
+            );
+          }
         }
       }
       this.database.exec("COMMIT");

@@ -40,10 +40,12 @@ function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
   const initialize = vi.fn<WorkbookSeedStore["initialize"]>();
   const readRecipeSheet = vi.fn(async () => [VALID_ROW]);
   const readSettingsSheet = vi.fn(async () => VALID_SETTINGS);
+  const readOrderSheet = vi.fn(async () => []);
   const openStore = vi.fn(async () => ({ store: { initialize }, close }));
   const value: SeedCommandDependencies = {
     readRecipeSheet,
     readSettingsSheet,
+    readOrderSheet,
     openStore,
     writeOutput: (message) => output.push(message),
     writeError: (message) => errors.push(message),
@@ -57,6 +59,7 @@ function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
     initialize,
     readRecipeSheet,
     readSettingsSheet,
+    readOrderSheet,
     openStore,
   };
 }
@@ -70,6 +73,7 @@ describe("runSeedCommand", () => {
     expect(exitCode).toBe(0);
     expect(fake.readRecipeSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.readSettingsSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
+    expect(fake.readOrderSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.openStore).toHaveBeenCalledWith(DEFAULT_DATABASE_PATH);
     expect(fake.initialize).toHaveBeenCalledOnce();
     expect(fake.close).toHaveBeenCalledOnce();
@@ -112,6 +116,7 @@ describe("runSeedCommand", () => {
     expect(fake.errors[0]).toContain(message);
     expect(fake.readRecipeSheet).not.toHaveBeenCalled();
     expect(fake.readSettingsSheet).not.toHaveBeenCalled();
+    expect(fake.readOrderSheet).not.toHaveBeenCalled();
     expect(fake.openStore).not.toHaveBeenCalled();
   });
 

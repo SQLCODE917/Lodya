@@ -5,7 +5,9 @@ import {
   INVALID_REQUEST_FAILURE,
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
+  ORDER_LEDGER_CONTRACT,
   loadEditableSettings,
+  listOrderLedger,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
@@ -18,6 +20,7 @@ import {
   updateRecipeCatalog,
   type ContractDiagnostic,
   type EditableSettingsPort,
+  type OrderLedgerPort,
   type RecipeCatalogPort,
   type WireRequest,
   type WireResponse,
@@ -80,6 +83,7 @@ function diagnosticResponse(
 export function createApiHandler(
   recipeCatalog: RecipeCatalogPort,
   editableSettings: EditableSettingsPort,
+  orderLedger: OrderLedgerPort,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -136,6 +140,14 @@ export function createApiHandler(
               await updateEditableSettings(parsed.value, editableSettings),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_SETTINGS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === ORDER_LEDGER_CONTRACT.path) {
+        const parsed = ORDER_LEDGER_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? ORDER_LEDGER_CONTRACT.encodeResponse(await listOrderLedger(orderLedger))
+          : diagnosticResponse(parsed.diagnostic, ORDER_LEDGER_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

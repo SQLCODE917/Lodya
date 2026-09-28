@@ -1,4 +1,17 @@
 export {
+  ORDER_LEDGER_CONTRACT,
+  OrderSeedValidationError,
+  buildOrderSeed,
+  isOrder,
+  isOrderLine,
+  listOrderLedger,
+  type Order,
+  type OrderLedgerPort,
+  type OrderLine,
+  type OrderSeedDiagnostic,
+  type OrderSourceRow,
+} from "./order-ledger.js";
+export {
   LOAD_SETTINGS_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
   isEditableSettings,

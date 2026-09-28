@@ -7,6 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
+  ORDER_LEDGER_CONTRACT,
   RUNTIME_STATUS,
   UPDATE_RECIPE_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
@@ -85,6 +86,10 @@ describe("Local Runtime", () => {
     const status = await fetch(`${runtime.origin}/api/status`);
     expect(status.status).toBe(200);
     expect(await status.json()).toEqual(RUNTIME_STATUS);
+
+    const orders = await fetch(`${runtime.origin}${ORDER_LEDGER_CONTRACT.path}`);
+    expect(orders.status).toBe(200);
+    expect(await orders.json()).toEqual([]);
   });
 
   it("keeps API failures separate from browser fallback", async () => {
@@ -213,6 +218,7 @@ describe("Local Runtime", () => {
         planningDateFrom: "2026-01-01",
         planningDateTo: "2026-01-07",
       },
+      orders: [],
     });
     database.close();
 
@@ -305,6 +311,8 @@ describe("Local Runtime", () => {
         .all(),
     ).toEqual([
       { name: "editable_settings" },
+      { name: "order_lines" },
+      { name: "orders" },
       { name: "recipe_components" },
       { name: "recipes" },
       { name: "schema_migrations" },

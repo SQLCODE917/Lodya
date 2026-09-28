@@ -2,7 +2,12 @@ import { buildRecipeSeed, type RecipeSeedSourceRow } from "@lodya/core";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { RECIPE_SCHEMA_VERSION, SETTINGS_SCHEMA_VERSION, runMigrations } from "./migrations.js";
+import {
+  ORDER_SCHEMA_VERSION,
+  RECIPE_SCHEMA_VERSION,
+  SETTINGS_SCHEMA_VERSION,
+  runMigrations,
+} from "./migrations.js";
 import { RecipeSeedAlreadyInitializedError, SqliteRecipeSeedStore } from "./recipe-seed-store.js";
 
 const databases: DatabaseSync[] = [];
@@ -50,6 +55,7 @@ describe("Recipe migrations", () => {
     ).toEqual([
       { version: RECIPE_SCHEMA_VERSION, name: "workbook_recipe_catalog" },
       { version: SETTINGS_SCHEMA_VERSION, name: "editable_workbook_settings" },
+      { version: ORDER_SCHEMA_VERSION, name: "workbook_order_ledger" },
     ]);
     expect(
       database
@@ -247,9 +253,17 @@ describe("SqliteRecipeSeedStore", () => {
           planningDateFrom: "2026-01-01",
           planningDateTo: "2026-01-07",
         },
+        orders: [],
       }),
     ).toThrow(/injected setting failure/);
-    for (const table of ["recipes", "recipe_components", "editable_settings", "setting_skus"]) {
+    for (const table of [
+      "recipes",
+      "recipe_components",
+      "editable_settings",
+      "setting_skus",
+      "orders",
+      "order_lines",
+    ]) {
       expect(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({
         count: 0,
       });

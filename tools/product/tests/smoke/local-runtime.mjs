@@ -77,12 +77,22 @@ try {
       )
       .all()
       .map(({ name }) => name),
-    ["editable_settings", "recipe_components", "recipes", "schema_migrations", "setting_skus"],
+    [
+      "editable_settings",
+      "order_lines",
+      "orders",
+      "recipe_components",
+      "recipes",
+      "schema_migrations",
+      "setting_skus",
+    ],
   );
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipes").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM editable_settings").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM setting_skus").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM orders").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM order_lines").get().count, 0);
   database.close();
 } finally {
   if (child.exitCode === null) child.kill("SIGKILL");
