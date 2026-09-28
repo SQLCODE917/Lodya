@@ -27,6 +27,11 @@
 - Verify Planner, schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
 - Verify SQLite migrations remain absent until a Workbook Seed TDD defines canonical records.
 - Run Core Runtime Status contract tests.
+- Run Core Recipe Seed grouping, validation, ordering, and diagnostic tests.
+- Run Workbook Adapter header, row mapping, and source-address tests.
+- Run SQLite Recipe Seed migration, atomicity, empty-database, and preservation tests.
+- Run Workbook Seed command tests and the protected Workbook Recipe Seed contract.
+- Run the private Workbook conformance check when the ignored Workbook export is available.
 - Run Backend configuration, API, SQLite-open, listener, asset, failure, and shutdown tests.
 - Verify Frontend uses semantic HTML, one CSS Module, and narrow status TypeScript.
 - Run `npm run smoke:local-runtime` against the built production runtime.

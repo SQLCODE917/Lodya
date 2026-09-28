@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The Workbook Recipe Seed TDD is active.
 
 The MVP Baseline Reset is complete.
 
@@ -274,6 +274,7 @@ The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 | Scale Verification | Superseded before implementation |
 | Local Runtime Cutover | Completed historical record |
 | MVP Baseline Reset | Completed baseline for Workbook Parity work |
+| Workbook Recipe Seed | Accepted and active |
 
 ## Iteration Method
 
@@ -291,12 +292,8 @@ The team will not write later TDDs before the current slice produces evidence.
 
 ## Current Sequence
 
-1. Write one TDD for the local Workbook Seed and canonical Recipe Components.
-2. Implement that vertical slice before planning later MVP work.
-
-The likely next slice is the local Workbook Seed and canonical Recipe Components.
-
-That likelihood is not an implementation commitment.
+1. Implement the accepted Workbook Recipe Seed vertical slice.
+2. Use its evidence before selecting the next Workbook Parity slice.
 
 ## Halt Conditions
 
