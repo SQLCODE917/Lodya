@@ -174,7 +174,7 @@ Browser tests must not copy route-specific response JSON into test code.
 
 - Core status shape: follow `packages/core/src/runtime-status.ts`.
 - Backend edge: follow `apps/backend/src/api-handler.ts`.
-- Frontend composition: follow `apps/frontend/src/main.ts`.
+- Frontend composition: follow `apps/frontend/src/app/main.ts`.
 - Runtime startup: follow `tools/product/tests/smoke/local-runtime.mjs`.
 
 ## Constraints and Halt Conditions

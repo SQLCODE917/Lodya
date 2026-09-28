@@ -28,6 +28,8 @@ Workbook Parity is complete.
 
 Runtime Empty State and Diagnostics is complete.
 
+Frontend Feature Organization is complete.
+
 ## Product Direction
 
 Lodya will replace the Kitchen User's operational spreadsheet workflow.

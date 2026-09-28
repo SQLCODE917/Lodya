@@ -31,17 +31,26 @@ function createValidFixture() {
   mkdirSync(resolve(root, "apps"), { recursive: true });
   mkdirSync(resolve(root, "packages"), { recursive: true });
   for (const policy of WORKSPACE_POLICIES) {
-    writeJson(root, `${policy.path}/package.json`, {
+    const packageJson = {
       name: policy.name,
       private: true,
       type: "module",
-      exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } },
       dependencies: Object.fromEntries(policy.allowed.map((name) => [name, "0.0.0"])),
-    });
+    };
+    if (policy.name !== "@lodya/frontend") {
+      packageJson.exports = { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } };
+    }
+    writeJson(root, `${policy.path}/package.json`, packageJson);
     writeJson(root, `${policy.path}/tsconfig.json`, {
       references: policy.references.map(({ path }) => ({ path })),
     });
-    writeText(root, `${policy.path}/src/index.ts`, "export {};\n");
+    writeText(
+      root,
+      policy.name === "@lodya/frontend"
+        ? `${policy.path}/src/app/main.ts`
+        : `${policy.path}/src/index.ts`,
+      "export {};\n",
+    );
   }
   return root;
 }
@@ -66,10 +75,14 @@ test("the valid three-Workspace fixture has no boundary diagnostics", () => {
 test("Backend and Frontend cannot import each other", () => {
   withFixture((root) => {
     writeText(root, "apps/backend/src/probe.ts", 'import "@lodya/frontend";\n');
-    writeText(root, "apps/frontend/src/probe.ts", 'import "@lodya/backend";\n');
+    writeText(root, "apps/frontend/src/features/probe/controller.ts", 'import "@lodya/backend";\n');
     assert.deepEqual(checkRepository(root).diagnostics, [
       diagnostic("forbidden-workspace-import", "apps/backend/src/probe.ts", "@lodya/frontend"),
-      diagnostic("forbidden-workspace-import", "apps/frontend/src/probe.ts", "@lodya/backend"),
+      diagnostic(
+        "forbidden-workspace-import",
+        "apps/frontend/src/features/probe/controller.ts",
+        "@lodya/backend",
+      ),
     ]);
   });
 });
@@ -87,11 +100,15 @@ test("Core rejects outward and Node imports", () => {
 
 test("Frontend rejects Node and server imports", () => {
   withFixture((root) => {
-    writeText(root, "apps/frontend/src/node.ts", 'import "node:fs";\n');
-    writeText(root, "apps/frontend/src/server.ts", 'void import("express");\n');
+    writeText(root, "apps/frontend/src/adapters/http/node.ts", 'import "node:fs";\n');
+    writeText(root, "apps/frontend/src/adapters/http/server.ts", 'void import("express");\n');
     assert.deepEqual(checkRepository(root).diagnostics, [
-      diagnostic("forbidden-frontend-import", "apps/frontend/src/node.ts", "node:fs"),
-      diagnostic("forbidden-frontend-import", "apps/frontend/src/server.ts", "express"),
+      diagnostic("forbidden-frontend-import", "apps/frontend/src/adapters/http/node.ts", "node:fs"),
+      diagnostic(
+        "forbidden-frontend-import",
+        "apps/frontend/src/adapters/http/server.ts",
+        "express",
+      ),
     ]);
   });
 });
@@ -101,64 +118,171 @@ test("Backend and Frontend reject Core-owned route literals", () => {
     writeText(root, "apps/backend/src/route.ts", 'export const route = "/api/status";\n');
     writeText(
       root,
-      "apps/frontend/src/route.ts",
+      "apps/frontend/src/adapters/http/route.ts",
       'export const routes = ["/api/customer-menus", "/api/customers", "/api/customers/update", "/api/free-tastings", "/api/healthy-meals", "/api/menu-positions", "/api/menu-positions/update", "/api/orders", "/api/production-list", "/api/recipes", "/api/recipes/update", "/api/settings", "/api/settings/update", "/api/status"];\n',
     );
     assert.deepEqual(checkRepository(root).diagnostics, [
       diagnostic("duplicate-first-party-route", "apps/backend/src/route.ts", "/api/status"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/customer-menus",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/customers"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/customers",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/customers/update",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/free-tastings"),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/healthy-meals"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/free-tastings",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/healthy-meals",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/menu-positions",
       ),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/menu-positions/update",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/orders"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/orders",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/production-list",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/recipes"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/recipes",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/recipes/update",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/settings"),
       diagnostic(
         "duplicate-first-party-route",
-        "apps/frontend/src/route.ts",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/settings",
+      ),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
         "/api/settings/update",
       ),
-      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/status"),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/adapters/http/route.ts",
+        "/api/status",
+      ),
     ]);
   });
 });
 
-test("Frontend keeps browser globals in its composition root", () => {
+test("Frontend keeps browser globals at browser edges", () => {
   withFixture((root) => {
-    writeText(root, "apps/frontend/src/adapter.ts", "document.title = String(fetch);\n");
-    writeText(root, "apps/frontend/src/main.ts", "document.title = String(fetch);\n");
+    writeText(
+      root,
+      "apps/frontend/src/features/probe/controller.ts",
+      "const node: HTMLElement = document.body;\nvoid node;\nvoid fetch;\n",
+    );
+    writeText(root, "apps/frontend/src/app/main.ts", "document.title = String(fetch);\n");
+    writeText(
+      root,
+      "apps/frontend/src/features/probe/browser.ts",
+      "document.title = String(fetch);\n",
+    );
     assert.deepEqual(checkRepository(root).diagnostics, [
-      diagnostic("browser-global-outside-composition", "apps/frontend/src/adapter.ts", "document"),
-      diagnostic("browser-global-outside-composition", "apps/frontend/src/adapter.ts", "fetch"),
+      diagnostic(
+        "browser-global-outside-composition",
+        "apps/frontend/src/features/probe/controller.ts",
+        "HTMLElement",
+      ),
+      diagnostic(
+        "browser-global-outside-composition",
+        "apps/frontend/src/features/probe/controller.ts",
+        "document",
+      ),
+      diagnostic(
+        "browser-global-outside-composition",
+        "apps/frontend/src/features/probe/controller.ts",
+        "fetch",
+      ),
+    ]);
+  });
+});
+
+test("Frontend source paths and Feature imports follow the role structure", () => {
+  withFixture((root) => {
+    writeText(root, "apps/frontend/src/loose.ts", "export {};\n");
+    writeText(
+      root,
+      "apps/frontend/src/features/recipes/controller.ts",
+      'import "../settings/controller.js";\nimport "../../adapters/http/fetch-executor.js";\n',
+    );
+    writeText(root, "apps/frontend/src/features/settings/controller.ts", "export {};\n");
+    assert.deepEqual(checkRepository(root).diagnostics, [
+      diagnostic(
+        "forbidden-feature-adapter-import",
+        "apps/frontend/src/features/recipes/controller.ts",
+        "../../adapters/http/fetch-executor.js",
+      ),
+      diagnostic(
+        "cross-feature-import",
+        "apps/frontend/src/features/recipes/controller.ts",
+        "settings",
+      ),
+      diagnostic(
+        "invalid-frontend-source-path",
+        "apps/frontend/src/loose.ts",
+        "frontend-structure",
+      ),
+    ]);
+  });
+});
+
+test("Shared presentation and Renderers keep inward dependencies", () => {
+  withFixture((root) => {
+    writeText(root, "apps/frontend/src/shared/presentation/table.ts", 'import "@lodya/core";\n');
+    writeText(
+      root,
+      "apps/frontend/src/features/recipes/view.ts",
+      'import "@lodya/core";\nimport "./controller.js";\n',
+    );
+    assert.deepEqual(checkRepository(root).diagnostics, [
+      diagnostic(
+        "forbidden-renderer-import",
+        "apps/frontend/src/features/recipes/view.ts",
+        "./controller.js",
+      ),
+      diagnostic(
+        "forbidden-renderer-import",
+        "apps/frontend/src/features/recipes/view.ts",
+        "@lodya/core",
+      ),
+      diagnostic(
+        "forbidden-shared-import",
+        "apps/frontend/src/shared/presentation/table.ts",
+        "@lodya/core",
+      ),
     ]);
   });
 });

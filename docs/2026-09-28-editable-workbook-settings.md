@@ -192,7 +192,7 @@ The update operation replaces the complete Editable Settings record.
 - Workbook mapping: follow `apps/backend/src/workbook/recipe-sheet.ts`.
 - Unified transaction: follow `apps/backend/src/sqlite/recipe-seed-store.ts`.
 - Network codecs: follow `packages/core/src/recipe-catalog.ts`.
-- Browser controller: follow `apps/frontend/src/recipe-catalog-ui.ts`.
+- Browser controller: follow `apps/frontend/src/features/recipe-catalog/browser.ts`.
 
 ## Constraints and Halt Conditions
 

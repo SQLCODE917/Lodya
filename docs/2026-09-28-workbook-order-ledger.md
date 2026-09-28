@@ -181,7 +181,7 @@ The Order Ledger repeats Order snapshot columns on each visible Order Line row.
 - Workbook mapping: follow `apps/backend/src/workbook/settings-sheet.ts`.
 - Unified seed: follow `packages/core/src/workbook-seed.ts`.
 - SQLite mapping: follow `apps/backend/src/sqlite/recipe-catalog.ts`.
-- Table rendering: follow `apps/frontend/src/table-ui.ts`.
+- Table rendering: follow `apps/frontend/src/shared/presentation/table-frame.ts`.
 
 ## Constraints and Halt Conditions
 

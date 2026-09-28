@@ -172,7 +172,7 @@ Core keeps a missing English or Chinese name and reports a warning.
 
 - Derived view and contract: follow `packages/core/src/customer-menus.ts`.
 - Recipe projection: follow `packages/core/src/recipe-catalog.ts`.
-- Planning Day rendering: follow `apps/frontend/src/customer-menus-ui.ts`.
+- Planning Day rendering: follow `apps/frontend/src/features/customer-menus/view.ts`.
 
 ## Constraints and Halt Conditions
 

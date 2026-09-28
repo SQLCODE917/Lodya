@@ -137,6 +137,25 @@ function moduleSpecifiers(path, source) {
   return [...new Set(specifiers)].sort();
 }
 
+function identifierNames(path, source) {
+  const sourceFile = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  );
+  const names = new Set();
+
+  function visit(node) {
+    if (ts.isIdentifier(node)) names.add(node.text);
+    ts.forEachChild(node, visit);
+  }
+
+  visit(sourceFile);
+  return names;
+}
+
 function productPackage(specifier) {
   const match = /^(@lodya\/[^/]+)(?:\/(.+))?$/.exec(specifier);
   return match === null ? null : { name: match[1], deep: match[2] !== undefined };
@@ -196,11 +215,101 @@ function checkBrowserGlobals(root, diagnostics) {
   const frontend = POLICIES_BY_NAME.get("@lodya/frontend");
   if (frontend === undefined) return;
   for (const sourcePath of listFiles(root, `${frontend.path}/src`, isProductionTypeScript)) {
-    if (sourcePath === `${frontend.path}/src/main.ts`) continue;
+    if (
+      sourcePath === `${frontend.path}/src/app/main.ts` ||
+      /^apps\/frontend\/src\/features\/[^/]+\/browser\.ts$/.test(sourcePath) ||
+      sourcePath.startsWith(`${frontend.path}/src/adapters/`)
+    ) {
+      continue;
+    }
     const source = readFileSync(resolve(root, sourcePath), "utf8");
-    for (const globalName of ["document", "fetch"]) {
-      if (new RegExp(`\\b${globalName}\\b`).test(source)) {
+    const names = identifierNames(sourcePath, source);
+    for (const globalName of [
+      "AbortController",
+      "Element",
+      "Event",
+      "document",
+      "fetch",
+      "FormData",
+      "HTMLElement",
+      "HTMLInputElement",
+      "HTMLOutputElement",
+      "HTMLSelectElement",
+      "HTMLTextAreaElement",
+      "localStorage",
+      "navigator",
+      "ParentNode",
+      "Request",
+      "RequestInit",
+      "Response",
+      "sessionStorage",
+      "SubmitEvent",
+      "window",
+    ]) {
+      if (names.has(globalName)) {
         diagnostics.push(diagnostic("browser-global-outside-composition", sourcePath, globalName));
+      }
+    }
+  }
+}
+
+function relativeModulePath(sourcePath, specifier) {
+  if (!specifier.startsWith(".")) return null;
+  return posix.normalize(posix.join(posix.dirname(sourcePath), specifier));
+}
+
+function frontendFeature(path) {
+  return /^apps\/frontend\/src\/features\/([^/]+)\//.exec(path)?.[1] ?? null;
+}
+
+function checkFrontendOrganization(root, diagnostics) {
+  const frontendRoot = "apps/frontend/src";
+  for (const sourcePath of listFiles(root, frontendRoot, isProductionTypeScript)) {
+    const role =
+      /^apps\/frontend\/src\/features\/[^/]+\/(controller|view-model|view|browser)\.ts$/.exec(
+        sourcePath,
+      )?.[1];
+    const validPath =
+      sourcePath === `${frontendRoot}/vite-env.d.ts` ||
+      sourcePath === `${frontendRoot}/app/main.ts` ||
+      /^apps\/frontend\/src\/adapters\/http\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
+      /^apps\/frontend\/src\/shared\/presentation\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
+      role !== undefined;
+    if (!validPath) {
+      diagnostics.push(
+        diagnostic("invalid-frontend-source-path", sourcePath, "frontend-structure"),
+      );
+    }
+
+    const source = readFileSync(resolve(root, sourcePath), "utf8");
+    const sourceFeature = frontendFeature(sourcePath);
+    for (const specifier of moduleSpecifiers(sourcePath, source)) {
+      const relativeTarget = relativeModulePath(sourcePath, specifier);
+      const targetFeature = relativeTarget === null ? null : frontendFeature(relativeTarget);
+      if (sourceFeature !== null && targetFeature !== null && sourceFeature !== targetFeature) {
+        diagnostics.push(diagnostic("cross-feature-import", sourcePath, targetFeature));
+      }
+      if (
+        sourcePath.startsWith(`${frontendRoot}/shared/`) &&
+        (specifier === "@lodya/core" || relativeTarget?.includes("/features/") === true)
+      ) {
+        diagnostics.push(diagnostic("forbidden-shared-import", sourcePath, specifier));
+      }
+      if (role === "view" && specifier === "@lodya/core") {
+        diagnostics.push(diagnostic("forbidden-renderer-import", sourcePath, specifier));
+      }
+      if (
+        role === "view" &&
+        targetFeature === sourceFeature &&
+        relativeTarget?.endsWith("/view-model.js") === false
+      ) {
+        diagnostics.push(diagnostic("forbidden-renderer-import", sourcePath, specifier));
+      }
+      if (
+        (role === "controller" || role === "view") &&
+        relativeTarget?.includes("/adapters/http/") === true
+      ) {
+        diagnostics.push(diagnostic("forbidden-feature-adapter-import", sourcePath, specifier));
       }
     }
   }
@@ -246,6 +355,12 @@ function checkPackageExports(root, diagnostics) {
   for (const policy of WORKSPACE_POLICIES) {
     const sourcePath = `${policy.path}/package.json`;
     const packageJson = readJson(root, sourcePath);
+    if (policy.name === "@lodya/frontend") {
+      if (packageJson.exports !== undefined) {
+        diagnostics.push(diagnostic("frontend-package-export", sourcePath, "exports"));
+      }
+      continue;
+    }
     const exports = packageJson.exports ?? {};
     const keys = typeof exports === "object" && exports !== null ? Object.keys(exports) : [];
     if (!keys.includes("."))
@@ -332,6 +447,7 @@ export function checkRepository(root) {
   checkImports(root, diagnostics);
   checkCoreOwnedRoutes(root, diagnostics);
   checkBrowserGlobals(root, diagnostics);
+  checkFrontendOrganization(root, diagnostics);
   checkPackageDependencies(root, diagnostics);
   checkPackageExports(root, diagnostics);
   checkProjectReferences(root, diagnostics);

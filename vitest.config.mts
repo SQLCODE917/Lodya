@@ -13,7 +13,7 @@ export default defineConfig({
         "**/*.test.{ts,tsx}",
         "**/src/index.ts",
         "apps/backend/src/production.ts",
-        "apps/frontend/src/main.ts",
+        "apps/frontend/src/app/main.ts",
         "apps/frontend/src/vite-env.d.ts",
       ],
       thresholds: {

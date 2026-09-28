@@ -175,7 +175,7 @@ The edit operation can change the display name.
 
 - Ordered records: follow `packages/core/src/order-ledger.ts`.
 - Transactional edit: follow `apps/backend/src/sqlite/recipe-catalog.ts`.
-- Matrix structure: follow `apps/frontend/src/table-ui.ts`.
+- Matrix structure: follow `apps/frontend/src/shared/presentation/table-frame.ts`.
 
 ## Constraints and Halt Conditions
 

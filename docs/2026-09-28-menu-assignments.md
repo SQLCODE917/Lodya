@@ -204,7 +204,7 @@ Core keeps the Menu Position identifier, Customer identifier, Source Row, and po
 - Aggregate edit: follow `packages/core/src/customer-days.ts`.
 - Seed relationship resolution: follow `packages/core/src/workbook-seed.ts`.
 - Transactional replacement: follow `apps/backend/src/sqlite/recipe-catalog.ts`.
-- Matrix rendering: follow `apps/frontend/src/customer-days-ui.ts`.
+- Matrix rendering: follow `apps/frontend/src/features/customer-days/view.ts`.
 
 ## Constraints and Halt Conditions
 

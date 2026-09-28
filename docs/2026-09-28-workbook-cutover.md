@@ -152,7 +152,7 @@ The verification reports one success line after all comparisons pass.
 
 - Seed orchestration: follow `tools/product/tests/smoke/workbook-recipe-seed.mjs`.
 - Production lifecycle: follow `tools/product/tests/smoke/local-runtime.mjs`.
-- Exact response parsing: follow `apps/frontend/src/network.ts`.
+- Exact response parsing: follow `apps/frontend/src/adapters/http/fetch-executor.ts`.
 - Workbook scope: follow `docs/2026-08-13-modernization.md`.
 
 ## Constraints and Halt Conditions

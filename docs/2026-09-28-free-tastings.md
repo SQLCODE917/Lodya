@@ -165,7 +165,7 @@ Core uses the selected Order Line for address, delivery, quantity, product, and 
 
 - Derived view and contract: follow `packages/core/src/healthy-meals.ts`.
 - Order projection: follow `packages/core/src/order-ledger.ts`.
-- Read-only table: follow `apps/frontend/src/healthy-meals-ui.ts`.
+- Read-only table: follow `apps/frontend/src/features/healthy-meals/view.ts`.
 
 ## Constraints and Halt Conditions
 

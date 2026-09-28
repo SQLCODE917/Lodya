@@ -26,6 +26,11 @@
 - Run the private Workbook conformance check when the ignored Workbook export is available.
 - Run Backend configuration, API, SQLite-open, listener, asset, failure, and shutdown tests.
 - Verify Frontend uses semantic HTML, one CSS Module, and pure workflow controllers.
+- Verify Frontend source uses `app`, `adapters/http`, `shared/presentation`, and Feature folders.
+- Verify each Feature separates Controller, View Model, Renderer, and Browser Adapter roles.
+- Verify Features do not import other Features.
+- Verify Shared Presentation Primitives do not import Core records or Feature modules.
+- Verify Frontend unit tests import narrow role modules and remain beside those modules.
 - Run Recipe Catalog use-case, contract, SQLite, browser, restart, and private Workbook checks.
 - Run Editable Settings mapping, seed, use-case, contract, SQLite, browser, and restart checks.
 - Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.

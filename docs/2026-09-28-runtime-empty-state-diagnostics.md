@@ -225,8 +225,8 @@ HTTP responses contain safe failure messages without adapter names, paths, or st
 - Core contract primitives: follow `packages/core/src/network-contract.ts`.
 - SQLite inspection: follow `apps/backend/src/sqlite/open-database.ts`.
 - HTTP composition: follow `apps/backend/src/api-handler.ts`.
-- Frontend network adapter: follow `apps/frontend/src/network.ts`.
-- Empty table structure: follow `apps/frontend/src/table-ui.ts`.
+- Frontend network adapter: follow `apps/frontend/src/adapters/http/fetch-executor.ts`.
+- Empty table structure: follow `apps/frontend/src/shared/presentation/empty-state.ts`.
 
 ## Constraints and Halt Conditions
 

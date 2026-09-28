@@ -179,7 +179,7 @@ This slice does not create or delete Recipes or Recipe Components.
 - Recipe records: follow `packages/core/src/recipe-seed.ts`.
 - Network codecs: follow `packages/core/src/runtime-status.ts`.
 - SQLite transaction: follow `apps/backend/src/sqlite/recipe-seed-store.ts`.
-- Browser composition: follow `apps/frontend/src/runtime-status-ui.ts`.
+- Browser composition: follow `apps/frontend/src/features/runtime-status/browser.ts`.
 
 ## Constraints and Halt Conditions
 
