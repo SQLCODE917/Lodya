@@ -83,6 +83,7 @@ async function seededMenu() {
 }
 
 test("edits dishes and Display Group through one Menu Position save", async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
   const seeded = await seededMenu();
   const list = LIST_MENU_POSITIONS_CONTRACT.encodeResponse(seeded);
   let submitted: MenuPosition | undefined;
@@ -125,6 +126,23 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
   await page.goto("/#menu-assignments");
   const table = page.getByRole("table", { name: "Menu Assignments by Customer and Planning Day" });
   await expect(table.getByRole("row")).toHaveCount(2);
+  const tableFrame = page.locator("#menu-assignments [data-table-frame]");
+  await expect(tableFrame).toHaveCSS("overflow-x", "auto");
+  const tableFrameWidths = await tableFrame.evaluate((element) => ({
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+  }));
+  expect(tableFrameWidths.scrollWidth).toBeGreaterThan(tableFrameWidths.clientWidth);
+  const scrollLeft = await tableFrame.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+    return element.scrollLeft;
+  });
+  expect(scrollLeft).toBeGreaterThan(0);
+  const pageWidths = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(pageWidths.scrollWidth).toBe(pageWidths.clientWidth);
   await expect(table.getByText("Missing Recipe")).toBeVisible();
   await table.getByLabel("Monday for Test Customer position 1", { exact: true }).fill("");
   await table

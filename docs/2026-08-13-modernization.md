@@ -34,6 +34,8 @@ Recipe Row Warnings is complete.
 
 Fixed Section Navigation is complete.
 
+Full-Width Table Layout is complete.
+
 ## Product Direction
 
 Lodya will replace the Kitchen User's operational spreadsheet workflow.

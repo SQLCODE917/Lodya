@@ -9,6 +9,7 @@ describe("Table Frame", () => {
       headings: ["Name & value"],
       rows: ["<tr><td>trusted row</td></tr>"],
     });
+    expect(html).toContain("<figure data-table-frame>");
     expect(html).toContain("<table>");
     expect(html).toContain("<caption>&lt;Records&gt;</caption>");
     expect(html).toContain('<th scope="col">Name &amp; value</th>');

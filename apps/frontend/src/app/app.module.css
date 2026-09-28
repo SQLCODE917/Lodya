@@ -17,8 +17,8 @@
 
 .application header,
 .application main {
-  width: min(64rem, calc(100% - 2rem));
-  margin-inline: auto;
+  width: auto;
+  margin-inline: 1rem;
 }
 
 .application header {
@@ -187,8 +187,11 @@
   max-width: 32rem;
 }
 
-.application [data-table-scroll] {
+.application [data-table-frame] {
+  max-width: 100%;
+  margin-inline: 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
 }
 
 .application [data-diagnostics] {
@@ -206,7 +209,7 @@
 
   .application [aria-label="Workbook sections"] {
     inset-block-start: 2rem;
-    inset-inline-start: max(0.25rem, calc(50% - 40rem));
+    inset-inline-start: 0.5rem;
     inset-inline-end: auto;
     width: 7.5rem;
     max-height: calc(100vh - 4rem);
@@ -222,5 +225,10 @@
 
   .application [aria-label="Workbook sections"] a {
     white-space: normal;
+  }
+
+  .application header,
+  .application main {
+    margin-inline: 9rem 1rem;
   }
 }

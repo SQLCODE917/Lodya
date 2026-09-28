@@ -53,6 +53,10 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   );
   await expect(page.locator("#recipes")).toBeVisible();
   await expect(page.locator("#settings")).toBeHidden();
+  const tableFrame = page.locator("[data-table-frame]").first();
+  await expect(tableFrame).toHaveCSS("overflow-x", "auto");
+  await expect(tableFrame).toHaveCSS("margin-left", "0px");
+  await expect(tableFrame).toHaveCSS("margin-right", "0px");
 
   await page.getByRole("button", { name: "Edit Morning Congee" }).click();
   await page.getByLabel("Chinese name", { exact: true }).fill("未保存的粥");
@@ -93,11 +97,14 @@ test("keeps fixed navigation outside the main column at wide and narrow widths",
   await expect(navigation.locator("ul")).toHaveCSS("display", "grid");
   const wideNavigationBox = await navigation.boundingBox();
   const wideMainBox = await main.boundingBox();
-  if (wideNavigationBox === null || wideMainBox === null) {
+  const wideViewport = page.viewportSize();
+  if (wideNavigationBox === null || wideMainBox === null || wideViewport === null) {
     throw new Error("Expected wide navigation and main layout boxes.");
   }
   expect(wideNavigationBox.x + wideNavigationBox.width).toBeLessThanOrEqual(wideMainBox.x);
-  expect(wideMainBox.width).toBe(1024);
+  await expect(main).toHaveCSS("max-width", "none");
+  expect(wideMainBox.width).toBeGreaterThan(1024);
+  expect(wideMainBox.x + wideMainBox.width).toBe(wideViewport.width - 16);
 
   await page.setViewportSize({ width: 700, height: 800 });
   await expect(navigation).toHaveCSS("position", "fixed");
@@ -108,4 +115,6 @@ test("keeps fixed navigation outside the main column at wide and narrow widths",
     throw new Error("Expected narrow navigation and main layout boxes.");
   }
   expect(narrowNavigationBox.y + narrowNavigationBox.height).toBeLessThanOrEqual(narrowMainBox.y);
+  expect(narrowMainBox.x).toBe(16);
+  expect(narrowMainBox.x + narrowMainBox.width).toBe(684);
 });

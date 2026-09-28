@@ -10,7 +10,7 @@ export function renderTableFrame(
   const headings = options.headings
     .map((heading) => `<th scope="col">${escapeHtml(heading)}</th>`)
     .join("");
-  return `<figure data-table-scroll>
+  return `<figure data-table-frame>
     <table>
       <caption>${escapeHtml(options.caption)}</caption>
       <thead><tr>${headings}</tr></thead>
