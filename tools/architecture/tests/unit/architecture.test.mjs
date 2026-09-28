@@ -99,9 +99,19 @@ test("Frontend rejects Node and server imports", () => {
 test("Backend and Frontend reject Core-owned route literals", () => {
   withFixture((root) => {
     writeText(root, "apps/backend/src/route.ts", 'export const route = "/api/status";\n');
-    writeText(root, "apps/frontend/src/route.ts", 'export const route = "/api/status";\n');
+    writeText(
+      root,
+      "apps/frontend/src/route.ts",
+      'export const routes = ["/api/recipes", "/api/recipes/update", "/api/status"];\n',
+    );
     assert.deepEqual(checkRepository(root).diagnostics, [
       diagnostic("duplicate-first-party-route", "apps/backend/src/route.ts", "/api/status"),
+      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/recipes"),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/route.ts",
+        "/api/recipes/update",
+      ),
       diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/status"),
     ]);
   });

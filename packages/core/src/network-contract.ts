@@ -15,8 +15,10 @@ export type ContractDiagnosticCode =
   | "BODY_NOT_ALLOWED"
   | "INVALID_CONTENT_TYPE"
   | "INVALID_JSON"
+  | "INVALID_REQUEST"
   | "INVALID_RESPONSE"
   | "METHOD_NOT_ALLOWED"
+  | "PAYLOAD_TOO_LARGE"
   | "ROUTE_NOT_FOUND";
 
 export type ContractDiagnostic = Readonly<{
@@ -38,7 +40,11 @@ export type FirstPartyNetworkContract<RequestValue, ResponseValue> = Readonly<{
   parseResponse(response: WireResponse): ContractParseResult<ResponseValue>;
 }>;
 
-export type ApiFailureCode = "METHOD_NOT_ALLOWED" | "ROUTE_NOT_FOUND";
+export type ApiFailureCode =
+  | "INVALID_REQUEST"
+  | "METHOD_NOT_ALLOWED"
+  | "PAYLOAD_TOO_LARGE"
+  | "ROUTE_NOT_FOUND";
 
 export type ApiFailure = Readonly<{
   error: Readonly<{
@@ -51,6 +57,17 @@ export const METHOD_NOT_ALLOWED_FAILURE = Object.freeze({
   error: Object.freeze({ code: "METHOD_NOT_ALLOWED", message: "Method not allowed." }),
 } as const satisfies ApiFailure);
 
+export const INVALID_REQUEST_FAILURE = Object.freeze({
+  error: Object.freeze({ code: "INVALID_REQUEST", message: "The request is invalid." }),
+} as const satisfies ApiFailure);
+
+export const PAYLOAD_TOO_LARGE_FAILURE = Object.freeze({
+  error: Object.freeze({
+    code: "PAYLOAD_TOO_LARGE",
+    message: "The request body is too large.",
+  }),
+} as const satisfies ApiFailure);
+
 export const ROUTE_NOT_FOUND_FAILURE = Object.freeze({
   error: Object.freeze({
     code: "ROUTE_NOT_FOUND",
@@ -59,7 +76,7 @@ export const ROUTE_NOT_FOUND_FAILURE = Object.freeze({
 } as const satisfies ApiFailure);
 
 export function encodeApiFailure(
-  status: 404 | 405,
+  status: 400 | 404 | 405 | 413,
   failure: ApiFailure,
   headers: Readonly<Record<string, string>> = {},
 ): WireResponse {
@@ -96,11 +113,15 @@ export function parseApiFailure(response: WireResponse): ContractParseResult<Api
   }
   const fields = error as Record<string, unknown>;
   const expected =
-    fields.code === METHOD_NOT_ALLOWED_FAILURE.error.code
-      ? METHOD_NOT_ALLOWED_FAILURE
-      : fields.code === ROUTE_NOT_FOUND_FAILURE.error.code
-        ? ROUTE_NOT_FOUND_FAILURE
-        : null;
+    fields.code === INVALID_REQUEST_FAILURE.error.code
+      ? INVALID_REQUEST_FAILURE
+      : fields.code === METHOD_NOT_ALLOWED_FAILURE.error.code
+        ? METHOD_NOT_ALLOWED_FAILURE
+        : fields.code === PAYLOAD_TOO_LARGE_FAILURE.error.code
+          ? PAYLOAD_TOO_LARGE_FAILURE
+          : fields.code === ROUTE_NOT_FOUND_FAILURE.error.code
+            ? ROUTE_NOT_FOUND_FAILURE
+            : null;
   if (
     expected === null ||
     Object.keys(fields).length !== 2 ||

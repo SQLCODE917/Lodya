@@ -2,6 +2,7 @@ import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import styles from "./app.module.css";
 import { createFetchExecutor } from "./network.js";
+import { mountRecipeCatalog } from "./recipe-catalog-ui.js";
 import { mountRuntimeStatus } from "./runtime-status-ui.js";
 
 const applicationClass = styles.application;
@@ -10,3 +11,4 @@ document.documentElement.classList.add(applicationClass);
 
 const execute = createFetchExecutor(globalThis.fetch.bind(globalThis));
 void mountRuntimeStatus(document, () => execute(RUNTIME_STATUS_CONTRACT, undefined));
+void mountRecipeCatalog(document, execute);

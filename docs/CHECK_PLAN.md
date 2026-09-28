@@ -8,6 +8,7 @@
 - Run `npm run check` for the complete repeatable repository check.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
+- Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.
 - Run the protected Workbook Recipe Seed contract.
 - Verify the product contains only Core, Backend, and Frontend Workspaces.
 - Verify Backend and Frontend import product code only from Core.
@@ -23,7 +24,8 @@
 - Run Workbook Seed command tests and the protected Workbook Recipe Seed contract.
 - Run the private Workbook conformance check when the ignored Workbook export is available.
 - Run Backend configuration, API, SQLite-open, listener, asset, failure, and shutdown tests.
-- Verify Frontend uses semantic HTML, one CSS Module, and narrow status TypeScript.
+- Verify Frontend uses semantic HTML, one CSS Module, and pure workflow controllers.
+- Run Recipe Catalog use-case, contract, SQLite, browser, restart, and private Workbook checks.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

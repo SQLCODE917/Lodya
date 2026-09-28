@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   encodeApiFailure,
+  INVALID_REQUEST_FAILURE,
   METHOD_NOT_ALLOWED_FAILURE,
+  PAYLOAD_TOO_LARGE_FAILURE,
   parseApiFailure,
   ROUTE_NOT_FOUND_FAILURE,
 } from "./network-contract.js";
@@ -107,6 +109,16 @@ describe("Runtime Status Network Contract", () => {
       ok: true,
       value: METHOD_NOT_ALLOWED_FAILURE,
     });
+
+    for (const [status, failure] of [
+      [400, INVALID_REQUEST_FAILURE],
+      [413, PAYLOAD_TOO_LARGE_FAILURE],
+    ] as const) {
+      expect(parseApiFailure(encodeApiFailure(status, failure))).toEqual({
+        ok: true,
+        value: failure,
+      });
+    }
   });
 
   it.each([

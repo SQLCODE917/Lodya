@@ -52,6 +52,74 @@
   background: #fffef8;
 }
 
+.application section + section {
+  margin-block-start: 1.5rem;
+}
+
+.application table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.application caption {
+  padding-block: 0.75rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.application th,
+.application td {
+  padding: 0.5rem;
+  border: 1px solid #b7b6ad;
+  text-align: left;
+  vertical-align: top;
+}
+
+.application tbody tr:nth-child(even) {
+  background: #f5f4ee;
+}
+
+.application button,
+.application input {
+  min-height: 2.25rem;
+  font: inherit;
+}
+
+.application button {
+  padding-inline: 0.75rem;
+  border: 1px solid #315b3d;
+  color: #fff;
+  background: #315b3d;
+  cursor: pointer;
+}
+
+.application input {
+  width: 100%;
+  min-width: 8rem;
+  padding-inline: 0.4rem;
+}
+
+.application fieldset {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+  border: 1px solid #b7b6ad;
+}
+
+.application fieldset > label {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 32rem;
+}
+
+.application [data-table-scroll] {
+  overflow-x: auto;
+}
+
+.application [data-diagnostics] {
+  color: #6a291f;
+}
+
 .application output {
   font-weight: 700;
 }

@@ -4,7 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { RUNTIME_STATUS } from "@lodya/core";
+import {
+  LIST_RECIPES_CONTRACT,
+  RUNTIME_STATUS,
+  UPDATE_RECIPE_CONTRACT,
+  buildRecipeSeed,
+  type RecipeSeedSourceRow,
+  type WireResponse,
+} from "@lodya/core";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -13,6 +20,8 @@ import {
   type LodyaWebRootError,
   startLodyaRuntime,
 } from "./local-runtime.js";
+import { runMigrations } from "./sqlite/migrations.js";
+import { SqliteRecipeSeedStore } from "./sqlite/recipe-seed-store.js";
 
 const runtimes: LodyaRuntime[] = [];
 const directories: string[] = [];
@@ -87,6 +96,92 @@ describe("Local Runtime", () => {
     const unsupported = await fetch(`${runtime.origin}/api/status`, { method: "POST" });
     expect(unsupported.status).toBe(405);
     expect(unsupported.headers.get("allow")).toBe("GET, HEAD");
+  });
+
+  it("lists, updates, and preserves a seeded Recipe across restart", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    database.exec("PRAGMA foreign_keys = ON");
+    runMigrations(database);
+    const source: RecipeSeedSourceRow = {
+      sourceRow: 2,
+      chineseDishName: "粥",
+      rawIngredient: "米",
+      rawAmount: "1 cup",
+      cookedIngredient: null,
+      cookedAmount: null,
+      chineseNote: null,
+      englishDishName: "Congee",
+      englishRawIngredient: "Rice",
+      englishAmount: "1 cup",
+      englishNote: null,
+    };
+    new SqliteRecipeSeedStore(database).initialize(buildRecipeSeed([source]).seed);
+    database.close();
+
+    const first = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(first);
+    const listResponse = await fetch(`${first.origin}${LIST_RECIPES_CONTRACT.path}`);
+    const listParsed = LIST_RECIPES_CONTRACT.parseResponse({
+      status: listResponse.status,
+      headers: { "content-type": listResponse.headers.get("content-type") ?? "" },
+      body: await listResponse.text(),
+    });
+    expect(listParsed.ok).toBe(true);
+    if (!listParsed.ok) return;
+    const listedRecipe = listParsed.value.recipes[0];
+    if (listedRecipe === undefined) throw new Error("Expected one seeded Recipe.");
+    const candidate = { ...listedRecipe, englishName: "Rice Congee" };
+    const request = UPDATE_RECIPE_CONTRACT.encodeRequest(candidate);
+    const updateResponse = await fetch(`${first.origin}${request.path}`, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    const updateWireResponse: WireResponse = {
+      status: updateResponse.status,
+      headers: { "content-type": updateResponse.headers.get("content-type") ?? "" },
+      body: await updateResponse.text(),
+    };
+    expect(UPDATE_RECIPE_CONTRACT.parseResponse(updateWireResponse)).toMatchObject({
+      ok: true,
+      value: { outcome: "updated", recipe: { englishName: "Rice Congee" } },
+    });
+    await first.close();
+    runtimes.splice(runtimes.indexOf(first), 1);
+
+    const second = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(second);
+    const persistedResponse = await fetch(`${second.origin}${LIST_RECIPES_CONTRACT.path}`);
+    expect((await persistedResponse.json()).recipes[0].englishName).toBe("Rice Congee");
+  });
+
+  it("rejects malformed and oversized Recipe requests", async () => {
+    const { runtime } = await start();
+    const malformed = await fetch(`${runtime.origin}${UPDATE_RECIPE_CONTRACT.path}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(malformed.status).toBe(400);
+    expect(await malformed.json()).toEqual({
+      error: { code: "INVALID_REQUEST", message: "The request is invalid." },
+    });
+
+    const oversized = await fetch(`${runtime.origin}${UPDATE_RECIPE_CONTRACT.path}`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: "x".repeat(1_000_001),
+    });
+    expect(oversized.status).toBe(413);
   });
 
   it("serves empty HEAD responses and unknown binary content", async () => {

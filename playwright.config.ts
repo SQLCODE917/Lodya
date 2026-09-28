@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "tools/product/tests/browser",
+  testIgnore: process.env.LODYA_PRIVATE_CONFORMANCE === "1" ? [] : ["**/*.private.spec.ts"],
   outputDir: "build/playwright",
   fullyParallel: false,
   forbidOnly: true,

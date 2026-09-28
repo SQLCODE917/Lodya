@@ -5,7 +5,7 @@ Lodya is a local backoffice tool for a commercial kitchen.
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
 The current product seeds canonical Recipe and Recipe Component records from a private local
-Workbook export.
+Workbook export and lets the Kitchen User edit those records in the Recipe Catalog.
 
 It runs through one local process and three product boundaries.
 
@@ -33,6 +33,7 @@ The root owns the only JavaScript lockfile.
 | `npm run typecheck` | Typecheck all three Workspaces. |
 | `npm test` | Run Workspace coverage, architecture tests, and browser workflows. |
 | `npm run test:browser` | Build and run rendered Frontend workflows in Chromium. |
+| `npm run test:browser:workbook` | Run private browser conformance from the ignored Workbook. |
 | `npm run test:browser:install` | Install the Chromium binary used by browser tests. |
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
@@ -73,3 +74,15 @@ Run `npm run seed:workbook` to initialize canonical Recipe and Recipe Component 
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
 
 The production Local Runtime never reads the Workbook.
+
+## Recipe Catalog flow
+
+1. Run `npm run seed:workbook` once against an empty local database.
+2. Start Lodya and open the local browser URL.
+3. Select a Recipe from the source-ordered Recipe table.
+4. Edit either translation or any Recipe Component text value.
+5. Choose **Save Recipe** to replace that Recipe Aggregate in one SQLite transaction.
+
+Lodya shows missing Chinese or English Recipe names as warnings.
+
+Lodya preserves each Workbook Recipe Key and Source Row during edits.
