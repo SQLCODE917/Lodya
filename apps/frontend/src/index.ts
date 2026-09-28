@@ -1,4 +1,12 @@
 export {
+  INITIAL_FREE_TASTINGS_STATE,
+  mountFreeTastings,
+  reduceFreeTastings,
+  renderFreeTastings,
+  type FreeTastingsAction,
+  type FreeTastingsState,
+} from "./free-tastings-ui.js";
+export {
   INITIAL_HEALTHY_MEALS_STATE,
   mountHealthyMeals,
   reduceHealthyMeals,

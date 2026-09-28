@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The accepted leaf TDD is `docs/2026-09-28-free-tastings.md`.
+There is no active leaf TDD.
 
 The MVP Baseline Reset is complete.
 
@@ -166,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-The Free Tastings TDD is active.
+The Free Tastings slice is complete.
 
 ### Progress Rules
 
@@ -193,8 +193,8 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 8. Customer Menus | Complete | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Core, contract, browser, runtime, and private tests reproduce all eight visible weekday sheets from canonical records. |
 | 9. Production List | Complete | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Core, contract, runtime, browser, and private tests reproduce all eight `DishesByDay` groups plus the bilingual Recipe projections. |
 | 10. Healthy Meals | Complete | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Core, contract, runtime, browser, and private tests reproduce all visible `HealthyMeals` rows, columns, filters, and ordering. |
-| 11. Free Tastings | Next | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Derived View tests reproduce representative `FreeTastings` filters and ordering. |
-| 12. Workbook Cutover | Planned | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | One clean seed writes all canonical records atomically, and the parity checklist confirms every accepted input and output. |
+| 11. Free Tastings | Complete | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Core, contract, runtime, browser, and private tests reproduce all visible `FreeTastings` rows, columns, filters, and ordering. |
+| 12. Workbook Cutover | Next | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | One clean seed writes all canonical records atomically, and the parity checklist confirms every accepted input and output. |
 
 Slice 2 established the shared network boundary without adding a table abstraction.
 
@@ -329,6 +329,9 @@ The current product derives all eight Production Lists from canonical Menu Assig
 without storing a second copy.
 
 The current product derives Healthy Meal Rows from current Orders and Editable Settings without
+storing a second copy.
+
+The current product derives Free Tasting Rows from current Orders and Editable Settings without
 storing a second copy.
 
 ## TDD Status

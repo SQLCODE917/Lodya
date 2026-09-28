@@ -1,4 +1,10 @@
 export {
+  FREE_TASTINGS_CONTRACT,
+  deriveFreeTastings,
+  isFreeTastingRow,
+  type FreeTastingRow,
+} from "./free-tastings.js";
+export {
   HEALTHY_MEALS_CONTRACT,
   deriveHealthyMeals,
   isHealthyMealRow,

@@ -46,6 +46,9 @@
 - Run Healthy Meal SKU, inclusive Created On date, projection, ordering, contract, HTTP, table, and
   private Workbook parity checks.
 - Verify Healthy Meals preserve all nine visible columns and add no canonical table or write path.
+- Run Active Free Tasting SKU, inclusive delivery-date, projection, ordering, contract, HTTP,
+  table, and private Workbook parity checks.
+- Verify Free Tastings preserve all nine visible columns and add no canonical table or write path.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

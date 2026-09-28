@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import {
   CUSTOMER_MENUS_CONTRACT,
+  FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
@@ -250,6 +251,27 @@ describe("Local Runtime", () => {
           healthyMealsNote: "No note",
           freeTastingDueDate: null,
         },
+        {
+          sourceRow: 3,
+          orderNumber: "100",
+          customerEmail: "customer@example.test",
+          firstName: "Local",
+          lastName: "Customer",
+          billingAddress: "Billing",
+          shippingAddress: "Shipping",
+          phone: "555-0100",
+          lineItemQuantity: 1,
+          lineItemProductName: "Free Tasting",
+          lineItemSku: "FREE-NEW",
+          freeTastingDeliveryDate: "2026-02-03",
+          deliveryDayNextWeek: null,
+          healthyMealsDeliveryDate: null,
+          createdOn: "2026-02-02T12:00:00.000Z",
+          recurringDeliveryAddress: "Recurring",
+          recurringCustomerName: null,
+          healthyMealsNote: null,
+          freeTastingDueDate: "Due",
+        },
       ]),
       customers: [],
       menuPositions: [],
@@ -293,6 +315,14 @@ describe("Local Runtime", () => {
         orderNumber: "100",
         lineItemProductName: "Healthy Meal",
         lineItemQuantity: 2,
+      }),
+    ]);
+    const freeTastings = await fetch(`${second.origin}${FREE_TASTINGS_CONTRACT.path}`);
+    expect(await freeTastings.json()).toEqual([
+      expect.objectContaining({
+        orderNumber: "100",
+        lineItemProductName: "Free Tasting",
+        recurringDeliveryAddress: "Recurring",
       }),
     ]);
   });

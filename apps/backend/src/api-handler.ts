@@ -3,6 +3,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import {
   encodeApiFailure,
   CUSTOMER_MENUS_CONTRACT,
+  FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   INVALID_REQUEST_FAILURE,
   LIST_CUSTOMERS_CONTRACT,
@@ -14,6 +15,7 @@ import {
   listOrderLedger,
   listCustomerDays,
   deriveCustomerMenus,
+  deriveFreeTastings,
   deriveHealthyMeals,
   deriveProductionList,
   listMenuPositions,
@@ -176,6 +178,16 @@ export function createApiHandler(
               await deriveHealthyMeals(orderLedger, editableSettings),
             )
           : diagnosticResponse(parsed.diagnostic, HEALTHY_MEALS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === FREE_TASTINGS_CONTRACT.path) {
+        const parsed = FREE_TASTINGS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? FREE_TASTINGS_CONTRACT.encodeResponse(
+              await deriveFreeTastings(orderLedger, editableSettings),
+            )
+          : diagnosticResponse(parsed.diagnostic, FREE_TASTINGS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
