@@ -14,6 +14,7 @@ function rowCount(
   database: DatabaseSync,
   table:
     | "editable_settings"
+    | "customers"
     | "order_lines"
     | "orders"
     | "recipe_components"
@@ -40,7 +41,8 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
         rowCount(this.database, "editable_settings") !== 0 ||
         rowCount(this.database, "setting_skus") !== 0 ||
         rowCount(this.database, "orders") !== 0 ||
-        rowCount(this.database, "order_lines") !== 0
+        rowCount(this.database, "order_lines") !== 0 ||
+        rowCount(this.database, "customers") !== 0
       ) {
         throw new RecipeSeedAlreadyInitializedError();
       }
@@ -155,6 +157,27 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
               line.freeTastingDueDate,
             );
           }
+        }
+        const insertCustomer = this.database.prepare(`
+          INSERT INTO customers (
+            customer_id, display_name, first_source_row, monday, tuesday, wednesday,
+            thursday, friday, saturday, sunday, next_monday
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        for (const customer of seed.customers) {
+          insertCustomer.run(
+            customer.customerId,
+            customer.displayName,
+            customer.firstSourceRow,
+            customer.days.monday,
+            customer.days.tuesday,
+            customer.days.wednesday,
+            customer.days.thursday,
+            customer.days.friday,
+            customer.days.saturday,
+            customer.days.sunday,
+            customer.days.nextMonday,
+          );
         }
       }
       this.database.exec("COMMIT");

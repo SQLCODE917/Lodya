@@ -5,13 +5,17 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import {
+  LIST_CUSTOMERS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   RUNTIME_STATUS,
   UPDATE_RECIPE_CONTRACT,
+  UPDATE_CUSTOMER_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
   buildRecipeSeed,
+  buildCustomerSeed,
+  type CustomerDays,
   type RecipeSeedSourceRow,
   type WireResponse,
 } from "@lodya/core";
@@ -219,6 +223,7 @@ describe("Local Runtime", () => {
         planningDateTo: "2026-01-07",
       },
       orders: [],
+      customers: [],
     });
     database.close();
 
@@ -253,6 +258,68 @@ describe("Local Runtime", () => {
     runtimes.push(second);
     const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
     expect(await persisted.json()).toEqual(candidate);
+  });
+
+  it("updates Customer Meal Plan Days and preserves them across restart", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    runMigrations(database);
+    const emptyDays: CustomerDays = {
+      monday: null,
+      tuesday: null,
+      wednesday: null,
+      thursday: null,
+      friday: null,
+      saturday: null,
+      sunday: null,
+      nextMonday: null,
+    };
+    const customer = buildCustomerSeed([
+      { sourceRow: 2, displayName: "Local Customer", days: emptyDays },
+    ])[0];
+    if (customer === undefined) throw new Error("Expected a Customer fixture.");
+    database
+      .prepare("INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(
+        customer.customerId,
+        customer.displayName,
+        customer.firstSourceRow,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      );
+    database.close();
+
+    const first = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(first);
+    const candidate = { ...customer, days: { ...emptyDays, monday: 12, friday: 4 } };
+    const request = UPDATE_CUSTOMER_CONTRACT.encodeRequest(candidate);
+    const response = await fetch(`${first.origin}${request.path}`, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    expect(response.status).toBe(200);
+    await first.close();
+    runtimes.splice(runtimes.indexOf(first), 1);
+
+    const second = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(second);
+    const persisted = await fetch(`${second.origin}${LIST_CUSTOMERS_CONTRACT.path}`);
+    expect(await persisted.json()).toEqual([candidate]);
   });
 
   it("serves empty HEAD responses and unknown binary content", async () => {
@@ -310,6 +377,7 @@ describe("Local Runtime", () => {
         )
         .all(),
     ).toEqual([
+      { name: "customers" },
       { name: "editable_settings" },
       { name: "order_lines" },
       { name: "orders" },

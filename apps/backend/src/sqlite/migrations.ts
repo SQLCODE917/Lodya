@@ -9,6 +9,7 @@ type Migration = Readonly<{
 export const RECIPE_SCHEMA_VERSION = 1;
 export const SETTINGS_SCHEMA_VERSION = 2;
 export const ORDER_SCHEMA_VERSION = 3;
+export const CUSTOMER_SCHEMA_VERSION = 4;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -97,6 +98,19 @@ const MIGRATIONS: readonly Migration[] = [
       );
 
       CREATE INDEX order_lines_order_source ON order_lines(order_number, source_row);
+    `,
+  },
+  {
+    version: CUSTOMER_SCHEMA_VERSION,
+    name: "customer_meal_plan_days",
+    sql: `
+      CREATE TABLE customers (
+        customer_id TEXT PRIMARY KEY,
+        display_name TEXT NOT NULL,
+        first_source_row INTEGER NOT NULL UNIQUE,
+        monday INTEGER, tuesday INTEGER, wednesday INTEGER, thursday INTEGER,
+        friday INTEGER, saturday INTEGER, sunday INTEGER, next_monday INTEGER
+      );
     `,
   },
 ];

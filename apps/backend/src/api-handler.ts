@@ -3,11 +3,13 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import {
   encodeApiFailure,
   INVALID_REQUEST_FAILURE,
+  LIST_CUSTOMERS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   loadEditableSettings,
   listOrderLedger,
+  listCustomerDays,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
@@ -16,9 +18,12 @@ import {
   RUNTIME_STATUS_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
   UPDATE_SETTINGS_CONTRACT,
+  UPDATE_CUSTOMER_CONTRACT,
   updateEditableSettings,
+  updateCustomerDays,
   updateRecipeCatalog,
   type ContractDiagnostic,
+  type CustomerDaysPort,
   type EditableSettingsPort,
   type OrderLedgerPort,
   type RecipeCatalogPort,
@@ -84,6 +89,7 @@ export function createApiHandler(
   recipeCatalog: RecipeCatalogPort,
   editableSettings: EditableSettingsPort,
   orderLedger: OrderLedgerPort,
+  customerDays: CustomerDaysPort,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -148,6 +154,24 @@ export function createApiHandler(
         const result = parsed.ok
           ? ORDER_LEDGER_CONTRACT.encodeResponse(await listOrderLedger(orderLedger))
           : diagnosticResponse(parsed.diagnostic, ORDER_LEDGER_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === LIST_CUSTOMERS_CONTRACT.path) {
+        const parsed = LIST_CUSTOMERS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? LIST_CUSTOMERS_CONTRACT.encodeResponse(await listCustomerDays(customerDays))
+          : diagnosticResponse(parsed.diagnostic, LIST_CUSTOMERS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === UPDATE_CUSTOMER_CONTRACT.path) {
+        const parsed = UPDATE_CUSTOMER_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? UPDATE_CUSTOMER_CONTRACT.encodeResponse(
+              await updateCustomerDays(parsed.value, customerDays),
+            )
+          : diagnosticResponse(parsed.diagnostic, UPDATE_CUSTOMER_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

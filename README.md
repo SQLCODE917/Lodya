@@ -4,10 +4,11 @@ Lodya is a local backoffice tool for a commercial kitchen.
 
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
-The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, and
-Order Lines from a private local Workbook export.
+The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, Order
+Lines, and Customers with their Meal Plan Days from a private local Workbook export.
 
-The Kitchen User can edit those records through the Recipe Catalog and Editable Settings views.
+The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
+Meal Plan Days views, and review the read-only Order Ledger.
 
 It runs through one local process and three product boundaries.
 
@@ -71,7 +72,8 @@ The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
 
 The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
 
-Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, and their child rows.
+Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, Customers, and their
+child values.
 
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
 
@@ -105,3 +107,14 @@ Lodya preserves SKU order and rejects empty or duplicate values within one group
 3. Review every Workbook column in source-row order.
 
 The MVP keeps Orders read-only because the later Squarespace integration owns automated entry.
+
+## Customer Meal Plan Days flow
+
+1. Run the Workbook Seed to import the `CustomerDays` matrix.
+2. Open Customer Meal Plan Days.
+3. Enter a positive Meal Plan Day or leave a Planning Day blank to represent a skipped day.
+4. Choose **Save** on that Customer's row.
+
+Lodya preserves nonsequential values and treats the final Workbook `Monday` column as Next Monday.
+
+Customer display names can overlap; the imported source row provides the local Customer identity.

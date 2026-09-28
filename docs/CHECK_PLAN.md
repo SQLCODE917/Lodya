@@ -16,7 +16,7 @@
 - Verify Frontend imports no Backend, Node, SQLite, or server module.
 - Verify React, component frameworks, client state frameworks, and global CSS files remain absent.
 - Verify Planner, schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
-- Verify SQLite applies the versioned Recipe schema once and preserves empty canonical tables.
+- Verify SQLite applies all versioned canonical schemas once and preserves empty canonical tables.
 - Run Core Runtime Status contract tests.
 - Run Core Recipe Seed grouping, validation, ordering, and diagnostic tests.
 - Run Workbook Adapter header, row mapping, and source-address tests.
@@ -30,6 +30,9 @@
 - Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
 - Run Order grouping, Workbook mapping, SQLite, HTTP, table, and private conformance checks.
 - Verify the Order Ledger exposes no manual Order write action.
+- Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
+- Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
+- Verify Customer display names are not unique identifiers.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

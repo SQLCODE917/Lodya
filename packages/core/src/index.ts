@@ -1,4 +1,22 @@
 export {
+  LIST_CUSTOMERS_CONTRACT,
+  PLANNING_DAYS,
+  UPDATE_CUSTOMER_CONTRACT,
+  CustomerSeedValidationError,
+  buildCustomerSeed,
+  isCustomer,
+  listCustomerDays,
+  updateCustomerDays,
+  validateCustomer,
+  type Customer,
+  type CustomerDays,
+  type CustomerDaysPort,
+  type CustomerDaysSourceRow,
+  type CustomerDiagnostic,
+  type PlanningDay,
+  type UpdateCustomerResult,
+} from "./customer-days.js";
+export {
   ORDER_LEDGER_CONTRACT,
   OrderSeedValidationError,
   buildOrderSeed,

@@ -1,6 +1,7 @@
 import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import styles from "./app.module.css";
+import { mountCustomerDays } from "./customer-days-ui.js";
 import { mountEditableSettings } from "./editable-settings-ui.js";
 import { createFetchExecutor } from "./network.js";
 import { mountOrderLedger } from "./order-ledger-ui.js";
@@ -16,3 +17,4 @@ void mountRuntimeStatus(document, () => execute(RUNTIME_STATUS_CONTRACT, undefin
 void mountRecipeCatalog(document, execute);
 void mountEditableSettings(document, execute);
 void mountOrderLedger(document, execute);
+void mountCustomerDays(document, execute);

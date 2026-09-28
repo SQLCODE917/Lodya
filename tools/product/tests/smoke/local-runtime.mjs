@@ -78,6 +78,7 @@ try {
       .all()
       .map(({ name }) => name),
     [
+      "customers",
       "editable_settings",
       "order_lines",
       "orders",
@@ -93,6 +94,7 @@ try {
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM setting_skus").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM orders").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM order_lines").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM customers").get().count, 0);
   database.close();
 } finally {
   if (child.exitCode === null) child.kill("SIGKILL");

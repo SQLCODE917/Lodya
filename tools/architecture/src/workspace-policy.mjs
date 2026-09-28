@@ -38,6 +38,8 @@ const DEPENDENCY_SECTIONS = [
   "peerDependencies",
 ];
 const CORE_OWNED_ROUTE_LITERALS = [
+  "/api/customers",
+  "/api/customers/update",
   "/api/orders",
   "/api/recipes",
   "/api/recipes/update",

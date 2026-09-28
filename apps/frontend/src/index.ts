@@ -1,4 +1,13 @@
 export {
+  INITIAL_CUSTOMER_DAYS_STATE,
+  mountCustomerDays,
+  reduceCustomerDays,
+  renderCustomerDays,
+  type CustomerDaysAction,
+  type CustomerDaysEffect,
+  type CustomerDaysState,
+} from "./customer-days-ui.js";
+export {
   INITIAL_ORDER_LEDGER_STATE,
   mountOrderLedger,
   projectOrderLedger,

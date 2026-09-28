@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  CUSTOMER_SCHEMA_VERSION,
   ORDER_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
@@ -56,6 +57,7 @@ describe("Recipe migrations", () => {
       { version: RECIPE_SCHEMA_VERSION, name: "workbook_recipe_catalog" },
       { version: SETTINGS_SCHEMA_VERSION, name: "editable_workbook_settings" },
       { version: ORDER_SCHEMA_VERSION, name: "workbook_order_ledger" },
+      { version: CUSTOMER_SCHEMA_VERSION, name: "customer_meal_plan_days" },
     ]);
     expect(
       database
@@ -254,6 +256,7 @@ describe("SqliteRecipeSeedStore", () => {
           planningDateTo: "2026-01-07",
         },
         orders: [],
+        customers: [],
       }),
     ).toThrow(/injected setting failure/);
     for (const table of [
@@ -263,6 +266,7 @@ describe("SqliteRecipeSeedStore", () => {
       "setting_skus",
       "orders",
       "order_lines",
+      "customers",
     ]) {
       expect(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({
         count: 0,

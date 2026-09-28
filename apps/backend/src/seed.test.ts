@@ -1,4 +1,9 @@
-import type { EditableSettings, RecipeSeedSourceRow, WorkbookSeedStore } from "@lodya/core";
+import type {
+  CustomerDaysSourceRow,
+  EditableSettings,
+  RecipeSeedSourceRow,
+  WorkbookSeedStore,
+} from "@lodya/core";
 import { describe, expect, it, vi } from "vitest";
 
 import { RecipeSeedAlreadyInitializedError } from "./sqlite/recipe-seed-store.js";
@@ -9,6 +14,7 @@ import {
   type SeedCommandDependencies,
 } from "./seed.js";
 import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
+import { WorkbookCustomerDaysSheetError } from "./workbook/customer-days-sheet.js";
 import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
 const VALID_ROW: RecipeSeedSourceRow = {
@@ -33,6 +39,21 @@ const VALID_SETTINGS: EditableSettings = {
   planningDateTo: "2026-01-07",
 };
 
+const VALID_CUSTOMER: CustomerDaysSourceRow = {
+  sourceRow: 2,
+  displayName: "Customer",
+  days: {
+    monday: 1,
+    tuesday: null,
+    wednesday: 3,
+    thursday: null,
+    friday: null,
+    saturday: null,
+    sunday: null,
+    nextMonday: null,
+  },
+};
+
 function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
   const output: string[] = [];
   const errors: string[] = [];
@@ -41,11 +62,13 @@ function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
   const readRecipeSheet = vi.fn(async () => [VALID_ROW]);
   const readSettingsSheet = vi.fn(async () => VALID_SETTINGS);
   const readOrderSheet = vi.fn(async () => []);
+  const readCustomerDaysSheet = vi.fn(async () => [VALID_CUSTOMER]);
   const openStore = vi.fn(async () => ({ store: { initialize }, close }));
   const value: SeedCommandDependencies = {
     readRecipeSheet,
     readSettingsSheet,
     readOrderSheet,
+    readCustomerDaysSheet,
     openStore,
     writeOutput: (message) => output.push(message),
     writeError: (message) => errors.push(message),
@@ -60,6 +83,7 @@ function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
     readRecipeSheet,
     readSettingsSheet,
     readOrderSheet,
+    readCustomerDaysSheet,
     openStore,
   };
 }
@@ -74,6 +98,7 @@ describe("runSeedCommand", () => {
     expect(fake.readRecipeSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.readSettingsSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.readOrderSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
+    expect(fake.readCustomerDaysSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.openStore).toHaveBeenCalledWith(DEFAULT_DATABASE_PATH);
     expect(fake.initialize).toHaveBeenCalledOnce();
     expect(fake.close).toHaveBeenCalledOnce();
@@ -82,6 +107,8 @@ describe("runSeedCommand", () => {
     expect(fake.output.join("\n")).toContain("Recipes: 1");
     expect(fake.output.join("\n")).toContain("Recipe Components: 1");
     expect(fake.output.join("\n")).toContain("Setting Values: 5");
+    expect(fake.output.join("\n")).toContain("Customers: 1");
+    expect(fake.output.join("\n")).toContain("Assigned Meal Plan Days: 2");
     expect(fake.output.join("\n")).toContain("Warnings: 1");
     expect(fake.output.join("\n")).toContain("WARNING MISSING_ENGLISH_NAME Recipes!G2");
   });
@@ -117,6 +144,7 @@ describe("runSeedCommand", () => {
     expect(fake.readRecipeSheet).not.toHaveBeenCalled();
     expect(fake.readSettingsSheet).not.toHaveBeenCalled();
     expect(fake.readOrderSheet).not.toHaveBeenCalled();
+    expect(fake.readCustomerDaysSheet).not.toHaveBeenCalled();
     expect(fake.openStore).not.toHaveBeenCalled();
   });
 
@@ -176,6 +204,33 @@ describe("runSeedCommand", () => {
     expect(fake.initialize).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalledOnce();
     expect(fake.errors.join("\n")).toContain("ERROR DATE_RANGE_INVALID Enum!D3");
+  });
+
+  it("reports an exact CustomerDays cell failure without opening SQLite", async () => {
+    const fake = dependencies({
+      readCustomerDaysSheet: async () => {
+        throw new WorkbookCustomerDaysSheetError("C4", "Invalid Meal Plan Day.");
+      },
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.openStore).not.toHaveBeenCalled();
+    expect(fake.errors.join("\n")).toContain(
+      "ERROR WORKBOOK_CUSTOMER_DAYS_SHEET_INVALID CustomerDays!C4: Invalid Meal Plan Day.",
+    );
+  });
+
+  it("reports Core Customer validation before any write", async () => {
+    const fake = dependencies({
+      readCustomerDaysSheet: async () => [
+        { ...VALID_CUSTOMER, days: { ...VALID_CUSTOMER.days, monday: 0 } },
+      ],
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.initialize).not.toHaveBeenCalled();
+    expect(fake.close).toHaveBeenCalledOnce();
+    expect(fake.errors.join("\n")).toContain("ERROR CUSTOMER_INVALID CustomerDays");
   });
 
   it("reports repeat initialization without a stack trace and closes SQLite", async () => {

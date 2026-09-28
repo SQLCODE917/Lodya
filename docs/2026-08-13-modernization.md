@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The accepted leaf TDD is `docs/2026-09-28-customer-meal-plan-days.md`.
+No leaf TDD is currently active.
 
 The MVP Baseline Reset is complete.
 
@@ -166,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-No implementation TDD is active.
+The next implementation TDD will cover Menu Assignments.
 
 ### Progress Rules
 
@@ -188,8 +188,8 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 3. Recipe Catalog | Complete | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
 | 4. Editable Settings | Complete | Slice 3 | The Kitchen User edits SKU filters and planning dates without editing source code. | Seed and browser tests prove every accepted `Enum` setting remains editable and persists in SQLite. |
 | 5. Order Ledger | Complete | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
-| 6. Customer Meal Plan Days | Next | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
-| 7. Menu Assignments | Planned | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Tests prove `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
+| 6. Customer Meal Plan Days | Complete | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Core, SQLite, browser, restart, seed, and private Workbook tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
+| 7. Menu Assignments | Next | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Tests prove `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
 | 8. Customer Menus | Planned | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Derived View tests reproduce representative weekday-sheet results from canonical records. |
 | 9. Production List | Planned | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Derived View tests reproduce `DishesByDay` quantities, Display Groups, translations, and Recipe warnings. |
 | 10. Healthy Meals | Planned | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Derived View tests reproduce representative `HealthyMeals` filters and ordering. |
