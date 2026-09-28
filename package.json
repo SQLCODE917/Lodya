@@ -31,6 +31,7 @@
     "test:browser:install": "playwright install chromium",
     "smoke:local-runtime": "npm run build && node tools/product/tests/smoke/local-runtime.mjs",
     "smoke:workbook-seed": "npm run build && node tools/product/tests/smoke/workbook-recipe-seed.mjs",
+    "smoke:workbook-cutover": "npm run build && node tools/product/tests/smoke/workbook-cutover.mjs",
     "coverage": "npm test"
   },
   "repository": {

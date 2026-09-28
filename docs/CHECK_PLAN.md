@@ -9,6 +9,7 @@
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
 - Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.
+- Run `npm run smoke:workbook-cutover` for one-seed, production HTTP, and complete response parity.
 - Run the protected Workbook Recipe Seed contract.
 - Verify the product contains only Core, Backend, and Frontend Workspaces.
 - Verify Backend and Frontend import product code only from Core.
@@ -49,6 +50,8 @@
 - Run Active Free Tasting SKU, inclusive delivery-date, projection, ordering, contract, HTTP,
   table, and private Workbook parity checks.
 - Verify Free Tastings preserve all nine visible columns and add no canonical table or write path.
+- Verify `docs/WORKBOOK_PARITY.md` lists every visible sheet and approved exclusion.
+- Verify a failed second seed preserves the complete first seed.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

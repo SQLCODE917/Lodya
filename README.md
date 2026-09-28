@@ -43,7 +43,8 @@ The root owns the only JavaScript lockfile.
 | `npm run test:browser:install` | Install the Chromium binary used by browser tests. |
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
-| `npm run seed:workbook` | Build and initialize Recipe data from the local Workbook once. |
+| `npm run smoke:workbook-cutover` | Seed a temporary database and verify every production query. |
+| `npm run seed:workbook` | Build and initialize all canonical data from the local Workbook once. |
 
 Run `npm run build` before `npm start`.
 
@@ -81,6 +82,9 @@ Positions, and their child values.
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
 
 The production Local Runtime never reads the Workbook.
+
+Run `npm run smoke:workbook-cutover` to verify the ignored Workbook through one temporary seed,
+every production query, and the built Frontend before retiring the Workbook workflow.
 
 ## Recipe Catalog flow
 
