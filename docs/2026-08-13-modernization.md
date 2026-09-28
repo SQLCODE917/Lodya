@@ -14,11 +14,13 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The Repeatable Vertical Slice Guidance TDD is active.
+No implementation TDD is active.
 
 The MVP Baseline Reset is complete.
 
 The Workbook Recipe Seed is complete.
+
+The Repeatable Vertical Slice Guidance is complete.
 
 ## Product Direction
 
@@ -150,6 +152,42 @@ Order customer details remain Order snapshots.
 - Lodya persists canonical records in one local SQLite database.
 - One local HTTP process serves the product without an account workflow.
 
+## Workbook Parity Delivery Sequence
+
+This sequence records delivery order and user outcomes.
+
+Each planned slice requires its own accepted leaf TDD before implementation.
+
+Each seed-expansion slice extends the unified Workbook Seed transaction.
+
+| Slice | Status | User outcome | Workbook source |
+| --- | --- | --- | --- |
+| 0. MVP Baseline Reset | Complete | The operator runs one local SQLite-backed HTTP process without obsolete Planner code. | Existing Lodya runtime |
+| 1. Workbook Recipe Seed | Complete | The operator initializes Recipes and Recipe Components from the private Workbook. | `Recipes` |
+| 2. Shared Network Contract Foundation | Next | The Kitchen User sees runtime status through one Core-owned HTTP contract used by Backend and Frontend. | Existing status flow |
+| 3. Recipe Catalog | Planned | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | `Recipes` |
+| 4. Editable Settings | Planned | The Kitchen User edits SKU filters and planning dates without editing source code. | `Enum` |
+| 5. Order Ledger | Planned | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | `Orders` |
+| 6. Customer Meal Plan Days | Planned | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | `CustomerDays` |
+| 7. Menu Assignments | Planned | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | `Input` |
+| 8. Customer Menus | Planned | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Weekday menu sheets |
+| 9. Production List | Planned | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | `DishesByDay` and `DishesByDayEnglish` |
+| 10. Healthy Meals | Planned | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | `HealthyMeals` |
+| 11. Free Tastings | Planned | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | `FreeTastings` |
+| 12. Workbook Cutover | Planned | The operator seeds an empty database and verifies every MVP input and output before retiring the Workbook. | All accepted visible sheets |
+
+Slice 2 establishes the shared network boundary without adding a table abstraction.
+
+Slice 3 introduces the first record-table implementation for the Recipe Catalog.
+
+Later slices extract a shared table component only after a second concrete use exists.
+
+Slice 12 verifies the final Workbook Seed writes all canonical records in one transaction.
+
+Planner work starts after Slice 12 provides evidence from the implemented domain.
+
+Squarespace Order import starts after MVP and maps vendor records into the Core Order model.
+
 ## MVP Exclusions
 
 The MVP excludes automated Recipe assignment.
@@ -186,9 +224,15 @@ The production runtime serves browser assets and HTTP routes through one listene
 
 Core owns canonical records, intrinsic rules, use cases, Ports, and shared contracts.
 
+Core owns each Lodya HTTP method, route, request codec, response codec, and failure codec.
+
 Backend maps local seed Workbook and SQLite values through explicit boundaries.
 
+Backend owns protocol mechanics and vendor protocol adapters.
+
 Frontend consumes explicit Core contracts.
+
+Frontend owns pure controllers, View Model projectors, renderers, and browser-edge adapters.
 
 The product contains Core, Backend, and Frontend Workspaces.
 

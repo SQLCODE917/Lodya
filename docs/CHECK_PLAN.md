@@ -41,6 +41,9 @@
 
 - Verify TDD structure and requirement-to-acceptance traceability.
 - Verify Task Guide links and cross-references resolve.
+- Verify root Task Routing covers each indexed repeatable task.
+- Verify the Task Guide index contains no retired guide.
+- Verify future slice summaries do not claim acceptance without a leaf TDD.
 - Verify command examples execute.
 - Verify documentation uses canonical terms.
 

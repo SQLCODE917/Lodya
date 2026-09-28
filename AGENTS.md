@@ -25,10 +25,16 @@ Before changing the repository, read:
 | --- | --- |
 | writing a TDD | `docs/agent/writing-tdds.md`, `docs/agent/documentation-style.md` |
 | changing documentation | `docs/agent/documentation-style.md` |
+| implementing an end-to-end Vertical Slice | `docs/agent/vertical-slices.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
 | changing Core | `docs/agent/domain.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
+| adding or changing a Core command or query | `docs/agent/use-cases.md`, `docs/agent/domain.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
 | changing Backend persistence | `docs/agent/adapters.md`, `docs/agent/migrations.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
-| changing Backend HTTP | `docs/agent/api.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
-| changing Frontend | `docs/agent/web.md`, `docs/agent/testing.md` |
+| changing Backend HTTP | `docs/agent/api.md`, `docs/agent/network-contracts.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
+| adding or changing a First-Party Network Contract | `docs/agent/network-contracts.md`, `docs/agent/api.md`, `docs/agent/architecture.md`, `docs/agent/testing.md` |
+| changing Frontend | `docs/agent/web.md`, `docs/agent/network-contracts.md`, `docs/agent/testing.md` |
+| adding or changing a tabular workflow | `docs/agent/tables.md`, `docs/agent/web.md`, `docs/agent/network-contracts.md`, `docs/agent/testing.md` |
+| mapping a Workbook sheet | `docs/agent/workbook-imports.md`, `docs/agent/adapters.md`, `docs/agent/fixtures.md`, `docs/agent/testing.md` |
+| adding or changing a Derived View | `docs/agent/derived-views.md`, `docs/agent/use-cases.md`, `docs/agent/domain.md`, `docs/agent/testing.md` |
 | changing fixtures | `docs/agent/fixtures.md`, `docs/agent/testing.md` |
 | changing the Agent Harness | `docs/agent/harness.md`, `docs/agent/testing.md` |
 | finishing any task | `docs/CHECK_PLAN.md`, `docs/agent/output-format.md` |
@@ -70,7 +76,7 @@ Dependencies point toward Core.
 Backend -> Core <- Frontend
 ```
 
-Core owns domain records, use cases, Ports, and shared boundary types.
+Core owns domain records, use cases, Ports, and First-Party Network Contracts.
 
 Backend owns SQLite, external mapping, HTTP, and runtime composition.
 

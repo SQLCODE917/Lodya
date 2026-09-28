@@ -6,13 +6,21 @@ Provide local, tabular Kitchen User workflows with browser primitives.
 
 ## Boundary
 
-Frontend consumes validated Core contracts.
+Frontend consumes Core DTOs and First-Party Network Contracts.
 
 Semantic HTML owns document structure, forms, tables, focus, and native validation.
 
 CSS Modules own presentation.
 
-TypeScript owns interactions that HTML cannot express.
+Pure controllers own UI state transitions and typed effects.
+
+View Model projectors map Core DTOs into display values.
+
+Renderers produce semantic HTML and dispatch typed user actions.
+
+The DOM adapter owns browser events, `FormData`, focus, and native validation state.
+
+One generic Fetch executor sends and parses requests through Core contract codecs.
 
 ## Forbidden Dependencies
 
@@ -22,6 +30,12 @@ Frontend cannot add a component framework, utility CSS framework, or client stat
 
 Frontend cannot add a login or account workflow.
 
+Renderers cannot call Fetch or contain domain calculations.
+
+Pure controllers cannot import browser APIs.
+
+Frontend cannot duplicate route strings, network DTOs, or route-specific payload parsing.
+
 ## Checks
 
 Run browser tests for visible Kitchen User workflows.
@@ -29,3 +43,5 @@ Run browser tests for visible Kitchen User workflows.
 Run keyboard and automated accessibility tests for interactive views.
 
 Run the production browser build and local runtime smoke test.
+
+Unit test pure controllers and View Model projectors without a browser.
