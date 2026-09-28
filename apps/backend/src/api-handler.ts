@@ -1,38 +1,64 @@
-import type { RequestListener, ServerResponse } from "node:http";
+import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 
-import { RUNTIME_STATUS } from "@lodya/core";
+import {
+  encodeApiFailure,
+  METHOD_NOT_ALLOWED_FAILURE,
+  ROUTE_NOT_FOUND_FAILURE,
+  RUNTIME_STATUS,
+  RUNTIME_STATUS_CONTRACT,
+  type WireRequest,
+  type WireResponse,
+} from "@lodya/core";
 
-function sendJson(response: ServerResponse, status: number, value: unknown, method?: string): void {
-  const body = Buffer.from(`${JSON.stringify(value)}\n`);
-  response.writeHead(status, {
+function toWireRequest(request: IncomingMessage): WireRequest {
+  const headers: Record<string, string> = {};
+  for (const [name, value] of Object.entries(request.headers)) {
+    if (typeof value === "string") headers[name] = value;
+    else if (value !== undefined) headers[name] = value.join(", ");
+  }
+  return {
+    method: request.method ?? "",
+    path: new URL(request.url ?? "/", "http://lodya.local").pathname,
+    headers,
+    body: "",
+  };
+}
+
+function sendWireResponse(
+  response: ServerResponse,
+  wireResponse: WireResponse,
+  method: string,
+): void {
+  const body = Buffer.from(wireResponse.body);
+  response.writeHead(wireResponse.status, {
+    ...wireResponse.headers,
     "content-length": body.byteLength,
-    "content-type": "application/json; charset=utf-8",
   });
   response.end(method === "HEAD" ? undefined : body);
 }
 
 export function createApiHandler(): RequestListener {
   return (request, response) => {
-    const pathname = new URL(request.url ?? "/", "http://lodya.local").pathname;
-    if (pathname === "/api/status") {
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        response.setHeader("allow", "GET, HEAD");
-        sendJson(
-          response,
-          405,
-          { error: { code: "METHOD_NOT_ALLOWED", message: "Method not allowed." } },
-          request.method,
-        );
+    const wireRequest = toWireRequest(request);
+    if (wireRequest.path === RUNTIME_STATUS_CONTRACT.path) {
+      const parsed = RUNTIME_STATUS_CONTRACT.parseRequest(wireRequest);
+      if (!parsed.ok) {
+        const responseValue =
+          parsed.diagnostic.code === "METHOD_NOT_ALLOWED"
+            ? encodeApiFailure(405, METHOD_NOT_ALLOWED_FAILURE, {
+                allow: RUNTIME_STATUS_CONTRACT.allowedMethods.join(", "),
+              })
+            : encodeApiFailure(404, ROUTE_NOT_FOUND_FAILURE);
+        sendWireResponse(response, responseValue, wireRequest.method);
         return;
       }
-      sendJson(response, 200, RUNTIME_STATUS, request.method);
+      sendWireResponse(
+        response,
+        RUNTIME_STATUS_CONTRACT.encodeResponse(RUNTIME_STATUS),
+        wireRequest.method,
+      );
       return;
     }
-    sendJson(
-      response,
-      404,
-      { error: { code: "ROUTE_NOT_FOUND", message: "The requested local route was not found." } },
-      request.method,
-    );
+    sendWireResponse(response, encodeApiFailure(404, ROUTE_NOT_FOUND_FAILURE), wireRequest.method);
   };
 }

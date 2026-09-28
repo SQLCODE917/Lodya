@@ -28,7 +28,7 @@ function sourceFiles(path) {
   return files;
 }
 
-test("the MVP baseline contains only Core, Backend, and Frontend product Workspaces", () => {
+test("the MVP contains only Core, Backend, and Frontend product Workspaces", () => {
   const expected = ["apps/backend", "apps/frontend", "packages/core"];
   const actual = ["apps", "packages"].flatMap((parent) =>
     readdirSync(new URL(`${parent}/`, root))
@@ -41,7 +41,10 @@ test("the MVP baseline contains only Core, Backend, and Frontend product Workspa
   const backend = json("apps/backend/package.json");
   const frontend = json("apps/frontend/package.json");
   assert.deepEqual(core.dependencies ?? {}, {});
-  assert.deepEqual(backend.dependencies, { "@lodya/core": "0.0.0" });
+  assert.deepEqual(backend.dependencies, {
+    "@lodya/core": "0.0.0",
+    "read-excel-file": "9.3.10",
+  });
   assert.deepEqual(frontend.dependencies, { "@lodya/core": "0.0.0" });
 });
 

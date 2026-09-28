@@ -7,6 +7,7 @@
 - Run `npm run build` and verify all three Workspaces and Frontend assets build.
 - Run `npm run check` for the complete repeatable repository check.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
+- Run `npm run test:browser` for rendered Frontend workflows.
 - Run the protected Workbook Recipe Seed contract.
 - Verify the product contains only Core, Backend, and Frontend Workspaces.
 - Verify Backend and Frontend import product code only from Core.

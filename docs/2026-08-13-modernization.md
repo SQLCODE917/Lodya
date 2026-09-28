@@ -14,13 +14,15 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The Shared Network Contract Foundation TDD is active.
+No implementation TDD is active.
 
 The MVP Baseline Reset is complete.
 
 The Workbook Recipe Seed is complete.
 
 The Repeatable Vertical Slice Guidance is complete.
+
+The Shared Network Contract Foundation is complete.
 
 ## Product Direction
 
@@ -164,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-The Shared Network Contract Foundation TDD is active.
+No implementation TDD is active.
 
 ### Progress Rules
 
@@ -182,8 +184,8 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | --- | --- | --- | --- | --- |
 | 0. MVP Baseline Reset | Complete | None | The operator runs one local SQLite-backed HTTP process without obsolete Planner code. | The production smoke test proves one listener, one database, and the three-Workspace boundary. |
 | 1. Workbook Recipe Seed | Complete | Slice 0 | The operator initializes Recipes and Recipe Components from the private Workbook. | Seed tests and private conformance prove exact Recipe grouping, diagnostics, and atomic SQLite writes. |
-| 2. Shared Network Contract Foundation | Next | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while boundary tests reject duplicated route contracts. |
-| 3. Recipe Catalog | Planned | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
+| 2. Shared Network Contract Foundation | Complete | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while browser and boundary tests reject integration drift. |
+| 3. Recipe Catalog | Next | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
 | 4. Editable Settings | Planned | Slice 3 | The Kitchen User edits SKU filters and planning dates without editing source code. | Seed and browser tests prove every accepted `Enum` setting remains editable and persists in SQLite. |
 | 5. Order Ledger | Planned | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
 | 6. Customer Meal Plan Days | Planned | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
@@ -194,7 +196,7 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 11. Free Tastings | Planned | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Derived View tests reproduce representative `FreeTastings` filters and ordering. |
 | 12. Workbook Cutover | Planned | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | One clean seed writes all canonical records atomically, and the parity checklist confirms every accepted input and output. |
 
-Slice 2 establishes the shared network boundary without adding a table abstraction.
+Slice 2 established the shared network boundary without adding a table abstraction.
 
 Slice 3 introduces the first record-table implementation for the Recipe Catalog.
 

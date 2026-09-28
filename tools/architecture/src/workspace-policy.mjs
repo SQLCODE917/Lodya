@@ -37,6 +37,7 @@ const DEPENDENCY_SECTIONS = [
   "optionalDependencies",
   "peerDependencies",
 ];
+const CORE_OWNED_ROUTE_LITERALS = ["/api/status"];
 
 function diagnostic(code, sourcePath, targetPackage) {
   return { code, sourcePath, targetPackage };
@@ -158,6 +159,33 @@ function checkImports(root, diagnostics) {
         ) {
           diagnostics.push(diagnostic("forbidden-frontend-import", sourcePath, specifier));
         }
+      }
+    }
+  }
+}
+
+function checkCoreOwnedRoutes(root, diagnostics) {
+  for (const policy of WORKSPACE_POLICIES.filter(({ name }) => name !== "@lodya/core")) {
+    for (const sourcePath of listFiles(root, `${policy.path}/src`, isProductionTypeScript)) {
+      const source = readFileSync(resolve(root, sourcePath), "utf8");
+      for (const route of CORE_OWNED_ROUTE_LITERALS) {
+        if (source.includes(route)) {
+          diagnostics.push(diagnostic("duplicate-first-party-route", sourcePath, route));
+        }
+      }
+    }
+  }
+}
+
+function checkBrowserGlobals(root, diagnostics) {
+  const frontend = POLICIES_BY_NAME.get("@lodya/frontend");
+  if (frontend === undefined) return;
+  for (const sourcePath of listFiles(root, `${frontend.path}/src`, isProductionTypeScript)) {
+    if (sourcePath === `${frontend.path}/src/main.ts`) continue;
+    const source = readFileSync(resolve(root, sourcePath), "utf8");
+    for (const globalName of ["document", "fetch"]) {
+      if (new RegExp(`\\b${globalName}\\b`).test(source)) {
+        diagnostics.push(diagnostic("browser-global-outside-composition", sourcePath, globalName));
       }
     }
   }
@@ -287,6 +315,8 @@ export function checkRepository(root) {
   const diagnostics = [];
   checkWorkspaceSet(root, diagnostics);
   checkImports(root, diagnostics);
+  checkCoreOwnedRoutes(root, diagnostics);
+  checkBrowserGlobals(root, diagnostics);
   checkPackageDependencies(root, diagnostics);
   checkPackageExports(root, diagnostics);
   checkProjectReferences(root, diagnostics);

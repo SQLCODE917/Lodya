@@ -40,6 +40,10 @@ Frontend cannot duplicate route strings, network DTOs, or route-specific payload
 
 Run browser tests for visible Kitchen User workflows.
 
+Run Browser Workflow Tests against the built Frontend in Playwright Chromium.
+
+Mock API traffic through Playwright routing and Core contract encoders.
+
 Run keyboard and automated accessibility tests for interactive views.
 
 Run the production browser build and local runtime smoke test.

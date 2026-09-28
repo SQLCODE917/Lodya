@@ -16,6 +16,7 @@ Lodya requires Node.js 24 and npm 11.
 ```sh
 nvm use
 npm ci --no-audit --no-fund
+npm run test:browser:install
 ```
 
 The root owns the only JavaScript lockfile.
@@ -30,7 +31,9 @@ The root owns the only JavaScript lockfile.
 | `npm run format` | Format product, documentation, and repository tooling files. |
 | `npm run lint` | Lint the repository. |
 | `npm run typecheck` | Typecheck all three Workspaces. |
-| `npm test` | Run Workspace coverage and architecture tests. |
+| `npm test` | Run Workspace coverage, architecture tests, and browser workflows. |
+| `npm run test:browser` | Build and run rendered Frontend workflows in Chromium. |
+| `npm run test:browser:install` | Install the Chromium binary used by browser tests. |
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
 | `npm run seed:workbook` | Build and initialize Recipe data from the local Workbook once. |

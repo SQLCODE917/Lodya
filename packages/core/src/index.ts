@@ -11,4 +11,24 @@ export {
   type SeedDiagnostic,
   type SeedDiagnosticCode,
 } from "./recipe-seed.js";
-export { RUNTIME_STATUS, isRuntimeStatus, type RuntimeStatus } from "./runtime-status.js";
+export {
+  contractFailure,
+  encodeApiFailure,
+  parseApiFailure,
+  METHOD_NOT_ALLOWED_FAILURE,
+  ROUTE_NOT_FOUND_FAILURE,
+  type ApiFailure,
+  type ApiFailureCode,
+  type ContractDiagnostic,
+  type ContractDiagnosticCode,
+  type ContractParseResult,
+  type FirstPartyNetworkContract,
+  type WireRequest,
+  type WireResponse,
+} from "./network-contract.js";
+export {
+  RUNTIME_STATUS,
+  RUNTIME_STATUS_CONTRACT,
+  isRuntimeStatus,
+  type RuntimeStatus,
+} from "./runtime-status.js";

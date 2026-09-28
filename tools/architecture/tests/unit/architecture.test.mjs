@@ -96,6 +96,28 @@ test("Frontend rejects Node and server imports", () => {
   });
 });
 
+test("Backend and Frontend reject Core-owned route literals", () => {
+  withFixture((root) => {
+    writeText(root, "apps/backend/src/route.ts", 'export const route = "/api/status";\n');
+    writeText(root, "apps/frontend/src/route.ts", 'export const route = "/api/status";\n');
+    assert.deepEqual(checkRepository(root).diagnostics, [
+      diagnostic("duplicate-first-party-route", "apps/backend/src/route.ts", "/api/status"),
+      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/status"),
+    ]);
+  });
+});
+
+test("Frontend keeps browser globals in its composition root", () => {
+  withFixture((root) => {
+    writeText(root, "apps/frontend/src/adapter.ts", "document.title = String(fetch);\n");
+    writeText(root, "apps/frontend/src/main.ts", "document.title = String(fetch);\n");
+    assert.deepEqual(checkRepository(root).diagnostics, [
+      diagnostic("browser-global-outside-composition", "apps/frontend/src/adapter.ts", "document"),
+      diagnostic("browser-global-outside-composition", "apps/frontend/src/adapter.ts", "fetch"),
+    ]);
+  });
+});
+
 test("unknown and deep Workspace imports fail explicitly", () => {
   withFixture((root) => {
     writeText(root, "apps/backend/src/deep.ts", 'import "@lodya/core/internal";\n');

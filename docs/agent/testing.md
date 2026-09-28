@@ -16,6 +16,10 @@ HTTP tests exercise transport contracts.
 
 Browser tests exercise visible Kitchen User workflows.
 
+Browser Workflow Tests execute the built Frontend in Playwright Chromium.
+
+Workbook-backed browser mocks derive from canonical Workbook Seed records.
+
 Protected Acceptance Tests define black-box behavior before implementation begins.
 
 ## Forbidden Dependencies

@@ -4,3 +4,5 @@ build
 dist
 coverage
 .local
+playwright-report
+test-results
