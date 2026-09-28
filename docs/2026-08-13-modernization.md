@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The accepted leaf TDD is `docs/2026-09-28-production-list.md`.
+There is no active leaf TDD.
 
 The MVP Baseline Reset is complete.
 
@@ -166,7 +166,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-The Production List TDD is active.
+The Production List slice is complete.
 
 ### Progress Rules
 
@@ -191,8 +191,8 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 6. Customer Meal Plan Days | Complete | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Core, SQLite, browser, restart, seed, and private Workbook tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
 | 7. Menu Assignments | Complete | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Core, seed, SQLite, browser, restart, and private Workbook tests prove exact `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
 | 8. Customer Menus | Complete | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Core, contract, browser, runtime, and private tests reproduce all eight visible weekday sheets from canonical records. |
-| 9. Production List | Next | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Derived View tests reproduce `DishesByDay` quantities, Display Groups, translations, and Recipe warnings. |
-| 10. Healthy Meals | Planned | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Derived View tests reproduce representative `HealthyMeals` filters and ordering. |
+| 9. Production List | Complete | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Core, contract, runtime, browser, and private tests reproduce all eight `DishesByDay` groups plus the bilingual Recipe projections. |
+| 10. Healthy Meals | Next | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Derived View tests reproduce representative `HealthyMeals` filters and ordering. |
 | 11. Free Tastings | Planned | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Derived View tests reproduce representative `FreeTastings` filters and ordering. |
 | 12. Workbook Cutover | Planned | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | One clean seed writes all canonical records atomically, and the parity checklist confirms every accepted input and output. |
 
@@ -321,11 +321,12 @@ names as non-fatal warnings.
 
 Git history contains the removed Recipe, Customer, schedule, Kitchen Plan, and Planner prototypes.
 
-The current product lacks Order and Order Line records.
-
 The current product contains one validated and transactional Workbook Seed command.
 
 The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
+
+The current product derives all eight Production Lists from canonical Menu Assignments and Recipes
+without storing a second copy.
 
 ## TDD Status
 

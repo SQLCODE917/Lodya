@@ -13,10 +13,12 @@ import {
   listOrderLedger,
   listCustomerDays,
   deriveCustomerMenus,
+  deriveProductionList,
   listMenuPositions,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
+  PRODUCTION_LIST_CONTRACT,
   ROUTE_NOT_FOUND_FAILURE,
   RUNTIME_STATUS,
   RUNTIME_STATUS_CONTRACT,
@@ -198,6 +200,16 @@ export function createApiHandler(
               await deriveCustomerMenus(customerDays, menuPositions),
             )
           : diagnosticResponse(parsed.diagnostic, CUSTOMER_MENUS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === PRODUCTION_LIST_CONTRACT.path) {
+        const parsed = PRODUCTION_LIST_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? PRODUCTION_LIST_CONTRACT.encodeResponse(
+              await deriveProductionList(menuPositions, recipeCatalog),
+            )
+          : diagnosticResponse(parsed.diagnostic, PRODUCTION_LIST_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

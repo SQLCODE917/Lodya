@@ -10,7 +10,8 @@ export.
 
 The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
 Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
-The Kitchen User can also review derived Customer Menus for every Planning Day.
+The Kitchen User can also review derived Customer Menus and Production Lists for every Planning
+Day.
 
 It runs through one local process and three product boundaries.
 
@@ -141,3 +142,13 @@ Blank dish cells remain empty and the final Workbook `Monday` column remains Nex
 Lodya labels a blank Meal Plan Day as skipped without hiding any entered dishes.
 
 Customer Menus are derived from current Customer and Menu Assignment records and add no stored copy.
+
+## Production List flow
+
+1. Open Production List after the Workbook Seed completes.
+2. Select Monday through Sunday or Next Monday with the native Planning Day control.
+3. Review exact dish quantities, Display Groups, bilingual names, and preparation summaries.
+
+Lodya counts each dish across the complete Planning Day while preserving a separate row for each
+Display Group, matching the Workbook formulas. Missing Recipes and translations remain visible
+warnings. Production Lists are derived and add no stored copy.

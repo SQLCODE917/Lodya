@@ -1,4 +1,13 @@
 export {
+  INITIAL_PRODUCTION_LIST_STATE,
+  mountProductionList,
+  reduceProductionList,
+  renderProductionList,
+  type ProductionListAction,
+  type ProductionListEffect,
+  type ProductionListState,
+} from "./production-list-ui.js";
+export {
   INITIAL_CUSTOMER_MENUS_STATE,
   mountCustomerMenus,
   reduceCustomerMenus,

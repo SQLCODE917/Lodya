@@ -44,6 +44,7 @@ const CORE_OWNED_ROUTE_LITERALS = [
   "/api/menu-positions",
   "/api/menu-positions/update",
   "/api/orders",
+  "/api/production-list",
   "/api/recipes",
   "/api/recipes/update",
   "/api/settings",

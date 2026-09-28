@@ -7,6 +7,7 @@ import { mountEditableSettings } from "./editable-settings-ui.js";
 import { createFetchExecutor } from "./network.js";
 import { mountMenuAssignments } from "./menu-assignments-ui.js";
 import { mountOrderLedger } from "./order-ledger-ui.js";
+import { mountProductionList } from "./production-list-ui.js";
 import { mountRecipeCatalog } from "./recipe-catalog-ui.js";
 import { mountRuntimeStatus } from "./runtime-status-ui.js";
 
@@ -22,3 +23,4 @@ void mountOrderLedger(document, execute);
 void mountCustomerDays(document, execute);
 void mountMenuAssignments(document, execute);
 void mountCustomerMenus(document, execute);
+void mountProductionList(document, execute);

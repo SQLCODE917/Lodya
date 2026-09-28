@@ -11,6 +11,7 @@ import {
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
+  PRODUCTION_LIST_CONTRACT,
   RUNTIME_STATUS,
   UPDATE_RECIPE_CONTRACT,
   UPDATE_CUSTOMER_CONTRACT,
@@ -393,6 +394,15 @@ describe("Local Runtime", () => {
       mealPlanDay: null,
       items: [{ dishName: "Known", position: 1, recipeSourceKey: "zh:Known" }],
     });
+    const production = await fetch(`${second.origin}${PRODUCTION_LIST_CONTRACT.path}`);
+    expect((await production.json()).lists.tuesday).toEqual([
+      expect.objectContaining({
+        displayGroup: 4,
+        dishName: "Known",
+        englishName: "Known",
+        quantity: 1,
+      }),
+    ]);
   });
 
   it("serves empty HEAD responses and unknown binary content", async () => {

@@ -39,6 +39,10 @@
 - Run Customer Menu derivation, contract, HTTP, selector, and private Workbook parity checks.
 - Verify all eight Planning Days preserve Customer order, Menu Position order, and skipped days.
 - Verify Customer Menus add no canonical table or write path.
+- Run Production List aggregation, bilingual Recipe projection, contract, HTTP, selector, and
+  private Workbook parity checks.
+- Verify Production Lists count exact dish occurrences across a Planning Day, preserve separate
+  Display Groups, and add no canonical table or write path.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

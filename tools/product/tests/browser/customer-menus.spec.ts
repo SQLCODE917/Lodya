@@ -117,7 +117,10 @@ test("selects a Customer Menu day and preserves dishes for a skipped day", async
 
   await page.goto("/");
   await expect(page.getByRole("table", { name: "Monday Customer Menus" })).toContainText("Day 1");
-  await page.getByLabel("Planning Day").selectOption("tuesday");
+  await page
+    .getByRole("region", { name: "Customer Menus" })
+    .getByLabel("Planning Day")
+    .selectOption("tuesday");
   const table = page.getByRole("table", { name: "Tuesday Customer Menus" });
   await expect(table).toContainText("Skipped");
   await expect(table).toContainText("Missing Dish");

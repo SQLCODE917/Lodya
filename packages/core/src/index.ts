@@ -1,4 +1,12 @@
 export {
+  PRODUCTION_LIST_CONTRACT,
+  deriveProductionList,
+  isProductionListSnapshot,
+  type ProductionListRow,
+  type ProductionListSnapshot,
+  type ProductionListWarning,
+} from "./production-list.js";
+export {
   CUSTOMER_MENUS_CONTRACT,
   deriveCustomerMenus,
   isCustomerMenusSnapshot,
