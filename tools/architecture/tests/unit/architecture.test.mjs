@@ -102,7 +102,7 @@ test("Backend and Frontend reject Core-owned route literals", () => {
     writeText(
       root,
       "apps/frontend/src/route.ts",
-      'export const routes = ["/api/recipes", "/api/recipes/update", "/api/status"];\n',
+      'export const routes = ["/api/recipes", "/api/recipes/update", "/api/settings", "/api/settings/update", "/api/status"];\n',
     );
     assert.deepEqual(checkRepository(root).diagnostics, [
       diagnostic("duplicate-first-party-route", "apps/backend/src/route.ts", "/api/status"),
@@ -111,6 +111,12 @@ test("Backend and Frontend reject Core-owned route literals", () => {
         "duplicate-first-party-route",
         "apps/frontend/src/route.ts",
         "/api/recipes/update",
+      ),
+      diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/settings"),
+      diagnostic(
+        "duplicate-first-party-route",
+        "apps/frontend/src/route.ts",
+        "/api/settings/update",
       ),
       diagnostic("duplicate-first-party-route", "apps/frontend/src/route.ts", "/api/status"),
     ]);

@@ -26,6 +26,8 @@
 - Run Backend configuration, API, SQLite-open, listener, asset, failure, and shutdown tests.
 - Verify Frontend uses semantic HTML, one CSS Module, and pure workflow controllers.
 - Run Recipe Catalog use-case, contract, SQLite, browser, restart, and private Workbook checks.
+- Run Editable Settings mapping, seed, use-case, contract, SQLite, browser, and restart checks.
+- Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
 - Run `npm run smoke:local-runtime` against the built production runtime.
 - Verify the root development and production commands start one HTTP process.
 

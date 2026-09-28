@@ -1,4 +1,18 @@
 export {
+  LOAD_SETTINGS_CONTRACT,
+  UPDATE_SETTINGS_CONTRACT,
+  isEditableSettings,
+  loadEditableSettings,
+  updateEditableSettings,
+  validateEditableSettings,
+  type EditableSettings,
+  type EditableSettingsPort,
+  type SettingsDiagnostic,
+  type SettingsField,
+  type UpdateSettingsResult,
+  type ValidateSettingsResult,
+} from "./editable-settings.js";
+export {
   LIST_RECIPES_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
   isRecipe,
@@ -49,3 +63,10 @@ export {
   isRuntimeStatus,
   type RuntimeStatus,
 } from "./runtime-status.js";
+export {
+  WorkbookSettingsValidationError,
+  seedWorkbook,
+  type WorkbookSeed,
+  type WorkbookSeedReport,
+  type WorkbookSeedStore,
+} from "./workbook-seed.js";

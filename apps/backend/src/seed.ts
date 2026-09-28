@@ -1,10 +1,13 @@
 import {
   RecipeSeedValidationError,
-  seedRecipeCatalog,
-  type RecipeSeedReport,
+  WorkbookSettingsValidationError,
+  seedWorkbook,
+  type EditableSettings,
   type RecipeSeedSourceRow,
-  type RecipeSeedStore,
   type SeedDiagnostic,
+  type SettingsDiagnostic,
+  type WorkbookSeedReport,
+  type WorkbookSeedStore,
 } from "@lodya/core";
 import { pathToFileURL } from "node:url";
 
@@ -14,18 +17,21 @@ import {
   SqliteRecipeSeedStore,
 } from "./sqlite/recipe-seed-store.js";
 import { readRecipeSheet } from "./workbook/read-recipe-sheet.js";
+import { readSettingsSheet } from "./workbook/read-settings-sheet.js";
 import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
+import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
 export const DEFAULT_WORKBOOK_PATH = ".local/seed/lodya-workbook.xlsx";
 export const DEFAULT_DATABASE_PATH = ".local/lodya.sqlite";
 
 type OpenedSeedStore = Readonly<{
-  store: RecipeSeedStore;
+  store: WorkbookSeedStore;
   close(): void;
 }>;
 
 export type SeedCommandDependencies = Readonly<{
   readRecipeSheet(path: string): Promise<readonly RecipeSeedSourceRow[]>;
+  readSettingsSheet(path: string): Promise<EditableSettings>;
   openStore(path: string): Promise<OpenedSeedStore>;
   writeOutput(message: string): void;
   writeError(message: string): void;
@@ -67,11 +73,12 @@ function formatDiagnostic(diagnostic: SeedDiagnostic): string {
   return `${diagnostic.severity.toUpperCase()} ${diagnostic.code} ${diagnostic.sheet}!${diagnostic.cell}: ${diagnostic.message}`;
 }
 
-function formatSummary(status: "imported" | "rejected", report: RecipeSeedReport): string {
+function formatSummary(status: "imported" | "rejected", report: WorkbookSeedReport): string {
   return [
     `Workbook Recipe Seed: ${status}`,
     `Recipes: ${report.recipeCount}`,
     `Recipe Components: ${report.componentCount}`,
+    `Setting Values: ${report.settingValueCount}`,
     `Warnings: ${report.warningCount}`,
     `Errors: ${report.errorCount}`,
     ...report.diagnostics.map(formatDiagnostic),
@@ -83,6 +90,7 @@ function formatFailure(message: string): string {
     "Workbook Recipe Seed: rejected",
     "Recipes: 0",
     "Recipe Components: 0",
+    "Setting Values: 0",
     "Warnings: 0",
     "Errors: 1",
     message,
@@ -99,19 +107,33 @@ async function defaultOpenStore(path: string): Promise<OpenedSeedStore> {
 
 const DEFAULT_DEPENDENCIES: SeedCommandDependencies = {
   readRecipeSheet,
+  readSettingsSheet,
   openStore: defaultOpenStore,
   writeOutput: (message) => process.stdout.write(`${message}\n`),
   writeError: (message) => process.stderr.write(`${message}\n`),
 };
 
-function rejectedReport(diagnostics: readonly SeedDiagnostic[]): RecipeSeedReport {
+function rejectedReport(diagnostics: readonly SeedDiagnostic[]): WorkbookSeedReport {
   return {
     recipeCount: 0,
     componentCount: 0,
+    settingValueCount: 0,
     warningCount: diagnostics.filter(({ severity }) => severity === "warning").length,
     errorCount: diagnostics.filter(({ severity }) => severity === "error").length,
     diagnostics,
   };
+}
+
+function settingsCell(diagnostic: SettingsDiagnostic): string {
+  if (diagnostic.field === "planningDateFrom") return "D2";
+  if (diagnostic.field === "planningDateTo") return "D3";
+  const column =
+    diagnostic.field === "freeTastingSkus"
+      ? "A"
+      : diagnostic.field === "oneDayTastingSkus"
+        ? "B"
+        : "C";
+  return `${column}${(diagnostic.index ?? 0) + 2}`;
 }
 
 export async function runSeedCommand(
@@ -121,9 +143,12 @@ export async function runSeedCommand(
   let openedStore: OpenedSeedStore | undefined;
   try {
     const { workbookPath, databasePath } = parseArguments(argv);
-    const sourceRows = await dependencies.readRecipeSheet(workbookPath);
+    const [sourceRows, settings] = await Promise.all([
+      dependencies.readRecipeSheet(workbookPath),
+      dependencies.readSettingsSheet(workbookPath),
+    ]);
     openedStore = await dependencies.openStore(databasePath);
-    const report = await seedRecipeCatalog(sourceRows, openedStore.store);
+    const report = await seedWorkbook(sourceRows, settings, openedStore.store);
     dependencies.writeOutput(formatSummary("imported", report));
     return 0;
   } catch (error) {
@@ -131,7 +156,31 @@ export async function runSeedCommand(
       dependencies.writeError(formatSummary("rejected", rejectedReport(error.diagnostics)));
       return 1;
     }
+    if (error instanceof WorkbookSettingsValidationError) {
+      const details = error.diagnostics.map(
+        (diagnostic) =>
+          `ERROR ${diagnostic.code} Enum!${settingsCell(diagnostic)}: ${diagnostic.message}`,
+      );
+      dependencies.writeError(
+        [
+          "Workbook Recipe Seed: rejected",
+          "Recipes: 0",
+          "Recipe Components: 0",
+          "Setting Values: 0",
+          "Warnings: 0",
+          `Errors: ${details.length}`,
+          ...details,
+        ].join("\n"),
+      );
+      return 1;
+    }
     if (error instanceof WorkbookRecipeSheetError) {
+      dependencies.writeError(
+        formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
+      );
+      return 1;
+    }
+    if (error instanceof WorkbookSettingsSheetError) {
       dependencies.writeError(
         formatFailure(`ERROR ${error.code} ${error.sheet}!${error.cell}: ${error.message}`),
       );

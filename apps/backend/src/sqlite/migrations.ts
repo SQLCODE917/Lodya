@@ -7,6 +7,7 @@ type Migration = Readonly<{
 }>;
 
 export const RECIPE_SCHEMA_VERSION = 1;
+export const SETTINGS_SCHEMA_VERSION = 2;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -40,6 +41,27 @@ const MIGRATIONS: readonly Migration[] = [
 
       CREATE INDEX recipe_components_recipe_source
         ON recipe_components(recipe_id, source_row);
+    `,
+  },
+  {
+    version: SETTINGS_SCHEMA_VERSION,
+    name: "editable_workbook_settings",
+    sql: `
+      CREATE TABLE editable_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        planning_date_from TEXT NOT NULL,
+        planning_date_to TEXT NOT NULL
+      );
+
+      CREATE TABLE setting_skus (
+        category TEXT NOT NULL CHECK (
+          category IN ('free_tasting', 'one_day_tasting', 'healthy_meal')
+        ),
+        position INTEGER NOT NULL CHECK (position >= 0),
+        sku TEXT NOT NULL CHECK (length(sku) > 0),
+        PRIMARY KEY (category, position),
+        UNIQUE (category, sku)
+      );
     `,
   },
 ];

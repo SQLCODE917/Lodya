@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { RecipeSeedSourceRow } from "./recipe-seed.js";
+import { WorkbookSettingsValidationError, seedWorkbook } from "./workbook-seed.js";
+
+const ROW: RecipeSeedSourceRow = {
+  sourceRow: 2,
+  chineseDishName: "粥",
+  rawIngredient: "米",
+  rawAmount: null,
+  cookedIngredient: null,
+  cookedAmount: null,
+  chineseNote: null,
+  englishDishName: "Congee",
+  englishRawIngredient: "Rice",
+  englishAmount: null,
+  englishNote: null,
+};
+
+const SETTINGS = {
+  freeTastingSkus: ["FREE"],
+  oneDayTastingSkus: ["ONE"],
+  healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
+  planningDateFrom: "2026-01-01",
+  planningDateTo: "2026-01-07",
+} as const;
+
+describe("Workbook Seed", () => {
+  it("validates and writes Recipes and Editable Settings once", async () => {
+    const initialize = vi.fn();
+    await expect(seedWorkbook([ROW], SETTINGS, { initialize })).resolves.toMatchObject({
+      recipeCount: 1,
+      componentCount: 1,
+      settingValueCount: 6,
+      errorCount: 0,
+    });
+    expect(initialize).toHaveBeenCalledOnce();
+    expect(initialize.mock.calls[0]?.[0]).toMatchObject({
+      recipes: [{ sourceKey: "zh:粥" }],
+      settings: SETTINGS,
+    });
+  });
+
+  it("rejects settings before calling the Store", async () => {
+    const initialize = vi.fn();
+    await expect(
+      seedWorkbook(
+        [ROW],
+        { ...SETTINGS, planningDateFrom: "2026-02-02", planningDateTo: "2026-02-01" },
+        { initialize },
+      ),
+    ).rejects.toBeInstanceOf(WorkbookSettingsValidationError);
+    expect(initialize).not.toHaveBeenCalled();
+  });
+});

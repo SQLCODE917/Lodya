@@ -1,4 +1,4 @@
-import type { RecipeSeed, RecipeSeedStore } from "@lodya/core";
+import type { RecipeSeed, RecipeSeedStore, WorkbookSeed, WorkbookSeedStore } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 export class RecipeSeedAlreadyInitializedError extends Error {
@@ -10,22 +10,29 @@ export class RecipeSeedAlreadyInitializedError extends Error {
   }
 }
 
-function rowCount(database: DatabaseSync, table: "recipes" | "recipe_components"): number {
+function rowCount(
+  database: DatabaseSync,
+  table: "editable_settings" | "recipe_components" | "recipes" | "setting_skus",
+): number {
   const result = database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
     count: number;
   };
   return result.count;
 }
 
-export class SqliteRecipeSeedStore implements RecipeSeedStore {
+export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore {
   constructor(private readonly database: DatabaseSync) {}
 
-  initialize(seed: RecipeSeed): void {
+  initialize(seed: RecipeSeed): void;
+  initialize(seed: WorkbookSeed): void;
+  initialize(seed: RecipeSeed | WorkbookSeed): void {
     this.database.exec("BEGIN IMMEDIATE");
     try {
       if (
         rowCount(this.database, "recipes") !== 0 ||
-        rowCount(this.database, "recipe_components") !== 0
+        rowCount(this.database, "recipe_components") !== 0 ||
+        rowCount(this.database, "editable_settings") !== 0 ||
+        rowCount(this.database, "setting_skus") !== 0
       ) {
         throw new RecipeSeedAlreadyInitializedError();
       }
@@ -78,6 +85,25 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore {
             component.englishAmount,
             component.englishNote,
           );
+        }
+      }
+      if ("settings" in seed) {
+        this.database
+          .prepare(
+            "INSERT INTO editable_settings (id, planning_date_from, planning_date_to) VALUES (1, ?, ?)",
+          )
+          .run(seed.settings.planningDateFrom, seed.settings.planningDateTo);
+        const insertSku = this.database.prepare(
+          "INSERT INTO setting_skus (category, position, sku) VALUES (?, ?, ?)",
+        );
+        for (const [category, values] of [
+          ["free_tasting", seed.settings.freeTastingSkus],
+          ["one_day_tasting", seed.settings.oneDayTastingSkus],
+          ["healthy_meal", seed.settings.healthyMealSkus],
+        ] as const) {
+          values.forEach((sku, position) => {
+            insertSku.run(category, position, sku);
+          });
         }
       }
       this.database.exec("COMMIT");

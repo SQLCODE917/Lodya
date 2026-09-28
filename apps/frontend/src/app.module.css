@@ -85,6 +85,14 @@
   font: inherit;
 }
 
+.application textarea {
+  width: 100%;
+  min-width: 14rem;
+  padding: 0.4rem;
+  font: inherit;
+  resize: vertical;
+}
+
 .application button {
   padding-inline: 0.75rem;
   border: 1px solid #315b3d;

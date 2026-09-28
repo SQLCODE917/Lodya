@@ -1,4 +1,4 @@
-import type { RecipeSeedSourceRow, RecipeSeedStore } from "@lodya/core";
+import type { EditableSettings, RecipeSeedSourceRow, WorkbookSeedStore } from "@lodya/core";
 import { describe, expect, it, vi } from "vitest";
 
 import { RecipeSeedAlreadyInitializedError } from "./sqlite/recipe-seed-store.js";
@@ -9,6 +9,7 @@ import {
   type SeedCommandDependencies,
 } from "./seed.js";
 import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
+import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
 const VALID_ROW: RecipeSeedSourceRow = {
   sourceRow: 2,
@@ -24,21 +25,40 @@ const VALID_ROW: RecipeSeedSourceRow = {
   englishNote: null,
 };
 
+const VALID_SETTINGS: EditableSettings = {
+  freeTastingSkus: ["FREE"],
+  oneDayTastingSkus: ["ONE-DAY"],
+  healthyMealSkus: ["HEALTHY"],
+  planningDateFrom: "2026-01-01",
+  planningDateTo: "2026-01-07",
+};
+
 function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
   const output: string[] = [];
   const errors: string[] = [];
   const close = vi.fn();
-  const initialize = vi.fn<RecipeSeedStore["initialize"]>();
+  const initialize = vi.fn<WorkbookSeedStore["initialize"]>();
   const readRecipeSheet = vi.fn(async () => [VALID_ROW]);
+  const readSettingsSheet = vi.fn(async () => VALID_SETTINGS);
   const openStore = vi.fn(async () => ({ store: { initialize }, close }));
   const value: SeedCommandDependencies = {
     readRecipeSheet,
+    readSettingsSheet,
     openStore,
     writeOutput: (message) => output.push(message),
     writeError: (message) => errors.push(message),
     ...overrides,
   };
-  return { value, output, errors, close, initialize, readRecipeSheet, openStore };
+  return {
+    value,
+    output,
+    errors,
+    close,
+    initialize,
+    readRecipeSheet,
+    readSettingsSheet,
+    openStore,
+  };
 }
 
 describe("runSeedCommand", () => {
@@ -49,6 +69,7 @@ describe("runSeedCommand", () => {
 
     expect(exitCode).toBe(0);
     expect(fake.readRecipeSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
+    expect(fake.readSettingsSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
     expect(fake.openStore).toHaveBeenCalledWith(DEFAULT_DATABASE_PATH);
     expect(fake.initialize).toHaveBeenCalledOnce();
     expect(fake.close).toHaveBeenCalledOnce();
@@ -56,6 +77,7 @@ describe("runSeedCommand", () => {
     expect(fake.output.join("\n")).toContain("Workbook Recipe Seed: imported");
     expect(fake.output.join("\n")).toContain("Recipes: 1");
     expect(fake.output.join("\n")).toContain("Recipe Components: 1");
+    expect(fake.output.join("\n")).toContain("Setting Values: 5");
     expect(fake.output.join("\n")).toContain("Warnings: 1");
     expect(fake.output.join("\n")).toContain("WARNING MISSING_ENGLISH_NAME Recipes!G2");
   });
@@ -89,6 +111,7 @@ describe("runSeedCommand", () => {
     expect(fake.errors[0]).toContain("Errors: 1");
     expect(fake.errors[0]).toContain(message);
     expect(fake.readRecipeSheet).not.toHaveBeenCalled();
+    expect(fake.readSettingsSheet).not.toHaveBeenCalled();
     expect(fake.openStore).not.toHaveBeenCalled();
   });
 
@@ -119,6 +142,35 @@ describe("runSeedCommand", () => {
     expect(fake.errors[0]).toContain(
       "ERROR WORKBOOK_RECIPE_SHEET_INVALID Recipes!C1: Wrong header.",
     );
+  });
+
+  it("reports an Enum cell failure without opening SQLite", async () => {
+    const fake = dependencies({
+      readSettingsSheet: async () => {
+        throw new WorkbookSettingsSheetError("D2", "Invalid date.");
+      },
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.openStore).not.toHaveBeenCalled();
+    expect(fake.errors.join("\n")).toContain(
+      "ERROR WORKBOOK_SETTINGS_SHEET_INVALID Enum!D2: Invalid date.",
+    );
+  });
+
+  it("reports Core settings diagnostics and closes SQLite before any write", async () => {
+    const fake = dependencies({
+      readSettingsSheet: async () => ({
+        ...VALID_SETTINGS,
+        planningDateFrom: "2026-02-02",
+        planningDateTo: "2026-02-01",
+      }),
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.initialize).not.toHaveBeenCalled();
+    expect(fake.close).toHaveBeenCalledOnce();
+    expect(fake.errors.join("\n")).toContain("ERROR DATE_RANGE_INVALID Enum!D3");
   });
 
   it("reports repeat initialization without a stack trace and closes SQLite", async () => {

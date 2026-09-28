@@ -7,6 +7,7 @@ import type {
 import { LIST_RECIPES_CONTRACT, UPDATE_RECIPE_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "./network.js";
+import { escapeHtml, renderTableFrame } from "./table-ui.js";
 
 type RecipeNameField = "chineseName" | "englishName";
 type ComponentTextField = Exclude<keyof RecipeComponent, "sourceRow">;
@@ -197,15 +198,6 @@ export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogVi
   };
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 function inputValue(value: string | null): string {
   return escapeHtml(value ?? "");
 }
@@ -224,9 +216,6 @@ const COMPONENT_COLUMNS = [
 ] as const satisfies readonly (readonly [ComponentTextField, string])[];
 
 function renderEditor(recipe: Recipe, saving: boolean): string {
-  const componentHeadings = COMPONENT_COLUMNS.map(
-    ([, label]) => `<th scope="col">${label}</th>`,
-  ).join("");
   const componentRows = recipe.components
     .map(
       (component) => `<tr>
@@ -251,13 +240,11 @@ function renderEditor(recipe: Recipe, saving: boolean): string {
       <label>English name
         <input data-recipe-field="englishName" value="${inputValue(recipe.englishName)}">
       </label>
-      <figure data-table-scroll>
-        <table>
-          <caption>Recipe Components</caption>
-          <thead><tr><th scope="col">Source row</th>${componentHeadings}</tr></thead>
-          <tbody>${componentRows}</tbody>
-        </table>
-      </figure>
+      ${renderTableFrame({
+        caption: "Recipe Components",
+        headings: ["Source row", ...COMPONENT_COLUMNS.map(([, label]) => label)],
+        rows: [componentRows],
+      })}
       <button type="submit">Save Recipe</button>
     </fieldset>
   </form>`;
@@ -281,19 +268,11 @@ export function renderRecipeCatalog(viewModel: RecipeCatalogViewModel): string {
       <p data-recipe-message>${message}</p>
       ${warnings.length === 0 ? "" : `<h3>Recipe warnings</h3><ul>${warnings}</ul>`}
     </aside>
-    <figure data-table-scroll>
-      <table>
-        <caption>Recipes in Workbook source order</caption>
-        <thead><tr>
-          <th scope="col">Source row</th>
-          <th scope="col">Chinese name</th>
-          <th scope="col">English name</th>
-          <th scope="col">Components</th>
-          <th scope="col">Action</th>
-        </tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    </figure>
+    ${renderTableFrame({
+      caption: "Recipes in Workbook source order",
+      headings: ["Source row", "Chinese name", "English name", "Components", "Action"],
+      rows: [rows],
+    })}
     ${viewModel.draft === null ? "<p>Select a Recipe to edit it.</p>" : renderEditor(viewModel.draft, viewModel.phase === "saving")}`;
 }
 

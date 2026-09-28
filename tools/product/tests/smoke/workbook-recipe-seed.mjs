@@ -8,6 +8,7 @@ import { runSeedCommand } from "../../../../apps/backend/dist/seed.js";
 import { openDatabase } from "../../../../apps/backend/dist/sqlite/open-database.js";
 import { SqliteRecipeSeedStore } from "../../../../apps/backend/dist/sqlite/recipe-seed-store.js";
 import { readRecipeSheet } from "../../../../apps/backend/dist/workbook/read-recipe-sheet.js";
+import { readSettingsSheet } from "../../../../apps/backend/dist/workbook/read-settings-sheet.js";
 
 const workbookPath = resolve(".local/seed/lodya-workbook.xlsx");
 await access(workbookPath);
@@ -20,6 +21,7 @@ try {
   const errors = [];
   const exitCode = await runSeedCommand(["--workbook", workbookPath, "--database", databasePath], {
     readRecipeSheet,
+    readSettingsSheet,
     openStore: async (path) => {
       const database = await openDatabase(path);
       return {
@@ -35,6 +37,7 @@ try {
   assert.match(summary, /Workbook Recipe Seed: imported/);
   assert.match(summary, /Recipes: 355/);
   assert.match(summary, /Recipe Components: 1208/);
+  assert.match(summary, /Setting Values: 13/);
   assert.match(summary, /Errors: 0/);
 
   const database = new DatabaseSync(databasePath, { readOnly: true });
@@ -44,6 +47,11 @@ try {
       database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get().count,
       1208,
     );
+    assert.equal(
+      database.prepare("SELECT COUNT(*) AS count FROM editable_settings").get().count,
+      1,
+    );
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM setting_skus").get().count, 11);
     assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
   } finally {
     database.close();

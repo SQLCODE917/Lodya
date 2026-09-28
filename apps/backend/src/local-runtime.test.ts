@@ -6,8 +6,10 @@ import { DatabaseSync } from "node:sqlite";
 
 import {
   LIST_RECIPES_CONTRACT,
+  LOAD_SETTINGS_CONTRACT,
   RUNTIME_STATUS,
   UPDATE_RECIPE_CONTRACT,
+  UPDATE_SETTINGS_CONTRACT,
   buildRecipeSeed,
   type RecipeSeedSourceRow,
   type WireResponse,
@@ -184,6 +186,69 @@ describe("Local Runtime", () => {
     expect(oversized.status).toBe(413);
   });
 
+  it("updates Editable Settings and preserves them across restart", async () => {
+    const values = await fixture();
+    const database = new DatabaseSync(values.databasePath);
+    database.exec("PRAGMA foreign_keys = ON");
+    runMigrations(database);
+    const source: RecipeSeedSourceRow = {
+      sourceRow: 2,
+      chineseDishName: "粥",
+      rawIngredient: null,
+      rawAmount: null,
+      cookedIngredient: null,
+      cookedAmount: null,
+      chineseNote: null,
+      englishDishName: "Congee",
+      englishRawIngredient: null,
+      englishAmount: null,
+      englishNote: null,
+    };
+    new SqliteRecipeSeedStore(database).initialize({
+      ...buildRecipeSeed([source]).seed,
+      settings: {
+        freeTastingSkus: ["FREE"],
+        oneDayTastingSkus: ["ONE"],
+        healthyMealSkus: ["HEALTHY"],
+        planningDateFrom: "2026-01-01",
+        planningDateTo: "2026-01-07",
+      },
+    });
+    database.close();
+
+    const first = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(first);
+    const candidate = {
+      freeTastingSkus: ["FREE-NEW"],
+      oneDayTastingSkus: ["ONE-NEW"],
+      healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
+      planningDateFrom: "2026-02-01",
+      planningDateTo: "2026-02-08",
+    };
+    const request = UPDATE_SETTINGS_CONTRACT.encodeRequest(candidate);
+    const response = await fetch(`${first.origin}${request.path}`, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    expect(response.status).toBe(200);
+    await first.close();
+    runtimes.splice(runtimes.indexOf(first), 1);
+
+    const second = await startLodyaRuntime({
+      databasePath: values.databasePath,
+      webRoot: values.webRoot,
+      port: 0,
+    });
+    runtimes.push(second);
+    const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
+    expect(await persisted.json()).toEqual(candidate);
+  });
+
   it("serves empty HEAD responses and unknown binary content", async () => {
     const { runtime, webRoot } = await start({ databasePath: ":memory:" });
     await writeFile(join(webRoot, "assets", "sample.bin"), "binary");
@@ -238,7 +303,13 @@ describe("Local Runtime", () => {
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
         )
         .all(),
-    ).toEqual([{ name: "recipe_components" }, { name: "recipes" }, { name: "schema_migrations" }]);
+    ).toEqual([
+      { name: "editable_settings" },
+      { name: "recipe_components" },
+      { name: "recipes" },
+      { name: "schema_migrations" },
+      { name: "setting_skus" },
+    ]);
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipes").get()).toEqual({ count: 0 });
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get()).toEqual({
       count: 0,

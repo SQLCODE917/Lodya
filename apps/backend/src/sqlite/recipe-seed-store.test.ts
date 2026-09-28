@@ -2,7 +2,7 @@ import { buildRecipeSeed, type RecipeSeedSourceRow } from "@lodya/core";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { RECIPE_SCHEMA_VERSION, runMigrations } from "./migrations.js";
+import { RECIPE_SCHEMA_VERSION, SETTINGS_SCHEMA_VERSION, runMigrations } from "./migrations.js";
 import { RecipeSeedAlreadyInitializedError, SqliteRecipeSeedStore } from "./recipe-seed-store.js";
 
 const databases: DatabaseSync[] = [];
@@ -45,8 +45,11 @@ describe("Recipe migrations", () => {
 
     runMigrations(database);
 
-    expect(database.prepare("SELECT version, name FROM schema_migrations").all()).toEqual([
+    expect(
+      database.prepare("SELECT version, name FROM schema_migrations ORDER BY version").all(),
+    ).toEqual([
       { version: RECIPE_SCHEMA_VERSION, name: "workbook_recipe_catalog" },
+      { version: SETTINGS_SCHEMA_VERSION, name: "editable_workbook_settings" },
     ]);
     expect(
       database
@@ -219,5 +222,37 @@ describe("SqliteRecipeSeedStore", () => {
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get()).toEqual({
       count: 0,
     });
+  });
+
+  it("writes the complete Workbook Seed and rolls it all back after a settings failure", () => {
+    const database = openTestDatabase();
+    database.exec(`
+      CREATE TRIGGER reject_seed_setting
+      BEFORE INSERT ON setting_skus
+      BEGIN
+        SELECT RAISE(ABORT, 'injected setting failure');
+      END;
+    `);
+    const store = new SqliteRecipeSeedStore(database);
+    const { seed } = buildRecipeSeed([
+      row(2, { chineseDishName: "粥", englishDishName: "Congee" }),
+    ]);
+    expect(() =>
+      store.initialize({
+        ...seed,
+        settings: {
+          freeTastingSkus: ["FREE"],
+          oneDayTastingSkus: [],
+          healthyMealSkus: [],
+          planningDateFrom: "2026-01-01",
+          planningDateTo: "2026-01-07",
+        },
+      }),
+    ).toThrow(/injected setting failure/);
+    for (const table of ["recipes", "recipe_components", "editable_settings", "setting_skus"]) {
+      expect(database.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toEqual({
+        count: 0,
+      });
+    }
   });
 });

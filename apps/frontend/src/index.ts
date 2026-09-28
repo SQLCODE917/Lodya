@@ -1,4 +1,14 @@
 export {
+  INITIAL_EDITABLE_SETTINGS_STATE,
+  mountEditableSettings,
+  reduceEditableSettings,
+  renderEditableSettings,
+  startEditableSettings,
+  type EditableSettingsAction,
+  type EditableSettingsEffect,
+  type EditableSettingsState,
+} from "./editable-settings-ui.js";
+export {
   NetworkContractError,
   createFetchExecutor,
   type FetchFunction,
@@ -13,6 +23,7 @@ export {
   resolveRuntimeStatus,
   type RuntimeStatusViewModel,
 } from "./runtime-status-ui.js";
+export { escapeHtml, renderTableFrame } from "./table-ui.js";
 export {
   INITIAL_RECIPE_CATALOG_STATE,
   mountRecipeCatalog,

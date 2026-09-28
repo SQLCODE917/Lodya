@@ -37,7 +37,13 @@ const DEPENDENCY_SECTIONS = [
   "optionalDependencies",
   "peerDependencies",
 ];
-const CORE_OWNED_ROUTE_LITERALS = ["/api/recipes", "/api/recipes/update", "/api/status"];
+const CORE_OWNED_ROUTE_LITERALS = [
+  "/api/recipes",
+  "/api/recipes/update",
+  "/api/settings",
+  "/api/settings/update",
+  "/api/status",
+];
 
 function diagnostic(code, sourcePath, targetPackage) {
   return { code, sourcePath, targetPackage };

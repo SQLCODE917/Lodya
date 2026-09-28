@@ -4,6 +4,8 @@ import {
   encodeApiFailure,
   INVALID_REQUEST_FAILURE,
   LIST_RECIPES_CONTRACT,
+  LOAD_SETTINGS_CONTRACT,
+  loadEditableSettings,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
@@ -11,8 +13,11 @@ import {
   RUNTIME_STATUS,
   RUNTIME_STATUS_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
+  UPDATE_SETTINGS_CONTRACT,
+  updateEditableSettings,
   updateRecipeCatalog,
   type ContractDiagnostic,
+  type EditableSettingsPort,
   type RecipeCatalogPort,
   type WireRequest,
   type WireResponse,
@@ -72,7 +77,10 @@ function diagnosticResponse(
   return encodeApiFailure(400, INVALID_REQUEST_FAILURE);
 }
 
-export function createApiHandler(recipeCatalog: RecipeCatalogPort): RequestListener {
+export function createApiHandler(
+  recipeCatalog: RecipeCatalogPort,
+  editableSettings: EditableSettingsPort,
+): RequestListener {
   return (request, response) => {
     void (async () => {
       let wireRequest: WireRequest;
@@ -110,6 +118,24 @@ export function createApiHandler(recipeCatalog: RecipeCatalogPort): RequestListe
               await updateRecipeCatalog(parsed.value, recipeCatalog),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_RECIPE_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === LOAD_SETTINGS_CONTRACT.path) {
+        const parsed = LOAD_SETTINGS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? LOAD_SETTINGS_CONTRACT.encodeResponse(await loadEditableSettings(editableSettings))
+          : diagnosticResponse(parsed.diagnostic, LOAD_SETTINGS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === UPDATE_SETTINGS_CONTRACT.path) {
+        const parsed = UPDATE_SETTINGS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? UPDATE_SETTINGS_CONTRACT.encodeResponse(
+              await updateEditableSettings(parsed.value, editableSettings),
+            )
+          : diagnosticResponse(parsed.diagnostic, UPDATE_SETTINGS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
