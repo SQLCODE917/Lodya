@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The Shared Network Contract Foundation TDD is active.
 
 The MVP Baseline Reset is complete.
 
@@ -164,7 +164,7 @@ The plan contains thirteen Vertical Slices numbered 0 through 12.
 
 `Planned` identifies an ordered outcome without approving its implementation details.
 
-No implementation TDD is active.
+The Shared Network Contract Foundation TDD is active.
 
 ### Progress Rules
 
