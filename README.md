@@ -4,9 +4,10 @@ Lodya is a local backoffice tool for a commercial kitchen.
 
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
-The current baseline contains no canonical Workbook records yet.
+The current product seeds canonical Recipe and Recipe Component records from a private local
+Workbook export.
 
-It proves the local runtime and the three product boundaries that future vertical slices will use.
+It runs through one local process and three product boundaries.
 
 ## Requirements
 
@@ -32,6 +33,7 @@ The root owns the only JavaScript lockfile.
 | `npm test` | Run Workspace coverage and architecture tests. |
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
+| `npm run seed:workbook` | Build and initialize Recipe data from the local Workbook once. |
 
 Run `npm run build` before `npm start`.
 
@@ -63,5 +65,8 @@ The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
 
 The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
 
-The next product slice will seed canonical Recipe and Recipe Component records from the observed
-Workbook columns.
+Run `npm run seed:workbook` to initialize canonical Recipe and Recipe Component records.
+
+The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
+
+The production Local Runtime never reads the Workbook.

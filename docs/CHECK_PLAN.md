@@ -18,14 +18,14 @@
 - Run `npm run build` and verify all three Workspaces and Frontend assets build.
 - Run `npm run check` for the complete repeatable repository check.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
-- Run the protected MVP Baseline Reset contract.
+- Run the protected Workbook Recipe Seed contract.
 - Verify the product contains only Core, Backend, and Frontend Workspaces.
 - Verify Backend and Frontend import product code only from Core.
 - Verify Core imports no outward product, database, HTTP, browser, or Agent Harness module.
 - Verify Frontend imports no Backend, Node, SQLite, or server module.
 - Verify React, component frameworks, client state frameworks, and global CSS files remain absent.
 - Verify Planner, schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
-- Verify SQLite migrations remain absent until a Workbook Seed TDD defines canonical records.
+- Verify SQLite applies the versioned Recipe schema once and preserves empty canonical tables.
 - Run Core Runtime Status contract tests.
 - Run Core Recipe Seed grouping, validation, ordering, and diagnostic tests.
 - Run Workbook Adapter header, row mapping, and source-address tests.

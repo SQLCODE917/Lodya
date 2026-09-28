@@ -37,7 +37,7 @@ class ProjectAdapterTests(unittest.TestCase):
             "apps/backend/src/local-runtime.test.ts",
             "packages/core/src/runtime-status.test.ts",
             "tools/architecture/tests/unit/architecture.test.mjs",
-            "tools/product/tests/acceptance/test_mvp_baseline_reset_contract.mjs",
+            "tools/product/tests/acceptance/test_workbook_recipe_seed_contract.mjs",
         ):
             self.assertEqual(project.classify(path), "test", path)
         for path in (
@@ -55,7 +55,8 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual(
             {check.id for check in project.checks_for("apps/backend/src/local-runtime.ts")},
             {
-                "mvp-baseline-reset-protected-contract",
+                "workbook-recipe-seed-protected-contract",
+                "workbook-recipe-seed-unit-contract",
                 "architecture-unit-contract",
                 "baseline-runtime-tests",
                 "workspace-coverage",
@@ -67,7 +68,8 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual(
             {check.id for check in project.checks_for("packages/core/src/runtime-status.ts")},
             {
-                "mvp-baseline-reset-protected-contract",
+                "workbook-recipe-seed-protected-contract",
+                "workbook-recipe-seed-unit-contract",
                 "architecture-unit-contract",
                 "core-status-tests",
                 "baseline-runtime-tests",

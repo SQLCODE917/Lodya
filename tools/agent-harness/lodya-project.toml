@@ -28,59 +28,13 @@ test_roots = [
   "tools/agent-harness/tests/",
   "tools/architecture/tests/",
   "tools/product/tests/",
-  "apps/api/src/customer-api.test.ts",
-  "apps/api/src/development/recipe-seed.test.ts",
-  "apps/api/src/kitchen-plan-api.test.ts",
-  "apps/api/src/local-runtime.test.ts",
-  "apps/api/src/recipe-api.test.ts",
-  "apps/api/src/runtime-config.test.ts",
-  "apps/api/src/schedule-api.test.ts",
-  "apps/web/src/application-shell.test.tsx",
-  "apps/web/src/customer-api-client.test.ts",
-  "apps/web/src/customer-catalog.test.tsx",
-  "apps/web/src/kitchen-plan-api-client.test.ts",
-  "apps/web/src/kitchen-plan-screen.test.tsx",
-  "apps/web/src/main.test.tsx",
-  "apps/web/src/recipe-api-client.test.ts",
-  "apps/web/src/recipe-catalog.test.tsx",
-  "apps/web/src/schedule-api-client.test.ts",
-  "apps/web/src/schedule-screen.test.tsx",
-  "packages/adapters/src/sqlite-customer-repository.test.ts",
-  "packages/adapters/src/sqlite-kitchen-plan.test.ts",
-  "packages/adapters/src/sqlite-plan-template-subscription.test.ts",
-  "packages/adapters/src/sqlite-recipe-repository.test.ts",
-  "packages/api-contracts/src/customer-contract.test.ts",
-  "packages/api-contracts/src/kitchen-plan-contract.test.ts",
-  "packages/api-contracts/src/recipe-contract.test.ts",
-  "packages/api-contracts/src/schedule-contract.test.ts",
-  "packages/application/src/active-subscriptions.test.ts",
-  "packages/application/src/customer-eligibility.test.ts",
-  "packages/application/src/customer-use-cases.test.ts",
-  "packages/application/src/exact-kitchen-day-planner.test.ts",
-  "packages/application/src/generate-kitchen-day-plan.test.ts",
-  "packages/application/src/kitchen-plan-use-cases.test.ts",
-  "packages/application/src/plan-template-use-cases.test.ts",
-  "packages/application/src/planner-oracle.test.ts",
-  "packages/application/src/planning-scope-builder.test.ts",
-  "packages/application/src/planning-test-fixtures.ts",
-  "packages/application/src/recipe-use-cases.test.ts",
-  "packages/application/src/schedule-test-fixtures.ts",
-  "packages/application/src/subscription-use-cases.test.ts",
-  "packages/domain/src/customer-menu.test.ts",
-  "packages/domain/src/customer.test.ts",
-  "packages/domain/src/kitchen-plan.test.ts",
-  "packages/domain/src/plan-template.test.ts",
-  "packages/domain/src/planning-scope.test.ts",
-  "packages/domain/src/recipe-eligibility.test.ts",
-  "packages/domain/src/recipe.test.ts",
-  "packages/domain/src/subscription.test.ts",
-  "packages/test-support/src/fake-customer-repository.test.ts",
-  "packages/test-support/src/fake-kitchen-plan-repository.test.ts",
-  "packages/test-support/src/fake-planning.test.ts",
-  "packages/test-support/src/fake-recipe-repository.test.ts",
-  "packages/test-support/src/fake-schedule-repositories.test.ts",
   "apps/backend/src/local-runtime.test.ts",
   "apps/backend/src/runtime-config.test.ts",
+  "apps/backend/src/seed.test.ts",
+  "apps/backend/src/sqlite/recipe-seed-store.test.ts",
+  "apps/backend/src/workbook/read-recipe-sheet.test.ts",
+  "apps/backend/src/workbook/recipe-sheet.test.ts",
+  "packages/core/src/recipe-seed.test.ts",
   "packages/core/src/runtime-status.test.ts"
 ]
 
@@ -92,9 +46,21 @@ harness_unit = [
 ]
 
 [[checks]]
-id = "mvp-baseline-reset-protected-contract"
-argv = ["node", "--test", "tools/product/tests/acceptance/test_mvp_baseline_reset_contract.mjs"]
-reason = "the active product tree must satisfy the accepted three-Workspace baseline"
+id = "workbook-recipe-seed-protected-contract"
+argv = ["node", "--test", "tools/product/tests/acceptance/test_workbook_recipe_seed_contract.mjs"]
+reason = "the local Workbook Seed must satisfy the accepted Recipe source and runtime boundary"
+
+[[checks]]
+id = "workbook-recipe-seed-unit-contract"
+argv = [
+  "npm", "exec", "--", "vitest", "run",
+  "packages/core/src/recipe-seed.test.ts",
+  "apps/backend/src/workbook/recipe-sheet.test.ts",
+  "apps/backend/src/workbook/read-recipe-sheet.test.ts",
+  "apps/backend/src/sqlite/recipe-seed-store.test.ts",
+  "apps/backend/src/seed.test.ts"
+]
+reason = "Recipe validation, Workbook mapping, SQLite atomicity, and the seed command require focused tests"
 
 [[checks]]
 id = "agent-harness-unit-contract"
@@ -153,7 +119,8 @@ check_ids = ["architecture-unit-contract", "root-check"]
 [[path_rules]]
 prefix = "apps/backend/"
 check_ids = [
-  "mvp-baseline-reset-protected-contract",
+  "workbook-recipe-seed-protected-contract",
+  "workbook-recipe-seed-unit-contract",
   "architecture-unit-contract",
   "baseline-runtime-tests",
   "workspace-coverage",
@@ -165,7 +132,6 @@ check_ids = [
 [[path_rules]]
 prefix = "apps/frontend/"
 check_ids = [
-  "mvp-baseline-reset-protected-contract",
   "architecture-unit-contract",
   "workspace-coverage",
   "root-build",
@@ -176,7 +142,8 @@ check_ids = [
 [[path_rules]]
 prefix = "packages/core/"
 check_ids = [
-  "mvp-baseline-reset-protected-contract",
+  "workbook-recipe-seed-protected-contract",
+  "workbook-recipe-seed-unit-contract",
   "architecture-unit-contract",
   "core-status-tests",
   "baseline-runtime-tests",
@@ -188,12 +155,13 @@ check_ids = [
 
 [[path_rules]]
 prefix = "tools/product/tests/smoke/"
-check_ids = ["local-runtime-smoke", "root-check"]
+check_ids = ["workbook-recipe-seed-protected-contract", "local-runtime-smoke", "root-check"]
 
 [[path_rules]]
 prefix = "package.json"
 check_ids = [
-  "mvp-baseline-reset-protected-contract",
+  "workbook-recipe-seed-protected-contract",
+  "workbook-recipe-seed-unit-contract",
   "architecture-unit-contract",
   "workspace-coverage",
   "root-build",
@@ -204,7 +172,8 @@ check_ids = [
 [[path_rules]]
 prefix = "package-lock.json"
 check_ids = [
-  "mvp-baseline-reset-protected-contract",
+  "workbook-recipe-seed-protected-contract",
+  "workbook-recipe-seed-unit-contract",
   "workspace-coverage",
   "root-build",
   "root-check",

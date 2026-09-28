@@ -22,10 +22,12 @@
     "check:boundaries": "node tools/architecture/check-boundaries.mjs",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run check:boundaries",
     "dev": "npm run build && npm start",
+    "seed:workbook": "npm run build && npm run seed:workbook --workspace @lodya/backend --",
     "test": "npm run test:workspaces && npm run test:architecture",
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
     "smoke:local-runtime": "npm run build && node tools/product/tests/smoke/local-runtime.mjs",
+    "smoke:workbook-seed": "npm run build && node tools/product/tests/smoke/workbook-recipe-seed.mjs",
     "coverage": "npm test"
   },
   "repository": {

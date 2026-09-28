@@ -71,9 +71,16 @@ try {
 
   const database = new DatabaseSync(databasePath);
   assert.deepEqual(
-    database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all(),
-    [],
+    database
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
+      .all()
+      .map(({ name }) => name),
+    ["recipe_components", "recipes", "schema_migrations"],
   );
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipes").get().count, 0);
+  assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get().count, 0);
   database.close();
 } finally {
   if (child.exitCode === null) child.kill("SIGKILL");

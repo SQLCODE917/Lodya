@@ -18,10 +18,12 @@
   "scripts": {
     "build": "tsc -b",
     "dev": "npm run build && node dist/production.js",
+    "seed:workbook": "node dist/seed.js",
     "start": "node dist/production.js",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@lodya/core": "0.0.0"
+    "@lodya/core": "0.0.0",
+    "read-excel-file": "9.3.10"
   }
 }

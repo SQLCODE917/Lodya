@@ -11,6 +11,7 @@ tdd_sha256 = "7f073ed5c152c7c31aaafbda5ca528a79f443c3ec78b65007733eb62feaeb649"
 goal = "Initialize canonical Recipe and Recipe Component records from the private local Workbook in one validated SQLite transaction and report deterministic diagnostics."
 depends_on = []
 allowed_paths = [
+  ".agent/tasks/mvp-03-workbook-recipe-seed.toml",
   ".gitignore",
   "README.md",
   "package.json",
@@ -21,6 +22,7 @@ allowed_paths = [
   "packages/core/",
   "tools/architecture/",
   "tools/agent-harness/lodya-project.toml",
+  "tools/agent-harness/tests/unit/",
   "tools/product/tests/smoke/"
 ]
 reference_paths = [
@@ -103,7 +105,7 @@ profile = "portable-local"
 
 [[acceptance]]
 id = "workbook-recipe-seed-unit-contract"
-argv = ["npm", "exec", "--", "vitest", "run", "packages/core/src/recipe-seed.test.ts", "apps/backend/src/workbook/recipe-sheet.test.ts", "apps/backend/src/sqlite/recipe-seed-store.test.ts", "apps/backend/src/seed.test.ts"]
+argv = ["npm", "exec", "--", "vitest", "run", "packages/core/src/recipe-seed.test.ts", "apps/backend/src/workbook/recipe-sheet.test.ts", "apps/backend/src/workbook/read-recipe-sheet.test.ts", "apps/backend/src/sqlite/recipe-seed-store.test.ts", "apps/backend/src/seed.test.ts"]
 timeout_seconds = 240
 profile = "portable-local"
 

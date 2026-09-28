@@ -128,7 +128,7 @@ describe("Local Runtime", () => {
     expect((await fetch(`${second.runtime.origin}/`)).status).toBe(200);
   });
 
-  it("opens an empty SQLite baseline and closes resources exactly once", async () => {
+  it("opens an empty canonical schema and closes resources exactly once", async () => {
     const { runtime, databasePath } = await start();
     const origin = runtime.origin;
     await runtime.close();
@@ -137,9 +137,17 @@ describe("Local Runtime", () => {
     await expect(fetch(`${origin}/api/status`)).rejects.toThrow();
 
     const database = new DatabaseSync(databasePath);
-    expect(database.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all()).toEqual(
-      [],
-    );
+    expect(
+      database
+        .prepare(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
+        )
+        .all(),
+    ).toEqual([{ name: "recipe_components" }, { name: "recipes" }, { name: "schema_migrations" }]);
+    expect(database.prepare("SELECT COUNT(*) AS count FROM recipes").get()).toEqual({ count: 0 });
+    expect(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get()).toEqual({
+      count: 0,
+    });
     database.close();
   });
 

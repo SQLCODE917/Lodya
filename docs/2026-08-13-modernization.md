@@ -14,11 +14,11 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-The Workbook Recipe Seed TDD is active.
+No implementation TDD is active.
 
 The MVP Baseline Reset is complete.
 
-The team will write the next TDD from the accepted Workbook domain decisions.
+The Workbook Recipe Seed is complete.
 
 ## Product Direction
 
@@ -64,7 +64,9 @@ The inspected Workbook contains 24 sheets.
 
 Sixteen sheets are visible.
 
-The Workbook contains 353 distinct dish names across 1,195 Recipe rows.
+The Workbook contains 353 distinct Chinese dish names across 1,195 Recipe Component rows.
+
+The `Recipes` sheet also contains two English-only Recipes across 13 Recipe Component rows.
 
 The Workbook sample contains four Customers and eight daily menu views.
 
@@ -248,13 +250,16 @@ The repository contains three strict TypeScript Workspaces and boundary checks.
 
 The repository contains one SQLite connection and one production Local Runtime.
 
-The active product tree contains no canonical Workbook records.
+The active product tree contains 355 seeded Recipes and 1,208 seeded Recipe Components.
+
+The private Workbook conformance run reports 108 missing English names and two missing Chinese
+names as non-fatal warnings.
 
 Git history contains the removed Recipe, Customer, schedule, Kitchen Plan, and Planner prototypes.
 
 The current product lacks Order and Order Line records.
 
-The current product lacks a Workbook Seed.
+The current product contains one validated and transactional Workbook Seed command.
 
 The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 
@@ -274,7 +279,7 @@ The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 | Scale Verification | Superseded before implementation |
 | Local Runtime Cutover | Completed historical record |
 | MVP Baseline Reset | Completed baseline for Workbook Parity work |
-| Workbook Recipe Seed | Accepted and active |
+| Workbook Recipe Seed | Completed vertical slice |
 
 ## Iteration Method
 
@@ -292,8 +297,12 @@ The team will not write later TDDs before the current slice produces evidence.
 
 ## Current Sequence
 
-1. Implement the accepted Workbook Recipe Seed vertical slice.
-2. Use its evidence before selecting the next Workbook Parity slice.
+1. Select the next Workbook Parity slice from the implemented Recipe Seed evidence.
+2. Write one accepted TDD before its implementation.
+
+The likely next slice is a semantic Recipe and Recipe Component table editor.
+
+That likelihood is not an implementation commitment.
 
 ## Halt Conditions
 

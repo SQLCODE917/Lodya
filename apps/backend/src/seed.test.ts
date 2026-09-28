@@ -1,0 +1,151 @@
+import type { RecipeSeedSourceRow, RecipeSeedStore } from "@lodya/core";
+import { describe, expect, it, vi } from "vitest";
+
+import { RecipeSeedAlreadyInitializedError } from "./sqlite/recipe-seed-store.js";
+import {
+  DEFAULT_DATABASE_PATH,
+  DEFAULT_WORKBOOK_PATH,
+  runSeedCommand,
+  type SeedCommandDependencies,
+} from "./seed.js";
+import { WorkbookRecipeSheetError } from "./workbook/recipe-sheet.js";
+
+const VALID_ROW: RecipeSeedSourceRow = {
+  sourceRow: 2,
+  chineseDishName: "粥",
+  rawIngredient: "米",
+  rawAmount: null,
+  cookedIngredient: null,
+  cookedAmount: null,
+  chineseNote: null,
+  englishDishName: null,
+  englishRawIngredient: "Rice",
+  englishAmount: null,
+  englishNote: null,
+};
+
+function dependencies(overrides: Partial<SeedCommandDependencies> = {}) {
+  const output: string[] = [];
+  const errors: string[] = [];
+  const close = vi.fn();
+  const initialize = vi.fn<RecipeSeedStore["initialize"]>();
+  const readRecipeSheet = vi.fn(async () => [VALID_ROW]);
+  const openStore = vi.fn(async () => ({ store: { initialize }, close }));
+  const value: SeedCommandDependencies = {
+    readRecipeSheet,
+    openStore,
+    writeOutput: (message) => output.push(message),
+    writeError: (message) => errors.push(message),
+    ...overrides,
+  };
+  return { value, output, errors, close, initialize, readRecipeSheet, openStore };
+}
+
+describe("runSeedCommand", () => {
+  it("uses default paths and prints the import summary and warnings", async () => {
+    const fake = dependencies();
+
+    const exitCode = await runSeedCommand([], fake.value);
+
+    expect(exitCode).toBe(0);
+    expect(fake.readRecipeSheet).toHaveBeenCalledWith(DEFAULT_WORKBOOK_PATH);
+    expect(fake.openStore).toHaveBeenCalledWith(DEFAULT_DATABASE_PATH);
+    expect(fake.initialize).toHaveBeenCalledOnce();
+    expect(fake.close).toHaveBeenCalledOnce();
+    expect(fake.errors).toEqual([]);
+    expect(fake.output.join("\n")).toContain("Workbook Recipe Seed: imported");
+    expect(fake.output.join("\n")).toContain("Recipes: 1");
+    expect(fake.output.join("\n")).toContain("Recipe Components: 1");
+    expect(fake.output.join("\n")).toContain("Warnings: 1");
+    expect(fake.output.join("\n")).toContain("WARNING MISSING_ENGLISH_NAME Recipes!G2");
+  });
+
+  it("uses explicit Workbook and database paths", async () => {
+    const fake = dependencies();
+
+    expect(
+      await runSeedCommand(
+        ["--workbook", "/private/recipes.xlsx", "--database", "/tmp/lodya.sqlite"],
+        fake.value,
+      ),
+    ).toBe(0);
+    expect(fake.readRecipeSheet).toHaveBeenCalledWith("/private/recipes.xlsx");
+    expect(fake.openStore).toHaveBeenCalledWith("/tmp/lodya.sqlite");
+  });
+
+  it.each([
+    [["--unknown", "value"], 'Unknown Workbook Seed option "--unknown".'],
+    [["--workbook"], 'Workbook Seed option "--workbook" requires a path.'],
+    [
+      ["--database", "--workbook", "book.xlsx"],
+      'Workbook Seed option "--database" requires a path.',
+    ],
+  ])("rejects invalid arguments %#", async (argv, message) => {
+    const fake = dependencies();
+
+    expect(await runSeedCommand(argv, fake.value)).toBe(1);
+    expect(fake.errors).toHaveLength(1);
+    expect(fake.errors[0]).toContain("Workbook Recipe Seed: rejected");
+    expect(fake.errors[0]).toContain("Errors: 1");
+    expect(fake.errors[0]).toContain(message);
+    expect(fake.readRecipeSheet).not.toHaveBeenCalled();
+    expect(fake.openStore).not.toHaveBeenCalled();
+  });
+
+  it("prints every validation diagnostic and closes SQLite", async () => {
+    const fake = dependencies({
+      readRecipeSheet: async () => [{ ...VALID_ROW, chineseDishName: null, rawIngredient: "Rice" }],
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.initialize).not.toHaveBeenCalled();
+    expect(fake.close).toHaveBeenCalledOnce();
+    expect(fake.errors.join("\n")).toContain("Workbook Recipe Seed: rejected");
+    expect(fake.errors.join("\n")).toContain("Errors: 1");
+    expect(fake.errors.join("\n")).toContain("ERROR RECIPE_NAME_REQUIRED Recipes!A2");
+  });
+
+  it("reports a Workbook cell failure without opening SQLite", async () => {
+    const fake = dependencies({
+      readRecipeSheet: async () => {
+        throw new WorkbookRecipeSheetError("C1", "Wrong header.");
+      },
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.openStore).not.toHaveBeenCalled();
+    expect(fake.errors).toHaveLength(1);
+    expect(fake.errors[0]).toContain("Errors: 1");
+    expect(fake.errors[0]).toContain(
+      "ERROR WORKBOOK_RECIPE_SHEET_INVALID Recipes!C1: Wrong header.",
+    );
+  });
+
+  it("reports repeat initialization without a stack trace and closes SQLite", async () => {
+    const fake = dependencies();
+    fake.initialize.mockImplementation(() => {
+      throw new RecipeSeedAlreadyInitializedError();
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.close).toHaveBeenCalledOnce();
+    expect(fake.errors).toHaveLength(1);
+    expect(fake.errors[0]).toContain("Errors: 1");
+    expect(fake.errors[0]).toContain(
+      "ERROR RECIPE_SEED_ALREADY_INITIALIZED: The Recipe catalog is already initialized.",
+    );
+  });
+
+  it("sanitizes unexpected failures", async () => {
+    const fake = dependencies({
+      readRecipeSheet: async () => {
+        throw new Error("private filesystem detail");
+      },
+    });
+
+    expect(await runSeedCommand([], fake.value)).toBe(1);
+    expect(fake.errors).toHaveLength(1);
+    expect(fake.errors[0]).toContain("Errors: 1");
+    expect(fake.errors[0]).toContain("ERROR SEED_FAILED: Unable to initialize the Recipe catalog.");
+  });
+});

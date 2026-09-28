@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { access, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { runSeedCommand } from "../../../../apps/backend/dist/seed.js";
+import { openDatabase } from "../../../../apps/backend/dist/sqlite/open-database.js";
+import { SqliteRecipeSeedStore } from "../../../../apps/backend/dist/sqlite/recipe-seed-store.js";
+import { readRecipeSheet } from "../../../../apps/backend/dist/workbook/read-recipe-sheet.js";
+
+const workbookPath = resolve(".local/seed/lodya-workbook.xlsx");
+await access(workbookPath);
+
+const temporaryDirectory = await mkdtemp(join(tmpdir(), "lodya-workbook-seed-"));
+const databasePath = join(temporaryDirectory, "lodya.sqlite");
+
+try {
+  const output = [];
+  const errors = [];
+  const exitCode = await runSeedCommand(["--workbook", workbookPath, "--database", databasePath], {
+    readRecipeSheet,
+    openStore: async (path) => {
+      const database = await openDatabase(path);
+      return {
+        store: new SqliteRecipeSeedStore(database),
+        close: () => database.close(),
+      };
+    },
+    writeOutput: (message) => output.push(message),
+    writeError: (message) => errors.push(message),
+  });
+  assert.equal(exitCode, 0, errors.join("\n"));
+  const summary = output.join("\n");
+  assert.match(summary, /Workbook Recipe Seed: imported/);
+  assert.match(summary, /Recipes: 355/);
+  assert.match(summary, /Recipe Components: 1208/);
+  assert.match(summary, /Errors: 0/);
+
+  const database = new DatabaseSync(databasePath, { readOnly: true });
+  try {
+    assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipes").get().count, 355);
+    assert.equal(
+      database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get().count,
+      1208,
+    );
+    assert.deepEqual(database.prepare("PRAGMA foreign_key_check").all(), []);
+  } finally {
+    database.close();
+  }
+
+  process.stdout.write("Private Workbook Recipe Seed conformance passed.\n");
+} finally {
+  await rm(temporaryDirectory, { recursive: true, force: true });
+}
