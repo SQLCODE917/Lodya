@@ -1,5 +1,7 @@
 # Customer Menus
 
+Status: Complete.
+
 ## Context & Problem
 
 The Workbook has one visible Customer Menu sheet for each Planning Day.

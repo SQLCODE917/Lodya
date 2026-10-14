@@ -78,6 +78,8 @@
 ## 2. Documentation checks
 
 - Verify TDD structure and requirement-to-acceptance traceability.
+- Verify the central brief indexes each retained TDD and names its current contract.
+- Verify superseded TDDs remain in Git history rather than active documentation.
 - Verify Task Guide links and cross-references resolve.
 - Verify root Task Routing covers each indexed repeatable task.
 - Verify the Task Guide index contains no retired guide.

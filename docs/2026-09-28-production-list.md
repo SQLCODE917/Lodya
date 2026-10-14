@@ -1,5 +1,7 @@
 # Production List
 
+Status: Complete.
+
 ## Context & Problem
 
 The visible Workbook `DishesByDay` sheet aggregates dishes for each Planning Day.

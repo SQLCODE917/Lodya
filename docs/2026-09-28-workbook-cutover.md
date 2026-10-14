@@ -1,5 +1,7 @@
 # Workbook Cutover
 
+Status: Complete.
+
 ## Context & Problem
 
 Lodya now implements each Workbook Parity slice.

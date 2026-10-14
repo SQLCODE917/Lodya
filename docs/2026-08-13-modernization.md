@@ -6,11 +6,9 @@ This document is the central product brief for current Lodya work.
 
 The Kitchen User's Google Sheets workbook defines MVP behavior.
 
-Completed TDDs remain historical design records for code that already exists.
+Completed TDDs remain only while their accepted contracts describe the current product.
 
-The unfinished Import, Export, and Legacy Retirement TDD is superseded.
-
-The unfinished Scale Verification TDD is superseded.
+Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
@@ -238,9 +236,9 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 
 Slice 2 established the shared network boundary without adding a table abstraction.
 
-Slice 3 introduces the first record-table implementation for the Recipe Catalog.
+Slice 3 established the first record-table implementation for the Recipe Catalog.
 
-Later slices extract a shared table component only after a second concrete use exists.
+Later slices established shared presentation after a second concrete use existed.
 
 Slice 12 verifies the final Workbook Seed writes all canonical records in one transaction.
 
@@ -377,25 +375,38 @@ storing a second copy.
 The private Workbook cutover smoke verifies the complete seed through SQLite, production HTTP,
 Core contracts, and the built Frontend.
 
-## TDD Status
+## Current Design Records
 
-| Design record | Status |
+These completed TDDs retain accepted contracts used by the current product.
+
+Their Context sections describe the baseline before each change.
+
+The maintained Task Guides own recurring architecture, domain, and testing rules.
+
+| Design record | Current contract |
 | --- | --- |
-| Agent Guidance and Harness | Completed historical record |
-| Monorepo Boundaries | Completed historical record |
-| Recipe Catalog | Completed historical record |
-| Customer Constraints | Completed historical record |
-| Plan Templates and Subscriptions | Completed historical record |
-| Coordinated Kitchen Day Planning | Completed historical record for MVP+1 |
-| Kitchen Plan Persistence and Review | Completed historical record for MVP+1 |
-| Local Kitchen Application Shell | Completed historical record |
-| Import, Export, and Legacy Retirement | Superseded before completion |
-| Scale Verification | Superseded before implementation |
-| Local Runtime Cutover | Completed historical record |
-| MVP Baseline Reset | Completed baseline for Workbook Parity work |
-| Workbook Recipe Seed | Completed vertical slice |
-| Recipe Catalog through Free Tastings | Completed Workbook Parity slices |
-| Workbook Cutover | Completed MVP verification slice |
+| [Workbook Recipe Seed](2026-09-27-workbook-recipe-seed.md) | Recipe grouping, source preservation, and seed diagnostics |
+| [Order Ledger](2026-09-28-workbook-order-ledger.md) | Order snapshots, source mapping, and read-only presentation |
+| [Customer Menus](2026-09-28-customer-menus.md) | Eight derived weekday menus, skipped days, and ordering |
+| [Production List](2026-09-28-production-list.md) | Dish quantities, Display Groups, and bilingual preparation summaries |
+| [Healthy Meals](2026-09-28-healthy-meals.md) | Exact SKU selection and inclusive Order Created On dates |
+| [Free Tastings](2026-09-28-free-tastings.md) | Active SKU selection and inclusive delivery dates |
+| [Workbook Cutover](2026-09-28-workbook-cutover.md) | Complete seed and production-query parity verification |
+| [Runtime Empty State and Diagnostics](2026-09-28-runtime-empty-state-diagnostics.md) | Empty snapshots, typed failures, and sanitized logging |
+| [Frontend Feature Organization](2026-09-28-frontend-feature-organization.md) | Feature roles, import boundaries, and maintainable tests |
+| [Full-Width Table Layout](2026-09-28-full-width-table-layout.md) | Navigation spacing and contained table overflow |
+| [Production List Row Warnings](2026-09-28-production-list-row-warnings.md) | Static Missing Markers without a warning column |
+| [Queued Writes](2026-10-14-queued-writes.md) | Save Envelope, sequence acknowledgements, and queue lifecycle |
+| [Inline Recipes](2026-10-14-inline-recipes.md) | Shared cell editing, recovery, stable rendering, and Recipe renames |
+| [Inline Customer Days](2026-10-14-inline-customer-days.md) | Whole-Customer saves through the shared editor |
+| [Inline Menu Assignments](2026-10-14-inline-menu-assignments.md) | Optional dishes and Display Groups through the shared editor |
+| [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
+
+Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
+
+Preserve still-current rules in maintained Task Guides before deleting their last design record.
+
+The obsolete Planner, transfer, React, capped-layout, and explicit-save designs remain recoverable through Git history.
 
 ## Iteration Method
 
@@ -407,18 +418,18 @@ Each TDD will deliver one user-visible outcome or one required enabling change.
 
 Each completed change will update this brief with observed facts.
 
-The team will choose the next slice from the highest-risk unknown that blocks Workbook Parity.
+The team will choose each next slice from observed product use and the highest-risk unresolved requirement.
 
 The team will not write later TDDs before the current slice produces evidence.
 
 ## Current Sequence
 
-1. Select the next Workbook Parity slice from the implemented Recipe Seed evidence.
-2. Write one accepted TDD before its implementation.
+Workbook Parity and all five inline-editing slices are complete.
 
-The likely next slice is a semantic Recipe and Recipe Component table editor.
+No next feature has an accepted implementation TDD.
 
-That likelihood is not an implementation commitment.
+1. Review the implemented product and select the next user-visible outcome.
+2. Accept one focused TDD before implementing that outcome.
 
 ## Halt Conditions
 

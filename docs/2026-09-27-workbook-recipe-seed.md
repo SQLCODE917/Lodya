@@ -1,5 +1,7 @@
 # Workbook Recipe Seed
 
+Status: Complete.
+
 ## Context & Problem
 
 Lodya needs canonical Recipe data before it can reproduce Workbook views.

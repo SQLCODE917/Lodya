@@ -1,5 +1,7 @@
 # Healthy Meals
 
+Status: Complete.
+
 ## Context & Problem
 
 The visible Workbook `HealthyMeals` sheet selects Order Lines for kitchen review.

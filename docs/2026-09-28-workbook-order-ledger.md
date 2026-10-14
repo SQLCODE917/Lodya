@@ -1,5 +1,7 @@
 # Workbook Order Ledger
 
+Status: Complete.
+
 ## Context & Problem
 
 The visible Workbook `Orders` sheet contains one row for each Order Line.

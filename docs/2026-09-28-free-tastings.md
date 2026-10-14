@@ -1,5 +1,7 @@
 # Free Tastings
 
+Status: Complete.
+
 ## Context & Problem
 
 The visible Workbook `FreeTastings` sheet selects Order Lines for kitchen review.

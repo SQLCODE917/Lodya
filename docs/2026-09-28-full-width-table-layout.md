@@ -16,7 +16,7 @@ The Menu Assignments table remains wider than a small viewport after the shell u
 
 The Available Width is the viewport width after the shell reserves navigation and outer spacing.
 
-This TDD supersedes the 64rem main-width requirement in Fixed Section Navigation.
+This TDD replaces the former 64rem main-width requirement.
 
 The Primary Flow is:
 

@@ -22,6 +22,24 @@ The DOM adapter owns browser events, `FormData`, focus, and native validation st
 
 One generic Fetch executor sends and parses requests through Core contract codecs.
 
+## Application Navigation
+
+Navigation uses native fragment links and browser Back and Forward behavior.
+
+The selected link uses `aria-current="page"`.
+
+An empty or unknown fragment selects Recipes.
+
+Unselected sections remain mounted in the DOM with the `hidden` attribute.
+
+Navigation moves focus to the selected section heading.
+
+Application composition commits the active cell before hiding its section.
+
+Application composition refreshes stale views when selected.
+
+Editable views defer refresh while unfinished, pending, or failed edits remain.
+
 ## Forbidden Dependencies
 
 Frontend cannot import Backend, Node, SQLite, or server modules.
