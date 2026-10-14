@@ -15,7 +15,7 @@ export type EditableCell = Readonly<{
 
 export function renderEditableCell(cell: EditableCell): string {
   return `<td tabindex="0" data-edit-cell data-record-key="${escapeHtml(cell.recordKey)}" data-field-key="${escapeHtml(cell.key)}" data-cell-label="${escapeHtml(cell.label)}" data-cell-kind="${cell.kind ?? "text"}" data-cell-required="${cell.required === true}" data-save-state="${cell.status ?? "saved"}" aria-label="${escapeHtml(cell.label)}">
-    <span data-cell-content><span data-cell-value${cell.warning ? " hidden" : ""}>${escapeHtml(cell.value)}</span><span data-cell-warning>${cell.warning ? renderMissingMarker(cell.warning) : ""}</span></span>
+    <span data-cell-content><span data-cell-value>${escapeHtml(cell.value)}</span><span data-cell-warning>${cell.warning ? ` ${renderMissingMarker(cell.warning)}` : ""}</span></span>
   </td>`;
 }
 

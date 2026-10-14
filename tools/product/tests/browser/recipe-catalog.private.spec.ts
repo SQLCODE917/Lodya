@@ -67,7 +67,7 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
         .slice(0, 10)
         .map(
           (cell) =>
-            cell.querySelector("[data-cell-warning]")?.textContent ||
+            cell.querySelector("[data-cell-warning]")?.textContent?.trim() ||
             cell.querySelector("[data-cell-value]")?.textContent ||
             "",
         ),

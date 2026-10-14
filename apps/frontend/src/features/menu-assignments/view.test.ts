@@ -1,44 +1,39 @@
 import { describe, expect, it } from "vitest";
-
 import { renderMenuAssignments } from "./view.js";
 import type { MenuAssignmentsViewModel } from "./view-model.js";
-
-const READY: MenuAssignmentsViewModel = {
+const vm: MenuAssignmentsViewModel = {
   phase: "ready",
-  message: "",
-  headings: ["Customer", "Position", "Display Group", "Monday", "Next Monday", "Action"],
+  headings: ["Customer", "Position", "Display Group"],
   rows: [
     {
-      menuPositionId: "menu-position:2",
-      customerDisplayName: "Customer <One>",
+      recordKey: "menu",
+      customerDisplayName: "<Name>",
       position: "1",
-      displayGroup: "3",
-      assignments: [
-        { day: "monday", label: "Monday", dishName: "Known", missingRecipe: false },
-        { day: "nextMonday", label: "Next Monday", dishName: "Missing", missingRecipe: true },
+      cells: [
+        {
+          recordKey: "menu",
+          key: "displayGroup",
+          label: "Display Group",
+          value: "3",
+          kind: "integer",
+          required: true,
+        },
       ],
     },
   ],
 };
-
 describe("Menu Assignments Renderer", () => {
-  it("renders a semantic form table with warnings and native controls", () => {
-    const html = renderMenuAssignments(READY);
-    expect(html).toContain("<caption>Menu Assignments by Customer and Planning Day</caption>");
-    expect(html).toContain("Customer &lt;One&gt;");
-    expect(html).toContain("Next Monday");
-    expect(html).toContain("Missing Recipe");
-    expect(html).toContain('type="number" min="1" step="1"');
-    expect(html).toContain("<form");
+  it("renders read-only identity and editable fields without a Save action", () => {
+    const html = renderMenuAssignments(vm);
+    expect(html).toContain("Menu Assignments by Customer and Planning Day");
+    expect(html).toContain('<th scope="row" data-customer-label>&lt;Name&gt;</th>');
+    expect(html).toContain("data-edit-cell");
+    expect(html).not.toContain('type="submit"');
+    expect(html).not.toContain("Action");
   });
-
-  it("renders loading, Empty, and escaped failure states", () => {
-    expect(renderMenuAssignments({ ...READY, phase: "loading" })).toContain("Loading");
-    expect(renderMenuAssignments({ ...READY, rows: [] })).toContain(
-      'role="status" data-empty-state',
-    );
-    expect(renderMenuAssignments({ ...READY, phase: "failed", message: "<Failed>" })).toContain(
-      "&lt;Failed&gt;",
-    );
+  it("renders loading, failed, and empty states", () => {
+    expect(renderMenuAssignments({ ...vm, phase: "loading" })).toContain("Loading");
+    expect(renderMenuAssignments({ ...vm, phase: "failed" })).toContain('role="alert"');
+    expect(renderMenuAssignments({ ...vm, rows: [] })).toContain("data-empty-state");
   });
 });

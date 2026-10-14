@@ -194,10 +194,10 @@ export function bindEditableCells(
         const warning = element.querySelector<HTMLElement>("[data-cell-warning]");
         if (value !== null) {
           value.textContent = cell.value;
-          value.hidden = Boolean(cell.warning);
+          value.hidden = false;
         }
         if (warning !== null)
-          warning.innerHTML = cell.warning ? renderMissingMarker(cell.warning) : "";
+          warning.innerHTML = cell.warning ? ` ${renderMissingMarker(cell.warning)}` : "";
       }
     },
     commitActive() {

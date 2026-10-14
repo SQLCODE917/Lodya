@@ -1,77 +1,56 @@
+import { LIST_MENU_POSITIONS_CONTRACT, UPDATE_MENU_POSITION_CONTRACT } from "@lodya/core";
 import {
-  LIST_MENU_POSITIONS_CONTRACT,
-  UPDATE_MENU_POSITION_CONTRACT,
-  type PlanningDay,
-} from "@lodya/core";
-
-import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+  mountRecordWorkflow,
+  type WorkflowHandle,
+  type WorkflowOptions,
+} from "../../adapters/browser/record-workflow.js";
 import { createSaveExecutor } from "../../adapters/http/save-executor.js";
-import {
-  INITIAL_MENU_ASSIGNMENTS_STATE,
-  reduceMenuAssignments,
-  type MenuAssignmentsAction,
-  type MenuAssignmentsEffect,
-} from "./controller.js";
-import { renderMenuAssignments } from "./view.js";
+import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+import { changeMenuCell, type MenuEntry } from "./controller.js";
 import { projectMenuAssignments } from "./view-model.js";
-
+import { renderMenuAssignments } from "./view.js";
 /* v8 ignore start -- Playwright covers the browser adapter. */
 export async function mountMenuAssignments(
   root: ParentNode,
   execute: NetworkExecutor,
-): Promise<void> {
+  hooks: WorkflowOptions = {},
+): Promise<WorkflowHandle | null> {
   const container = root.querySelector<HTMLElement>("#menu-assignments-view");
-  if (container === null) return;
-  let state = INITIAL_MENU_ASSIGNMENTS_STATE;
+  if (container === null) return null;
   const save = createSaveExecutor(execute);
-  const render = () => {
-    container.innerHTML = renderMenuAssignments(projectMenuAssignments(state));
-    container.setAttribute("aria-busy", state.phase === "loading" ? "true" : "false");
-  };
-  const run = async (effects: readonly MenuAssignmentsEffect[]) => {
-    for (const effect of effects) {
-      try {
-        if (effect.type === "load") {
-          const snapshot = await execute(LIST_MENU_POSITIONS_CONTRACT, undefined);
-          dispatch({ type: "loaded", ...snapshot });
-        } else {
-          const ack = await save(UPDATE_MENU_POSITION_CONTRACT, effect.menuPosition);
-          if (ack.outcome === "completed") dispatch({ type: "saveCompleted", result: ack.result });
-        }
-      } catch {
-        dispatch({ type: "failed" });
-      }
-    }
-  };
-  const dispatch = (action: MenuAssignmentsAction, rerender = true) => {
-    const transition = reduceMenuAssignments(state, action);
-    state = transition.state;
-    if (rerender) render();
-    void run(transition.effects);
-  };
-  container.addEventListener("input", (event) => {
-    const input = event.target as HTMLInputElement | null;
-    const groupId = input?.dataset.menuGroup;
-    if (groupId !== undefined) {
-      dispatch(
-        { type: "displayGroupChanged", menuPositionId: groupId, value: input?.value ?? "" },
-        false,
-      );
-      return;
-    }
-    const menuPositionId = input?.dataset.menuDish;
-    const day = input?.dataset.planningDay as PlanningDay | undefined;
-    if (menuPositionId !== undefined && day !== undefined) {
-      dispatch({ type: "dishChanged", menuPositionId, day, value: input?.value ?? "" }, false);
-    }
+  return mountRecordWorkflow(container, {
+    ...hooks,
+    async load(): Promise<readonly MenuEntry[]> {
+      const snapshot = await execute(LIST_MENU_POSITIONS_CONTRACT, undefined);
+      return snapshot.menuPositions.map((position) => ({
+        position,
+        warnings: snapshot.warnings.filter(
+          ({ cell }) => Number(/\d+$/.exec(cell)?.[0]) === position.sourceRow,
+        ),
+      }));
+    },
+    key: (entry) => entry.position.menuPositionId,
+    change: changeMenuCell,
+    async save(entry) {
+      const ack = await save(UPDATE_MENU_POSITION_CONTRACT, entry.position);
+      if (ack.outcome === "superseded") return ack;
+      const result = ack.result;
+      if (result.outcome === "updated")
+        return {
+          outcome: "saved",
+          record: { position: result.menuPosition, warnings: result.warnings },
+        };
+      return {
+        outcome: "failed",
+        message:
+          result.outcome === "not_found"
+            ? "This Menu Position no longer exists."
+            : result.diagnostics.map(({ message }) => message).join(" "),
+      };
+    },
+    project: projectMenuAssignments,
+    render: renderMenuAssignments,
+    cells: (view) => view.rows.flatMap((row) => row.cells),
   });
-  container.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const submitter = (event as SubmitEvent).submitter as HTMLElement | null;
-    const menuPositionId = submitter?.dataset.saveMenuPosition;
-    if (menuPositionId !== undefined) dispatch({ type: "saveRequested", menuPositionId });
-  });
-  render();
-  await run([{ type: "load" }]);
 }
 /* v8 ignore stop */

@@ -1,7 +1,7 @@
 import { PLANNING_DAYS, type PlanningDay } from "@lodya/core";
-
-import type { MenuAssignmentsState } from "./controller.js";
-
+import { recordStatus, type RecordEdit } from "../../shared/editing/record-state.js";
+import type { EditableCell } from "../../shared/presentation/editable-cell.js";
+import type { MenuEntry } from "./controller.js";
 const LABELS: Record<PlanningDay, string> = {
   monday: "Monday",
   tuesday: "Tuesday",
@@ -12,48 +12,52 @@ const LABELS: Record<PlanningDay, string> = {
   sunday: "Sunday",
   nextMonday: "Next Monday",
 };
-
 export type MenuAssignmentsViewModel = Readonly<{
-  phase: MenuAssignmentsState["phase"];
-  message: string;
+  phase: "loading" | "ready" | "failed";
   headings: readonly string[];
   rows: readonly Readonly<{
-    menuPositionId: string;
+    recordKey: string;
     customerDisplayName: string;
     position: string;
-    displayGroup: string;
-    assignments: readonly Readonly<{
-      day: string;
-      label: string;
-      dishName: string;
-      missingRecipe: boolean;
-    }>[];
+    cells: readonly EditableCell[];
   }>[];
 }>;
-
-export function projectMenuAssignments(state: MenuAssignmentsState): MenuAssignmentsViewModel {
+export function projectMenuAssignments(
+  states: readonly RecordEdit<MenuEntry>[],
+  phase: MenuAssignmentsViewModel["phase"] = "ready",
+): MenuAssignmentsViewModel {
   return {
-    phase: state.phase,
-    message: state.message ?? "",
-    headings: [
-      "Customer",
-      "Position",
-      "Display Group",
-      ...PLANNING_DAYS.map((day) => LABELS[day]),
-      "Action",
-    ],
-    rows: state.menuPositions.map((position) => ({
-      menuPositionId: position.menuPositionId,
-      customerDisplayName: position.customerDisplayName,
-      position: String(position.position),
-      displayGroup: String(position.displayGroup),
-      assignments: PLANNING_DAYS.map((day) => ({
-        day,
-        label: LABELS[day],
-        dishName: position.assignments[day]?.dishName ?? "",
-        missingRecipe:
-          position.assignments[day] !== null && position.assignments[day]?.recipeSourceKey === null,
-      })),
-    })),
+    phase,
+    headings: ["Customer", "Position", "Display Group", ...PLANNING_DAYS.map((day) => LABELS[day])],
+    rows: states.map((state) => {
+      const position = state.record.position;
+      const label = `${position.customerDisplayName} position ${position.position}`;
+      return {
+        recordKey: position.menuPositionId,
+        customerDisplayName: position.customerDisplayName,
+        position: String(position.position),
+        cells: [
+          {
+            recordKey: position.menuPositionId,
+            key: "displayGroup",
+            label: `Display Group for ${label}`,
+            value: String(position.displayGroup),
+            kind: "integer",
+            required: true,
+            status: recordStatus(state),
+          },
+          ...PLANNING_DAYS.map(
+            (day): EditableCell => ({
+              recordKey: position.menuPositionId,
+              key: day,
+              label: `${LABELS[day]} for ${label}`,
+              value: position.assignments[day]?.dishName ?? "",
+              status: recordStatus(state),
+              warning: position.assignments[day]?.recipeSourceKey === null ? "Recipe" : null,
+            }),
+          ),
+        ],
+      };
+    }),
   };
 }

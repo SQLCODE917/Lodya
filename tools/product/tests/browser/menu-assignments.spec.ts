@@ -104,16 +104,19 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
       ...parsed.value.record,
       assignments: {
         ...parsed.value.record.assignments,
-        tuesday: {
-          planningDay: "tuesday" as const,
-          dishName: "Known Dish",
-          recipeSourceKey: "zh:Known Dish",
-        },
+        tuesday:
+          parsed.value.record.assignments.tuesday === null
+            ? null
+            : {
+                planningDay: "tuesday" as const,
+                dishName: "Known Dish",
+                recipeSourceKey: "zh:Known Dish",
+              },
       },
     };
     const response = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
       outcome: "completed",
-      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      sequence: parsed.value.sequence,
       result: {
         outcome: "updated",
         menuPosition: saved,
@@ -148,15 +151,33 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
   }));
   expect(pageWidths.scrollWidth).toBe(pageWidths.clientWidth);
   await expect(table.getByText("Missing Recipe")).toBeVisible();
-  await table.getByLabel("Monday for Test Customer position 1", { exact: true }).fill("");
-  await table
-    .getByLabel("Tuesday for Test Customer position 1", { exact: true })
-    .fill("Known Dish");
-  await table.getByLabel("Display Group for Test Customer position 1").fill("4");
-  await table.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("[data-menu-message]")).toHaveText("Menu Position saved.");
+  await expect(table.locator('[data-field-key="monday"] [data-cell-value]')).toHaveText(
+    "Known Dish",
+  );
+  await expect(table.getByRole("button")).toHaveCount(0);
+  await table.locator('[data-field-key="monday"]').click();
+  const monday = table.getByRole("textbox", {
+    name: "Monday for Test Customer position 1",
+    exact: true,
+  });
+  await monday.fill("");
+  await monday.press("Tab");
+  const tuesday = table.getByRole("textbox", {
+    name: "Tuesday for Test Customer position 1",
+    exact: true,
+  });
+  await tuesday.fill("Known Dish");
+  await tuesday.press("Enter");
+  await table.locator('[data-field-key="displayGroup"]').click();
+  const group = table.getByRole("textbox", { name: "Display Group for Test Customer position 1" });
+  await group.fill("4");
+  await group.press("Enter");
+  await page.getByRole("heading", { name: "Menu Assignments" }).click();
+  await expect(page.locator("#menu-assignments-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
   expect(submitted).toMatchObject({
     displayGroup: 4,
-    assignments: { monday: null, tuesday: { dishName: "Known Dish", recipeSourceKey: null } },
+    assignments: { monday: null, tuesday: { dishName: "Known Dish" } },
   });
 });
