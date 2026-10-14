@@ -16,6 +16,10 @@ Frontend imports product code only from Core.
 
 `src/adapters/http` owns the generic Fetch Executor and network diagnostics.
 
+`src/adapters/browser` owns reusable native cell events, DOM updates, and injected workflow effects.
+
+`src/shared/editing` owns pure generic record and cell draft state without Core or browser imports.
+
 `src/shared/presentation` owns domain-free semantic HTML primitives used by two or more Features.
 
 `src/features/<feature>` owns one Kitchen User workflow.
@@ -39,7 +43,11 @@ Shared Presentation Primitives cannot import Core records or Feature modules.
 
 Controllers, View Model Projectors, and Renderers cannot access browser globals.
 
-Controllers and Renderers cannot import the Fetch Executor.
+Controllers and Renderers cannot import HTTP or browser Adapters.
+
+Inline workflows use the shared Editable Cell and edit state.
+
+Inline commits update existing cell nodes instead of replacing tables.
 
 The Application Composition Root imports Feature Browser Adapters.
 

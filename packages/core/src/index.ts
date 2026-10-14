@@ -100,6 +100,8 @@ export {
   listRecipeCatalog,
   recipeWarnings,
   updateRecipeCatalog,
+  editRecipeCell,
+  COMPONENT_TEXT_FIELDS,
   type RecipeCatalogPort,
   type RecipeCatalogSnapshot,
   type RecipeCatalogWarning,

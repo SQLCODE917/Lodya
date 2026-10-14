@@ -40,7 +40,11 @@ Create a shared table abstraction only after two views use it or an accepted TDD
 
 ## Interaction Rules
 
-Use native form submission and explicit save actions.
+Use native form submission for explicit forms.
+
+Accepted inline workflows commit changed cells on Enter or blur through the shared editor.
+
+Inline workflows retain native editor and table nodes while saves complete.
 
 Use native controls and validation attributes for intrinsic input constraints.
 
@@ -59,6 +63,8 @@ View Model projectors cannot calculate domain values.
 Table components cannot depend on one feature's domain record.
 
 The Frontend cannot add autosave or optimistic writes without an accepted TDD.
+
+The Inline Recipes TDD accepts shared inline editing for the approved iteration.
 
 ## Checks
 

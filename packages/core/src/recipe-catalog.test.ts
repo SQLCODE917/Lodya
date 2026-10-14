@@ -8,6 +8,7 @@ import {
   listRecipeCatalog,
   recipeWarnings,
   updateRecipeCatalog,
+  editRecipeCell,
   type RecipeCatalogPort,
 } from "./recipe-catalog.js";
 import type { Recipe } from "./recipe-seed.js";
@@ -137,6 +138,50 @@ describe("Recipe Catalog use cases", () => {
       recipeKey: "zh:粥",
     });
     expect(port.replacements).toEqual([]);
+  });
+});
+
+describe("Recipe rename", () => {
+  it("renames every ingredient while preserving stable identity and unrelated fields", async () => {
+    const original = recipe({
+      components: [firstComponent(), { ...firstComponent(), sourceRow: 47 }],
+    });
+    const changed = editRecipeCell(original, 47, "englishDishName", "Millet Congee");
+    expect(changed.englishName).toBe("Millet Congee");
+    expect(changed.components.map(({ englishDishName }) => englishDishName)).toEqual([
+      "Millet Congee",
+      "Millet Congee",
+    ]);
+    const result = await updateRecipeCatalog(
+      { ...original, chineseName: "小米粥" },
+      new FakePort([original]),
+    );
+    expect(result.outcome).toBe("updated");
+    if (result.outcome !== "updated") throw new Error("Expected a rename result.");
+    expect(result.recipe.sourceKey).toBe(original.sourceKey);
+    expect(result.recipe.components.map(({ sourceRow }) => sourceRow)).toEqual([2, 47]);
+    expect(result.recipe.components.map(({ chineseDishName }) => chineseDishName)).toEqual([
+      "小米粥",
+      "小米粥",
+    ]);
+    expect(result.recipe.components[0]?.rawIngredient).toBe("米");
+  });
+  it("treats one missing translation as a warning and both as a rejected save", async () => {
+    const original = recipe();
+    const one = editRecipeCell(original, null, "englishDishName", "");
+    const port = new FakePort([original]);
+    expect(await updateRecipeCatalog(one, port)).toMatchObject({
+      outcome: "updated",
+      warnings: [{ code: "MISSING_ENGLISH_NAME" }],
+    });
+    const both = editRecipeCell(one, null, "chineseDishName", "  ");
+    expect(await updateRecipeCatalog(both, port)).toMatchObject({
+      outcome: "invalid",
+      diagnostics: [{ code: "RECIPE_NAME_REQUIRED" }],
+    });
+    expect(editRecipeCell(original, 2, "chineseDishName", "粥")).toBe(original);
+    expect(editRecipeCell(original, 2, "rawIngredient", "米")).toBe(original);
+    expect(editRecipeCell(original, 999, "rawIngredient", "water")).toBe(original);
   });
 });
 

@@ -272,8 +272,8 @@ function checkFrontendOrganization(root, diagnostics) {
     const validPath =
       sourcePath === `${frontendRoot}/vite-env.d.ts` ||
       sourcePath === `${frontendRoot}/app/main.ts` ||
-      /^apps\/frontend\/src\/adapters\/http\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
-      /^apps\/frontend\/src\/shared\/presentation\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
+      /^apps\/frontend\/src\/adapters\/(http|browser)\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
+      /^apps\/frontend\/src\/shared\/(presentation|editing)\/[a-z0-9-]+\.ts$/.test(sourcePath) ||
       role !== undefined;
     if (!validPath) {
       diagnostics.push(
@@ -307,7 +307,7 @@ function checkFrontendOrganization(root, diagnostics) {
       }
       if (
         (role === "controller" || role === "view") &&
-        relativeTarget?.includes("/adapters/http/") === true
+        relativeTarget?.includes("/adapters/") === true
       ) {
         diagnostics.push(diagnostic("forbidden-feature-adapter-import", sourcePath, specifier));
       }

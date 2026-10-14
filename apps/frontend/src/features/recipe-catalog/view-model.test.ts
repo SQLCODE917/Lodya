@@ -1,8 +1,7 @@
-import { buildRecipeSeed, type RecipeCatalogSnapshot } from "@lodya/core";
+import { buildRecipeSeed, recipeWarnings } from "@lodya/core";
 import { describe, expect, it } from "vitest";
-
+import { createRecordEdit, commitRecord } from "../../shared/editing/record-state.js";
 import { projectRecipeCatalog } from "./view-model.js";
-
 const recipe = buildRecipeSeed([
   {
     sourceRow: 2,
@@ -18,131 +17,60 @@ const recipe = buildRecipeSeed([
     englishNote: null,
   },
 ]).seed.recipes[0];
-if (recipe === undefined) throw new Error("Expected one Recipe fixture.");
-
-const CATALOG: RecipeCatalogSnapshot = {
-  recipes: [recipe],
-  warnings: [{ code: "MISSING_ENGLISH_NAME", recipeKey: recipe.sourceKey, message: "Missing." }],
-};
+if (recipe === undefined) throw new Error("Expected a Recipe fixture.");
+const entry = { recipe, warnings: recipeWarnings(recipe) };
 
 describe("Recipe Catalog View Model", () => {
-  it("projects catalog, row warnings, and draft values without HTML concerns", () => {
-    const viewModel = projectRecipeCatalog({
-      catalog: {
-        ...CATALOG,
-        warnings: [
-          ...CATALOG.warnings,
-          {
-            code: "MISSING_CHINESE_NAME",
-            recipeKey: recipe.sourceKey,
-            message: "Also missing.",
-          },
-        ],
-      },
-      draft: recipe,
-      phase: "ready",
-      message: "Saved.",
-    });
-    expect(viewModel.rows).toEqual([
-      expect.objectContaining({
-        recipeKey: "zh:粥",
-        chineseName: "粥",
-        englishName: "",
-        components: [
-          {
-            chineseDishName: "粥",
-            rawIngredient: "米",
-            rawAmount: "1 cup",
-            cookedIngredient: "",
-            cookedAmount: "",
-            chineseNote: "",
-            englishDishName: "",
-            englishRawIngredient: "Rice",
-            englishAmount: "1 cup",
-            englishNote: "",
-          },
-        ],
-        status: "warning",
-        warnings: {
-          chineseName: true,
-          englishName: true,
-        },
-      }),
-    ]);
-    expect(viewModel.draft).toMatchObject({
-      chineseName: "粥",
-      englishName: "",
-      components: [expect.objectContaining({ sourceRow: "2", number: "1" })],
-    });
-  });
-
-  it("preserves ingredient order and text while hiding source identity from catalog rows", () => {
-    const first = recipe.components[0];
-    if (first === undefined) throw new Error("Expected a Recipe ingredient fixture.");
-    const second = {
-      ...first,
-      sourceRow: 47,
-      rawIngredient: "Second",
-      englishNote: "Keep warm",
-    };
-    const multiple = { ...recipe, components: [...recipe.components, second] };
-    const vm = projectRecipeCatalog({
-      catalog: { ...CATALOG, recipes: [multiple] },
-      draft: multiple,
-      phase: "ready",
-      message: null,
-    });
-    expect(vm.rows[0]?.components.map(({ rawIngredient }) => rawIngredient)).toEqual([
+  it("projects every ingredient field with hidden stable identity and warnings", () => {
+    const vm = projectRecipeCatalog([createRecordEdit(entry)]);
+    expect(vm.headings).toHaveLength(10);
+    expect(vm.rows[0]?.cells.map(({ value }) => value)).toEqual([
+      "粥",
       "米",
-      "Second",
+      "1 cup",
+      "",
+      "",
+      "",
+      "",
+      "Rice",
+      "1 cup",
+      "",
     ]);
-    expect(vm.rows[0]?.components[1]?.englishNote).toBe("Keep warm");
-    expect(vm.rows[0]).not.toHaveProperty("sourceRow");
-    expect(vm.rows[0]).not.toHaveProperty("componentCount");
-    expect(vm.draft?.components.map(({ sourceRow, number }) => ({ sourceRow, number }))).toEqual([
-      { sourceRow: "2", number: "1" },
-      { sourceRow: "47", number: "2" },
-    ]);
-  });
-
-  it("projects an absent catalog and draft", () => {
-    expect(
-      projectRecipeCatalog({ catalog: null, draft: null, phase: "loading", message: null }),
-    ).toEqual({ rows: [], draft: null, phase: "loading", message: "" });
-  });
-
-  it("shows the Recipe name for an unnamed ingredient without altering its editor value", () => {
-    const named = { ...recipe, englishName: "Congee" };
-    const vm = projectRecipeCatalog({
-      catalog: { recipes: [named], warnings: [] },
-      draft: named,
-      phase: "ready",
-      message: null,
+    expect(vm.rows[0]?.cells[6]).toMatchObject({
+      key: "2:englishDishName",
+      warning: "English name",
+      status: "saved",
     });
-    expect(vm.rows[0]?.components[0]?.englishDishName).toBe("Congee");
-    expect(vm.draft?.components[0]?.values.englishDishName).toBe("");
+    expect(vm.rows[0]?.cells[5]?.kind).toBe("multiline");
   });
-
-  it("marks a Recipe without matching warnings as ready", () => {
-    const viewModel = projectRecipeCatalog({
-      catalog: {
-        recipes: [recipe],
-        warnings: [
-          {
-            code: "MISSING_ENGLISH_NAME",
-            recipeKey: "zh:another-recipe",
-            message: "Another Recipe warning.",
-          },
-        ],
+  it("preserves multiple components and projects pending saves", () => {
+    const first = recipe.components[0];
+    if (first === undefined) throw new Error("Expected component fixture.");
+    const multiple = {
+      ...entry,
+      recipe: {
+        ...recipe,
+        components: [first, { ...first, sourceRow: 47, rawIngredient: "Water" }],
       },
-      draft: null,
-      phase: "ready",
-      message: null,
+    };
+    const state = commitRecord(createRecordEdit(entry), multiple);
+    const vm = projectRecipeCatalog([state]);
+    expect(vm.rows).toHaveLength(2);
+    expect(vm.rows[1]?.cells[1]).toMatchObject({
+      key: "47:rawIngredient",
+      value: "Water",
+      status: "saving",
     });
-
-    expect(viewModel.rows[0]).toMatchObject({
-      status: "ready",
-      warnings: { chineseName: false, englishName: false },
-    });
+  });
+  it("keeps unnamed and zero-component Recipes representable", () => {
+    const empty = {
+      ...entry,
+      recipe: { ...recipe, chineseName: null, englishName: null, components: [] },
+    };
+    const vm = projectRecipeCatalog([createRecordEdit(empty)]);
+    expect(vm.rows[0]?.cells).toHaveLength(10);
+    expect(vm.rows[0]?.cells[0]).toMatchObject({ key: "name:chineseDishName", value: "" });
+    expect(vm.rows[0]?.cells[1]?.key).toBe("readonly:rawIngredient");
+    expect(projectRecipeCatalog([], "loading").rows).toEqual([]);
   });
 });

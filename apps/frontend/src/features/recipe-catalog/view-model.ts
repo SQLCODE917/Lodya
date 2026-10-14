@@ -1,100 +1,91 @@
-import type { ComponentTextField, RecipeCatalogState } from "./controller.js";
+import { recordStatus, type RecordEdit } from "../../shared/editing/record-state.js";
+import type { EditableCell } from "../../shared/presentation/editable-cell.js";
+import type { RecipeEntry } from "./controller.js";
 
-export type { ComponentTextField } from "./controller.js";
+const COLUMNS = [
+  ["chineseDishName", "Chinese Name"],
+  ["rawIngredient", "Raw ingredient"],
+  ["rawAmount", "Amount/portion"],
+  ["cookedIngredient", "Cooked ingredient"],
+  ["cookedAmount", "Amount/portion"],
+  ["chineseNote", "Note"],
+  ["englishDishName", "English Dish Name"],
+  ["englishRawIngredient", "English Raw Ingredient"],
+  ["englishAmount", "English Amount/portion"],
+  ["englishNote", "Note"],
+] as const;
 
-export type RecipeComponentValues = Readonly<Record<ComponentTextField, string>>;
+const FIELD_LABELS = {
+  chineseDishName: "Chinese name",
+  rawIngredient: "Raw ingredient",
+  rawAmount: "Raw amount/portion",
+  cookedIngredient: "Cooked ingredient",
+  cookedAmount: "Cooked amount/portion",
+  chineseNote: "Chinese note",
+  englishDishName: "English name",
+  englishRawIngredient: "English raw ingredient",
+  englishAmount: "English amount/portion",
+  englishNote: "English note",
+};
 
 export type RecipeCatalogViewModel = Readonly<{
+  phase: "loading" | "ready" | "failed";
+  headings: readonly string[];
   rows: readonly Readonly<{
-    recipeKey: string;
-    chineseName: string;
-    englishName: string;
-    components: readonly RecipeComponentValues[];
-    status: "ready" | "warning";
-    warnings: Readonly<{
-      chineseName: boolean;
-      englishName: boolean;
-    }>;
+    recordKey: string;
+    warning: boolean;
+    cells: readonly EditableCell[];
   }>[];
-  draft: Readonly<{
-    chineseName: string;
-    englishName: string;
-    components: readonly Readonly<{
-      sourceRow: string;
-      number: string;
-      values: RecipeComponentValues;
-    }>[];
-  }> | null;
-  phase: RecipeCatalogState["phase"];
-  message: string;
 }>;
 
-function inputValue(value: string | null): string {
-  return value ?? "";
-}
-
-function componentValues(
-  component: Readonly<Record<ComponentTextField, string | null>>,
-): RecipeComponentValues {
+export function projectRecipeCatalog(
+  states: readonly RecordEdit<RecipeEntry>[],
+  phase: RecipeCatalogViewModel["phase"] = "ready",
+): RecipeCatalogViewModel {
   return {
-    chineseDishName: inputValue(component.chineseDishName),
-    rawIngredient: inputValue(component.rawIngredient),
-    rawAmount: inputValue(component.rawAmount),
-    cookedIngredient: inputValue(component.cookedIngredient),
-    cookedAmount: inputValue(component.cookedAmount),
-    chineseNote: inputValue(component.chineseNote),
-    englishDishName: inputValue(component.englishDishName),
-    englishRawIngredient: inputValue(component.englishRawIngredient),
-    englishAmount: inputValue(component.englishAmount),
-    englishNote: inputValue(component.englishNote),
-  };
-}
-
-export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogViewModel {
-  const warningsByRecipe = new Map<string, { chineseName: boolean; englishName: boolean }>();
-  for (const warning of state.catalog?.warnings ?? []) {
-    const warnings = warningsByRecipe.get(warning.recipeKey) ?? {
-      chineseName: false,
-      englishName: false,
-    };
-    const field = warning.code === "MISSING_CHINESE_NAME" ? "chineseName" : "englishName";
-    warnings[field] = true;
-    warningsByRecipe.set(warning.recipeKey, warnings);
-  }
-
-  return {
-    rows:
-      state.catalog?.recipes.map((recipe) => {
-        const warnings = warningsByRecipe.get(recipe.sourceKey) ?? {
-          chineseName: false,
-          englishName: false,
-        };
-        return {
-          recipeKey: recipe.sourceKey,
-          chineseName: inputValue(recipe.chineseName),
-          englishName: inputValue(recipe.englishName),
-          components: recipe.components.map((component) => ({
-            ...componentValues(component),
-            chineseDishName: inputValue(component.chineseDishName ?? recipe.chineseName),
-            englishDishName: inputValue(component.englishDishName ?? recipe.englishName),
-          })),
-          status: warnings.chineseName || warnings.englishName ? "warning" : "ready",
-          warnings,
-        };
-      }) ?? [],
-    draft:
-      state.draft === null
-        ? null
-        : {
-            chineseName: inputValue(state.draft.chineseName),
-            englishName: inputValue(state.draft.englishName),
-            components: state.draft.components.map((component, index) => ({
-              sourceRow: String(component.sourceRow),
-              number: String(index + 1),
-              values: componentValues(component),
-            })),
-          },
-    phase: state.phase,
-    message: state.message ?? "",
+    phase,
+    headings: COLUMNS.map(([, label]) => label),
+    rows: states.flatMap((state) => {
+      const { recipe, warnings } = state.record;
+      const names = {
+        chineseDishName: recipe.chineseName ?? "",
+        englishDishName: recipe.englishName ?? "",
+      };
+      const components = recipe.components.length === 0 ? [null] : recipe.components;
+      return components.map((component, index) => ({
+        recordKey: recipe.sourceKey,
+        warning: warnings.length > 0,
+        cells: COLUMNS.map(([field]): EditableCell => {
+          const name = field === "chineseDishName" || field === "englishDishName";
+          if (component === null && !name)
+            return {
+              recordKey: recipe.sourceKey,
+              key: `readonly:${field}`,
+              label: FIELD_LABELS[field],
+              value: "",
+            };
+          const missing =
+            name &&
+            warnings.some(
+              ({ code }) =>
+                code ===
+                (field === "chineseDishName" ? "MISSING_CHINESE_NAME" : "MISSING_ENGLISH_NAME"),
+            );
+          return {
+            recordKey: recipe.sourceKey,
+            key: `${component?.sourceRow ?? "name"}:${field}`,
+            label: `${FIELD_LABELS[field]} ingredient ${index + 1} of ${recipe.englishName || recipe.chineseName || "Recipe"}`,
+            value: name ? names[field] : (component?.[field] ?? ""),
+            kind: field === "chineseNote" || field === "englishNote" ? "multiline" : "text",
+            warning: missing
+              ? field === "chineseDishName"
+                ? "Chinese name"
+                : "English name"
+              : null,
+            status: recordStatus(state),
+          };
+        }),
+      }));
+    }),
   };
 }

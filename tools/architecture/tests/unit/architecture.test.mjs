@@ -287,6 +287,31 @@ test("Shared presentation and Renderers keep inward dependencies", () => {
   });
 });
 
+test("shared edit state stays pure and browser adapters stay outside feature controllers", () => {
+  withFixture((root) => {
+    writeText(
+      root,
+      "apps/frontend/src/shared/editing/record-state.ts",
+      'import "@lodya/core";\nexport const value = document.title;\n',
+    );
+    writeText(
+      root,
+      "apps/frontend/src/adapters/browser/editable-cells.ts",
+      "export const value = document.title;\n",
+    );
+    writeText(
+      root,
+      "apps/frontend/src/features/recipes/controller.ts",
+      'import "../../adapters/browser/editable-cells.js";\n',
+    );
+    const codes = checkRepository(root).diagnostics.map(({ code }) => code);
+    assert.ok(codes.includes("forbidden-shared-import"));
+    assert.ok(codes.includes("browser-global-outside-composition"));
+    assert.ok(codes.includes("forbidden-feature-adapter-import"));
+    assert.ok(!codes.includes("invalid-frontend-source-path"));
+  });
+});
+
 test("unknown and deep Workspace imports fail explicitly", () => {
   withFixture((root) => {
     writeText(root, "apps/backend/src/deep.ts", 'import "@lodya/core/internal";\n');

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import {
   LIST_RECIPES_CONTRACT,
+  UPDATE_RECIPE_CONTRACT,
   buildRecipeSeed,
   recipeWarnings,
 } from "../../../../packages/core/dist/index.js";
@@ -41,6 +42,29 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
       body: response.body,
     });
   });
+  await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, (route) => {
+    const parsed = UPDATE_RECIPE_CONTRACT.parseRequest({
+      method: route.request().method(),
+      path: new URL(route.request().url()).pathname,
+      headers: route.request().headers(),
+      body: route.request().postData() ?? "",
+    });
+    if (!parsed.ok) throw new Error("Expected a save envelope.");
+    const response = UPDATE_RECIPE_CONTRACT.encodeResponse({
+      outcome: "completed",
+      sequence: parsed.value.sequence,
+      result: {
+        outcome: "updated",
+        recipe: parsed.value.record,
+        warnings: recipeWarnings(parsed.value.record),
+      },
+    });
+    return route.fulfill({
+      status: response.status,
+      headers: response.headers,
+      body: response.body,
+    });
+  });
 
   await page.goto("/");
 
@@ -58,8 +82,9 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await expect(tableFrame).toHaveCSS("margin-left", "0px");
   await expect(tableFrame).toHaveCSS("margin-right", "0px");
 
-  await page.getByRole("button", { name: "Edit Morning Congee" }).click();
-  await page.getByLabel("Chinese name", { exact: true }).fill("未保存的粥");
+  const nameCell = page.locator('[data-field-key="2:chineseDishName"]');
+  await nameCell.click();
+  await page.getByRole("textbox", { name: /Chinese name ingredient 1/ }).fill("未保存的粥");
   await navigation.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/#settings$/);
   await expect(page.getByRole("heading", { name: "Editable Settings" })).toBeFocused();
@@ -67,13 +92,13 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await expect(page.locator("#settings")).toBeVisible();
 
   await navigation.getByRole("link", { name: "Recipes" }).click();
-  await expect(page.getByLabel("Chinese name", { exact: true })).toHaveValue("未保存的粥");
+  await expect(nameCell.locator("[data-cell-value]")).toHaveText("未保存的粥");
   await page.goBack();
   await expect(page).toHaveURL(/#settings$/);
   await expect(page.locator("#settings")).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/#recipes$/);
-  await expect(page.getByLabel("Chinese name", { exact: true })).toHaveValue("未保存的粥");
+  await expect(nameCell.locator("[data-cell-value]")).toHaveText("未保存的粥");
   expect(recipeRequestCount).toBe(1);
 
   await page.goto("/#orders");

@@ -35,7 +35,7 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
   await expect(table.getByRole("row")).toHaveCount(1209);
   await expect(table.getByRole("columnheader", { name: "Source row" })).toHaveCount(0);
   await expect(table.getByRole("columnheader", { name: "Components", exact: true })).toHaveCount(0);
-  await expect(table.getByRole("button")).toHaveCount(recipes.length);
+  await expect(table.getByRole("button")).toHaveCount(0);
   const fields = [
     "chineseDishName",
     "rawIngredient",
@@ -65,7 +65,12 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
     rows.map((row) =>
       Array.from(row.querySelectorAll("td"))
         .slice(0, 10)
-        .map((cell) => cell.textContent ?? ""),
+        .map(
+          (cell) =>
+            cell.querySelector("[data-cell-warning]")?.textContent ||
+            cell.querySelector("[data-cell-value]")?.textContent ||
+            "",
+        ),
     ),
   );
   expect(actual.length).toBe(expected.length);
@@ -75,13 +80,8 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
       `Recipe ingredient row ${row + 1}`,
     ).toBe(true);
   }
-  await table
-    .getByRole("button", { name: /^Edit / })
-    .first()
-    .click();
-  await expect(
-    page.getByRole("table", { name: "Recipe ingredients and instructions" }),
-  ).toBeVisible();
+  await table.locator("[data-edit-cell]").first().click();
+  await expect(table.getByRole("textbox")).toHaveCount(1);
   const warningRows = table.locator('tbody tr[data-status="warning"]');
   await expect(warningRows).toHaveCount(warningRowCount);
   await expect(warningRows.first().locator("[data-warning-marker]")).toHaveText("Missing");

@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
-
+import { expect, test, type Page, type Route } from "@playwright/test";
 import {
   LIST_RECIPES_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
   buildRecipeSeed,
   recipeWarnings,
+  updateRecipeCatalog,
+  type Recipe,
 } from "../../../../packages/core/dist/index.js";
-
 function workbookSeedRows() {
   return [
     {
@@ -38,53 +38,71 @@ function workbookSeedRows() {
   ];
 }
 
-test("edits a Workbook-seeded Recipe through semantic tables and an explicit save", async ({
-  page,
-}) => {
-  const recipes = buildRecipeSeed(workbookSeedRows()).seed.recipes;
-  const snapshot = { recipes, warnings: recipes.flatMap(recipeWarnings) };
-  const listResponse = LIST_RECIPES_CONTRACT.encodeResponse(snapshot);
-  let updatedRecipe: (typeof recipes)[number] | undefined;
-
-  await page.route(`**${LIST_RECIPES_CONTRACT.path}`, async (route) => {
-    await route.fulfill({
-      status: listResponse.status,
-      headers: listResponse.headers,
-      body: listResponse.body,
-    });
+async function mockRecipes(page: Page, options: { delay?: boolean; rejectFirst?: boolean } = {}) {
+  let recipes = buildRecipeSeed(workbookSeedRows()).seed.recipes;
+  const requests: Recipe[] = [];
+  const replies: (() => Promise<void>)[] = [];
+  const list = LIST_RECIPES_CONTRACT.encodeResponse({
+    recipes,
+    warnings: recipes.flatMap(recipeWarnings),
   });
-  await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, async (route) => {
+  await page.route(`**${LIST_RECIPES_CONTRACT.path}`, (route) =>
+    route.fulfill({ status: list.status, headers: list.headers, body: list.body }),
+  );
+  await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, async (route: Route) => {
     const parsed = UPDATE_RECIPE_CONTRACT.parseRequest({
       method: route.request().method(),
       path: new URL(route.request().url()).pathname,
       headers: route.request().headers(),
       body: route.request().postData() ?? "",
     });
-    expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
-    updatedRecipe = parsed.value.record;
+    if (!parsed.ok) throw new Error("Expected a valid Recipe save envelope.");
+    requests.push(parsed.value.record);
+    const result =
+      options.rejectFirst && requests.length === 1
+        ? {
+            outcome: "invalid" as const,
+            diagnostics: [
+              {
+                code: "RECIPE_NAME_REQUIRED" as const,
+                field: "recipeName" as const,
+                message: "A Recipe must contain a Chinese or English name.",
+              },
+            ],
+          }
+        : await updateRecipeCatalog(parsed.value.record, {
+            list: () => recipes,
+            find: (key) => recipes.find(({ sourceKey }) => sourceKey === key) ?? null,
+            replace: (record) => {
+              recipes = recipes.map((candidate) =>
+                candidate.sourceKey === record.sourceKey ? record : candidate,
+              );
+            },
+          });
     const response = UPDATE_RECIPE_CONTRACT.encodeResponse({
       outcome: "completed",
-      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
-      result: {
-        outcome: "updated",
-        recipe: parsed.value.record,
-        warnings: recipeWarnings(parsed.value.record),
-      },
+      sequence: parsed.value.sequence,
+      result,
     });
-    await route.fulfill({
-      status: response.status,
-      headers: response.headers,
-      body: response.body,
-    });
+    const reply = () =>
+      route.fulfill({ status: response.status, headers: response.headers, body: response.body });
+    if (options.delay) {
+      replies.push(reply);
+      return;
+    }
+    await reply();
   });
-
   await page.goto("/#recipes");
+  await expect(page.getByRole("table", { name: "Recipes", exact: true })).toBeVisible();
+  return { requests, replies };
+}
 
-  const recipeTable = page.getByRole("table", { name: "Recipes", exact: true });
-  await expect(recipeTable).toBeVisible();
-  await expect(recipeTable.getByRole("row")).toHaveCount(3);
-  await expect(recipeTable.getByRole("columnheader")).toHaveText([
+test("edits directly, selects text, renames the Recipe, and deduplicates Enter plus blur", async ({
+  page,
+}) => {
+  const { requests } = await mockRecipes(page);
+  const table = page.getByRole("table", { name: "Recipes", exact: true });
+  await expect(table.getByRole("columnheader")).toHaveText([
     "Chinese Name",
     "Raw ingredient",
     "Amount/portion",
@@ -95,82 +113,129 @@ test("edits a Workbook-seeded Recipe through semantic tables and an explicit sav
     "English Raw Ingredient",
     "English Amount/portion",
     "Note",
-    "Action",
   ]);
-  await expect(recipeTable.getByRole("row").nth(2)).toContainText("Water");
-  await expect(recipeTable.getByRole("row").nth(2)).toContainText("Simmer gently");
-  await expect(recipeTable.getByRole("button")).toHaveCount(1);
-  const recipeRow = recipeTable.getByRole("row").nth(1);
-  await expect(recipeRow).toHaveAttribute("data-status", "warning");
-  await expect(recipeRow.getByText("Missing Chinese name", { exact: true })).toBeVisible();
-  await expect(recipeRow.locator("[data-warning-marker]")).toHaveText("Missing");
-  await expect(recipeRow.locator("[popover], [data-recipe-warning-trigger]")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Recipe warnings" })).toHaveCount(0);
-  const editButton = page.getByRole("button", { name: "Edit Morning Congee" });
-  await expect(editButton).toHaveText("Edit");
-  await editButton.click();
-  const editor = page.getByRole("table", { name: "Recipe ingredients and instructions" });
-  await expect(editor).toBeVisible();
-  await expect(editor.getByRole("columnheader", { name: "Source row" })).toHaveCount(0);
-
-  await page.getByLabel("Chinese name").fill("早餐粥");
-  await page.getByLabel("English note ingredient 1").fill("Keep warm");
-  await page.getByLabel("Raw amount/portion ingredient 2", { exact: true }).fill("4 cups");
-  await page.getByRole("button", { name: "Save Recipe" }).click();
-
-  await expect(page.locator("[data-recipe-message]")).toHaveText("Recipe saved.");
-  await expect(recipeTable.getByRole("row").nth(1)).toHaveAttribute("data-status", "ready");
-  await expect(recipeTable.getByRole("row").nth(1)).toContainText("早餐粥");
-  await expect(recipeTable.locator("[data-warning-marker]")).toHaveCount(0);
-  expect(updatedRecipe?.chineseName).toBe("早餐粥");
-  expect(updatedRecipe?.components[0]?.englishNote).toBe("Keep warm");
-  expect(updatedRecipe?.components[1]?.sourceRow).toBe(47);
-  expect(updatedRecipe?.components[1]?.rawAmount).toBe("4 cups");
-  await expect(recipeTable.getByRole("row").nth(2)).toContainText("4 cups");
+  await expect(table.getByRole("button")).toHaveCount(0);
+  await table.locator('[data-field-key="2:chineseDishName"]').click();
+  const name = page.getByRole("textbox", { name: /Chinese name ingredient 1/ });
+  await name.fill("早餐粥");
+  await name.press("Enter");
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
+  await table.locator('[data-field-key="47:rawAmount"]').click();
+  const amount = page.getByRole("textbox", { name: /Raw amount\/portion ingredient 2/ });
+  expect(
+    await amount.evaluate((element) => {
+      const input = element as HTMLInputElement;
+      return [input.selectionStart, input.selectionEnd, input.value.length];
+    }),
+  ).toEqual([0, 6, 6]);
+  await amount.fill("4 cups");
+  await amount.press("Enter");
+  await page.getByRole("heading", { name: "Recipe Catalog" }).click();
+  await expect.poll(() => requests.length).toBe(2);
+  expect(requests[1]?.components[1]?.rawAmount).toBe("4 cups");
+  expect(requests[1]?.components.map(({ chineseDishName }) => chineseDishName)).toEqual([
+    "早餐粥",
+    "早餐粥",
+  ]);
+  await expect(table.locator("[data-warning-marker]")).toHaveCount(0);
 });
 
-test("shows Core validation without discarding unsaved Recipe values", async ({ page }) => {
-  const recipes = buildRecipeSeed(workbookSeedRows()).seed.recipes;
-  const listResponse = LIST_RECIPES_CONTRACT.encodeResponse({
-    recipes,
-    warnings: recipes.flatMap(recipeWarnings),
+test("preserves native editor, selection, scroll, and newer text while responses arrive backwards", async ({
+  page,
+}) => {
+  const { requests, replies } = await mockRecipes(page, { delay: true });
+  const table = page.getByRole("table", { name: "Recipes", exact: true });
+  const tableNode = await table.elementHandle();
+  await table.locator('[data-field-key="2:rawIngredient"]').click();
+  const first = page.getByRole("textbox", { name: /Raw ingredient ingredient 1/ });
+  await first.fill("Millet");
+  await first.press("Tab");
+  const next = page.getByRole("textbox", { name: /Raw amount\/portion ingredient 1/ });
+  await next.fill("0.34 cup");
+  await next.press("Enter");
+  await next.fill("Unfinished");
+  const inputNode = await next.elementHandle();
+  const before = await next.boundingBox();
+  const frame = page.locator("#recipe-catalog-view [data-table-frame]");
+  await frame.evaluate((element) => {
+    element.scrollLeft = 120;
   });
-  await page.route(`**${LIST_RECIPES_CONTRACT.path}`, (route) =>
-    route.fulfill({
-      status: listResponse.status,
-      headers: listResponse.headers,
-      body: listResponse.body,
-    }),
-  );
-  await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, async (route) => {
-    const response = UPDATE_RECIPE_CONTRACT.encodeResponse({
-      outcome: "completed",
-      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
-      result: {
-        outcome: "invalid",
-        diagnostics: [
-          {
-            code: "RECIPE_NAME_REQUIRED",
-            field: "recipeName",
-            message: "A Recipe must contain a Chinese or English name.",
-          },
-        ],
-      },
-    });
-    await route.fulfill({
-      status: response.status,
-      headers: response.headers,
-      body: response.body,
-    });
+  const scroll = await frame.evaluate((element) => element.scrollLeft);
+  await expect.poll(() => replies.length).toBe(2);
+  expect(requests[1]?.components[0]).toMatchObject({
+    rawIngredient: "Millet",
+    rawAmount: "0.34 cup",
   });
+  await replies[1]?.();
+  await replies[0]?.();
+  await expect(next).toHaveValue("Unfinished");
+  expect(
+    await inputNode?.evaluate(
+      (element) => element.isConnected && document.activeElement === element,
+    ),
+  ).toBe(true);
+  expect(await tableNode?.evaluate((element) => element.isConnected)).toBe(true);
+  expect(await next.boundingBox()).toEqual(before);
+  expect(await frame.evaluate((element) => element.scrollLeft)).toBe(scroll);
+  await next.press("Escape");
+  await expect(next).toHaveValue("0.34 cup");
+  await page.getByRole("heading", { name: "Recipe Catalog" }).click();
+  await expect.poll(() => requests.length).toBe(2);
+});
 
-  await page.goto("/#recipes");
-  await page.getByRole("button", { name: "Edit Morning Congee" }).click();
-  await page.getByLabel("English name").fill("");
-  await page.getByRole("button", { name: "Save Recipe" }).click();
-
-  await expect(page.locator("[data-recipe-message]")).toHaveText(
-    "A Recipe must contain a Chinese or English name.",
+test("retains rejected values and retries the latest whole Recipe", async ({ page }) => {
+  const { requests } = await mockRecipes(page, { rejectFirst: true });
+  await page.locator('[data-field-key="2:rawIngredient"]').click();
+  const input = page.getByRole("textbox", { name: /Raw ingredient ingredient 1/ });
+  await input.fill("Millet");
+  await input.press("Enter");
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toContainText(
+    "must contain",
   );
-  await expect(page.getByLabel("English name")).toHaveValue("");
+  await expect(input).toHaveValue("Millet");
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
+  expect(requests).toHaveLength(2);
+  expect(requests[1]?.components[0]?.rawIngredient).toBe("Millet");
+});
+
+test("supports multiline notes, composition Enter, and unchanged blur", async ({ page }) => {
+  const { requests } = await mockRecipes(page);
+  await page.locator('[data-field-key="2:englishNote"]').click();
+  const note = page.getByRole("textbox", { name: /English note ingredient 1/ });
+  await note.fill("Keep warm");
+  await note.press("Shift+Enter");
+  await note.press("End");
+  await note.press("a");
+  await note.dispatchEvent("compositionstart", { data: "" });
+  await note.press("Enter");
+  expect(requests).toHaveLength(0);
+  await note.dispatchEvent("compositionend", { data: "粥" });
+  await note.press("Enter");
+  await expect.poll(() => requests.length).toBe(1);
+  expect(requests[0]?.components[0]?.englishNote).toContain("\n");
+  await page.getByRole("heading", { name: "Recipe Catalog" }).click();
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
+  expect(requests).toHaveLength(1);
+});
+
+test("commits on blur and cancels an unfinished value with Escape", async ({ page }) => {
+  const { requests } = await mockRecipes(page);
+  await page.locator('[data-field-key="2:rawIngredient"]').click();
+  const input = page.getByRole("textbox", { name: /Raw ingredient ingredient 1/ });
+  await input.fill("Discard me");
+  await input.press("Escape");
+  await expect(input).toHaveValue("Rice");
+  await input.fill("Millet");
+  await page.getByRole("heading", { name: "Recipe Catalog" }).click();
+  await expect.poll(() => requests.length).toBe(1);
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
 });

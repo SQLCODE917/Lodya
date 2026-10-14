@@ -48,7 +48,7 @@ export interface RecipeCatalogPort {
   replace(recipe: Recipe): Promise<void> | void;
 }
 
-const COMPONENT_TEXT_FIELDS = [
+export const COMPONENT_TEXT_FIELDS = [
   "chineseDishName",
   "rawIngredient",
   "rawAmount",
@@ -89,6 +89,32 @@ function normalizeRecipe(recipe: Recipe): Recipe {
     components: recipe.components
       .map(normalizeComponent)
       .sort((left, right) => left.sourceRow - right.sourceRow),
+  };
+}
+
+export function editRecipeCell(
+  recipe: Recipe,
+  sourceRow: number | null,
+  field: Exclude<keyof RecipeComponent, "sourceRow">,
+  value: string,
+): Recipe {
+  const text = cleanText(value);
+  if (field === "chineseDishName" || field === "englishDishName") {
+    const nameField = field === "chineseDishName" ? "chineseName" : "englishName";
+    if (recipe[nameField] === text) return recipe;
+    return {
+      ...recipe,
+      [nameField]: text,
+      components: recipe.components.map((component) => ({ ...component, [field]: text })),
+    };
+  }
+  const component = recipe.components.find((candidate) => candidate.sourceRow === sourceRow);
+  if (component === undefined || component[field] === text) return recipe;
+  return {
+    ...recipe,
+    components: recipe.components.map((candidate) =>
+      candidate === component ? { ...component, [field]: text } : candidate,
+    ),
   };
 }
 
@@ -161,6 +187,17 @@ export async function updateRecipeCatalog(
     ...recipe,
     sourceKey: existing.sourceKey,
     firstSourceRow: existing.firstSourceRow,
+    components: recipe.components.map((component) => ({
+      ...component,
+      chineseDishName:
+        recipe.chineseName !== existing.chineseName
+          ? recipe.chineseName
+          : component.chineseDishName,
+      englishDishName:
+        recipe.englishName !== existing.englishName
+          ? recipe.englishName
+          : component.englishDishName,
+    })),
   };
   await port.replace(stored);
   return { outcome: "updated", recipe: stored, warnings: recipeWarnings(stored) };
