@@ -1,3 +1,4 @@
+import { queuedWriteContract } from "./queued-write.js";
 import {
   contractFailure,
   parseResponseStatus,
@@ -267,61 +268,61 @@ export const LOAD_SETTINGS_CONTRACT: FirstPartyNetworkContract<void, EditableSet
 
 const UPDATE_SETTINGS_PATH = "/api/settings/update";
 
-export const UPDATE_SETTINGS_CONTRACT: FirstPartyNetworkContract<
-  EditableSettings,
-  UpdateSettingsResult
-> = Object.freeze({
-  method: "PUT",
-  path: UPDATE_SETTINGS_PATH,
-  allowedMethods: Object.freeze(["PUT"]),
-  encodeRequest(value) {
-    return {
-      method: "PUT",
-      path: UPDATE_SETTINGS_PATH,
-      headers: { accept: "application/json", "content-type": "application/json; charset=utf-8" },
-      body: JSON.stringify(value),
-    };
-  },
-  parseRequest(request) {
-    if (request.path !== UPDATE_SETTINGS_PATH)
-      return contractFailure("ROUTE_NOT_FOUND", "The settings update path is invalid.");
-    if (request.method !== "PUT")
-      return contractFailure("METHOD_NOT_ALLOWED", "The settings update method is invalid.");
-    if (!hasJsonContentType(request.headers))
-      return contractFailure(
-        "INVALID_CONTENT_TYPE",
-        "The settings update content type must be JSON.",
-      );
-    const parsed = parseJson(request.body, "settings update request");
-    if (!parsed.ok) return parsed;
-    return isEditableSettings(parsed.value)
-      ? { ok: true, value: parsed.value }
-      : contractFailure(
-          "INVALID_REQUEST",
-          "The settings update request body has an invalid shape.",
+const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<EditableSettings, UpdateSettingsResult> =
+  Object.freeze({
+    method: "PUT",
+    path: UPDATE_SETTINGS_PATH,
+    allowedMethods: Object.freeze(["PUT"]),
+    encodeRequest(value) {
+      return {
+        method: "PUT",
+        path: UPDATE_SETTINGS_PATH,
+        headers: { accept: "application/json", "content-type": "application/json; charset=utf-8" },
+        body: JSON.stringify(value),
+      };
+    },
+    parseRequest(request) {
+      if (request.path !== UPDATE_SETTINGS_PATH)
+        return contractFailure("ROUTE_NOT_FOUND", "The settings update path is invalid.");
+      if (request.method !== "PUT")
+        return contractFailure("METHOD_NOT_ALLOWED", "The settings update method is invalid.");
+      if (!hasJsonContentType(request.headers))
+        return contractFailure(
+          "INVALID_CONTENT_TYPE",
+          "The settings update content type must be JSON.",
         );
-  },
-  encodeResponse(value) {
-    return jsonResponse(value.outcome === "updated" ? 200 : 422, value);
-  },
-  parseResponse(response) {
-    const status = parseResponseStatus(response, [200, 422]);
-    if (!status.ok) return status;
-    if (!hasJsonContentType(response.headers))
-      return contractFailure("INVALID_RESPONSE", "The settings update response is invalid.");
-    const parsed = parseJson(response.body, "settings update response");
-    if (!parsed.ok) return parsed;
-    if (!isUpdateResult(parsed.value))
-      return contractFailure(
-        "INVALID_RESPONSE",
-        "The settings update response body has an invalid shape.",
-      );
-    const expectedStatus = parsed.value.outcome === "updated" ? 200 : 422;
-    return response.status === expectedStatus
-      ? { ok: true, value: parsed.value }
-      : contractFailure(
+      const parsed = parseJson(request.body, "settings update request");
+      if (!parsed.ok) return parsed;
+      return isEditableSettings(parsed.value)
+        ? { ok: true, value: parsed.value }
+        : contractFailure(
+            "INVALID_REQUEST",
+            "The settings update request body has an invalid shape.",
+          );
+    },
+    encodeResponse(value) {
+      return jsonResponse(value.outcome === "updated" ? 200 : 422, value);
+    },
+    parseResponse(response) {
+      const status = parseResponseStatus(response, [200, 422]);
+      if (!status.ok) return status;
+      if (!hasJsonContentType(response.headers))
+        return contractFailure("INVALID_RESPONSE", "The settings update response is invalid.");
+      const parsed = parseJson(response.body, "settings update response");
+      if (!parsed.ok) return parsed;
+      if (!isUpdateResult(parsed.value))
+        return contractFailure(
           "INVALID_RESPONSE",
-          "The settings update status does not match its result.",
+          "The settings update response body has an invalid shape.",
         );
-  },
-});
+      const expectedStatus = parsed.value.outcome === "updated" ? 200 : 422;
+      return response.status === expectedStatus
+        ? { ok: true, value: parsed.value }
+        : contractFailure(
+            "INVALID_RESPONSE",
+            "The settings update status does not match its result.",
+          );
+    },
+  });
+
+export const UPDATE_SETTINGS_CONTRACT = queuedWriteContract(RECORD_UPDATE_CONTRACT);

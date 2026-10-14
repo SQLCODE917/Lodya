@@ -9,7 +9,7 @@ export async function startHttpListener(options: {
   handler: RequestListener;
   host: string;
   port: number;
-  closeResources(): void;
+  closeResources(): void | Promise<void>;
 }): Promise<LodyaHttpRuntime> {
   const server = createServer(options.handler);
   try {
@@ -21,7 +21,7 @@ export async function startHttpListener(options: {
       });
     });
   } catch (error) {
-    options.closeResources();
+    await options.closeResources();
     throw error;
   }
 
@@ -29,7 +29,7 @@ export async function startHttpListener(options: {
   /* v8 ignore next 4 -- a listening TCP server always exposes an address object. */
   if (address === null || typeof address === "string") {
     server.close();
-    options.closeResources();
+    await options.closeResources();
     throw new Error("Lodya did not expose a TCP address.");
   }
 
@@ -44,7 +44,7 @@ export async function startHttpListener(options: {
           server.close((error) => (error === undefined ? resolve() : reject(error)));
         });
       } finally {
-        options.closeResources();
+        await options.closeResources();
       }
     },
   };

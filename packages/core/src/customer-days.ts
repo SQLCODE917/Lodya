@@ -1,3 +1,4 @@
+import { queuedWriteContract } from "./queued-write.js";
 import {
   contractFailure,
   parseResponseStatus,
@@ -232,7 +233,7 @@ export const LIST_CUSTOMERS_CONTRACT: FirstPartyNetworkContract<void, readonly C
   });
 
 const UPDATE_PATH = "/api/customers/update";
-export const UPDATE_CUSTOMER_CONTRACT: FirstPartyNetworkContract<Customer, UpdateCustomerResult> =
+const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<Customer, UpdateCustomerResult> =
   Object.freeze({
     method: "PUT",
     path: UPDATE_PATH,
@@ -287,3 +288,5 @@ export const UPDATE_CUSTOMER_CONTRACT: FirstPartyNetworkContract<Customer, Updat
           );
     },
   });
+
+export const UPDATE_CUSTOMER_CONTRACT = queuedWriteContract(RECORD_UPDATE_CONTRACT);

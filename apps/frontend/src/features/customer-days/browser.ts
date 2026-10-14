@@ -1,6 +1,7 @@
 import { LIST_CUSTOMERS_CONTRACT, UPDATE_CUSTOMER_CONTRACT, type PlanningDay } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+import { createSaveExecutor } from "../../adapters/http/save-executor.js";
 import {
   INITIAL_CUSTOMER_DAYS_STATE,
   reduceCustomerDays,
@@ -15,6 +16,7 @@ export async function mountCustomerDays(root: ParentNode, execute: NetworkExecut
   const container = root.querySelector<HTMLElement>("#customer-days-view");
   if (container === null) return;
   let state = INITIAL_CUSTOMER_DAYS_STATE;
+  const save = createSaveExecutor(execute);
   const render = () => {
     container.innerHTML = renderCustomerDays(projectCustomerDays(state));
     container.setAttribute("aria-busy", state.phase === "loading" ? "true" : "false");
@@ -22,14 +24,15 @@ export async function mountCustomerDays(root: ParentNode, execute: NetworkExecut
   const run = async (effects: readonly CustomerDaysEffect[]) => {
     for (const effect of effects) {
       try {
-        dispatch(
-          effect.type === "load"
-            ? { type: "loaded", customers: await execute(LIST_CUSTOMERS_CONTRACT, undefined) }
-            : {
-                type: "saveCompleted",
-                result: await execute(UPDATE_CUSTOMER_CONTRACT, effect.customer),
-              },
-        );
+        if (effect.type === "load")
+          dispatch({
+            type: "loaded",
+            customers: await execute(LIST_CUSTOMERS_CONTRACT, undefined),
+          });
+        else {
+          const ack = await save(UPDATE_CUSTOMER_CONTRACT, effect.customer);
+          if (ack.outcome === "completed") dispatch({ type: "saveCompleted", result: ack.result });
+        }
       } catch {
         dispatch({ type: "failed" });
       }

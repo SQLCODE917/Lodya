@@ -1,6 +1,7 @@
 import { LIST_RECIPES_CONTRACT, UPDATE_RECIPE_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+import { createSaveExecutor } from "../../adapters/http/save-executor.js";
 import {
   reduceRecipeCatalog,
   startRecipeCatalog,
@@ -20,6 +21,7 @@ export async function mountRecipeCatalog(
   const container = root.querySelector<HTMLElement>("#recipe-catalog-view");
   if (container === null) return;
   let state = startRecipeCatalog().state;
+  const save = createSaveExecutor(execute);
 
   const render = () => {
     container.innerHTML = renderRecipeCatalog(projectRecipeCatalog(state));
@@ -28,14 +30,12 @@ export async function mountRecipeCatalog(
   const runEffects = async (effects: readonly RecipeCatalogEffect[]) => {
     for (const effect of effects) {
       try {
-        const action: RecipeCatalogAction =
-          effect.type === "load"
-            ? { type: "loaded", catalog: await execute(LIST_RECIPES_CONTRACT, undefined) }
-            : {
-                type: "saveCompleted",
-                result: await execute(UPDATE_RECIPE_CONTRACT, effect.recipe),
-              };
-        dispatch(action);
+        if (effect.type === "load")
+          dispatch({ type: "loaded", catalog: await execute(LIST_RECIPES_CONTRACT, undefined) });
+        else {
+          const ack = await save(UPDATE_RECIPE_CONTRACT, effect.recipe);
+          if (ack.outcome === "completed") dispatch({ type: "saveCompleted", result: ack.result });
+        }
       } catch {
         dispatch({ type: effect.type === "load" ? "loadFailed" : "saveFailed" });
       }

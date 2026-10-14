@@ -1,3 +1,4 @@
+import { queuedWriteContract } from "./queued-write.js";
 import {
   contractFailure,
   parseResponseStatus,
@@ -318,8 +319,8 @@ export const LIST_RECIPES_CONTRACT: FirstPartyNetworkContract<void, RecipeCatalo
 
 const UPDATE_PATH = "/api/recipes/update";
 
-export const UPDATE_RECIPE_CONTRACT: FirstPartyNetworkContract<Recipe, UpdateRecipeResult> =
-  Object.freeze({
+const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<Recipe, UpdateRecipeResult> = Object.freeze(
+  {
     method: "PUT",
     path: UPDATE_PATH,
     allowedMethods: Object.freeze(["PUT"]),
@@ -378,4 +379,7 @@ export const UPDATE_RECIPE_CONTRACT: FirstPartyNetworkContract<Recipe, UpdateRec
             "The Recipe update status does not match its result.",
           );
     },
-  });
+  },
+);
+
+export const UPDATE_RECIPE_CONTRACT = queuedWriteContract(RECORD_UPDATE_CONTRACT);

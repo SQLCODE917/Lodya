@@ -65,10 +65,14 @@ test("edits every Workbook setting group through one explicit save", async ({ pa
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    submitted = parsed.value;
+    submitted = parsed.value.record;
     const response = UPDATE_SETTINGS_CONTRACT.encodeResponse({
-      outcome: "updated",
-      settings: parsed.value,
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "updated",
+        settings: parsed.value.record,
+      },
     });
     await route.fulfill({
       status: response.status,
@@ -108,15 +112,19 @@ test("shows Core settings validation without discarding edits", async ({ page })
   );
   await page.route(`**${UPDATE_SETTINGS_CONTRACT.path}`, async (route) => {
     const response = UPDATE_SETTINGS_CONTRACT.encodeResponse({
-      outcome: "invalid",
-      diagnostics: [
-        {
-          code: "DATE_RANGE_INVALID",
-          field: "planningDateTo",
-          index: null,
-          message: "planningDateTo must be on or after planningDateFrom.",
-        },
-      ],
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "invalid",
+        diagnostics: [
+          {
+            code: "DATE_RANGE_INVALID",
+            field: "planningDateTo",
+            index: null,
+            message: "planningDateTo must be on or after planningDateFrom.",
+          },
+        ],
+      },
     });
     await route.fulfill({
       status: response.status,

@@ -215,19 +215,31 @@ describe("Menu Position contracts", () => {
     ).toEqual({ ok: true, value: snapshot });
     expect(
       UPDATE_MENU_POSITION_CONTRACT.parseRequest(
-        UPDATE_MENU_POSITION_CONTRACT.encodeRequest(position),
+        UPDATE_MENU_POSITION_CONTRACT.encodeRequest({
+          editSessionId: "test",
+          sequence: 1,
+          record: position,
+        }),
       ),
-    ).toEqual({ ok: true, value: position });
+    ).toEqual({ ok: true, value: { editSessionId: "test", sequence: 1, record: position } });
     const result = { outcome: "updated", menuPosition: position, warnings: [] } as const;
     expect(
       UPDATE_MENU_POSITION_CONTRACT.parseResponse(
-        UPDATE_MENU_POSITION_CONTRACT.encodeResponse(result),
+        UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
+          outcome: "completed",
+          sequence: 1,
+          result: result,
+        }),
       ),
-    ).toEqual({ ok: true, value: result });
+    ).toEqual({ ok: true, value: { outcome: "completed", sequence: 1, result } });
   });
 
   it("rejects malformed syntax, primitive values, extra fields, and status mismatches", () => {
-    const request = UPDATE_MENU_POSITION_CONTRACT.encodeRequest(position);
+    const request = UPDATE_MENU_POSITION_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: position,
+    });
     for (const invalid of [
       { ...request, method: "POST" },
       { ...request, headers: {} },
@@ -237,8 +249,12 @@ describe("Menu Position contracts", () => {
     ])
       expect(UPDATE_MENU_POSITION_CONTRACT.parseRequest(invalid)).toMatchObject({ ok: false });
     const response = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
-      outcome: "not_found",
-      menuPositionId: "missing",
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "not_found",
+        menuPositionId: "missing",
+      },
     });
     expect(UPDATE_MENU_POSITION_CONTRACT.parseResponse({ ...response, status: 200 })).toMatchObject(
       { ok: false },

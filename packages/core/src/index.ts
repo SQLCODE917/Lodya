@@ -159,3 +159,9 @@ export {
   type WorkbookSeedReport,
   type WorkbookSeedStore,
 } from "./workbook-seed.js";
+export {
+  queuedWriteContract,
+  completedWrite,
+  type SaveEnvelope,
+  type SaveAcknowledgement,
+} from "./queued-write.js";

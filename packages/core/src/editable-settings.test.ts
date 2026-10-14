@@ -107,8 +107,14 @@ describe("Editable Settings contracts", () => {
       ),
     ).toEqual({ ok: true, value: { state: "empty" } });
     expect(
-      UPDATE_SETTINGS_CONTRACT.parseRequest(UPDATE_SETTINGS_CONTRACT.encodeRequest(SETTINGS)),
-    ).toEqual({ ok: true, value: SETTINGS });
+      UPDATE_SETTINGS_CONTRACT.parseRequest(
+        UPDATE_SETTINGS_CONTRACT.encodeRequest({
+          editSessionId: "test",
+          sequence: 1,
+          record: SETTINGS,
+        }),
+      ),
+    ).toEqual({ ok: true, value: { editSessionId: "test", sequence: 1, record: SETTINGS } });
     for (const result of [
       { outcome: "updated", settings: SETTINGS },
       {
@@ -124,8 +130,14 @@ describe("Editable Settings contracts", () => {
       },
     ] as const) {
       expect(
-        UPDATE_SETTINGS_CONTRACT.parseResponse(UPDATE_SETTINGS_CONTRACT.encodeResponse(result)),
-      ).toEqual({ ok: true, value: result });
+        UPDATE_SETTINGS_CONTRACT.parseResponse(
+          UPDATE_SETTINGS_CONTRACT.encodeResponse({
+            outcome: "completed",
+            sequence: 1,
+            result: result,
+          }),
+        ),
+      ).toEqual({ ok: true, value: { outcome: "completed", sequence: 1, result } });
     }
   });
 
@@ -156,7 +168,11 @@ describe("Editable Settings contracts", () => {
       ok: false,
       diagnostic: { code: "BODY_NOT_ALLOWED" },
     });
-    const update = UPDATE_SETTINGS_CONTRACT.encodeRequest(SETTINGS);
+    const update = UPDATE_SETTINGS_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: SETTINGS,
+    });
     expect(UPDATE_SETTINGS_CONTRACT.parseRequest({ ...update, path: "/wrong" })).toMatchObject({
       ok: false,
       diagnostic: { code: "ROUTE_NOT_FOUND" },
@@ -178,8 +194,12 @@ describe("Editable Settings contracts", () => {
       diagnostic: { code: "INVALID_REQUEST" },
     });
     const response = UPDATE_SETTINGS_CONTRACT.encodeResponse({
-      outcome: "updated",
-      settings: SETTINGS,
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "updated",
+        settings: SETTINGS,
+      },
     });
     expect(UPDATE_SETTINGS_CONTRACT.parseResponse({ ...response, status: 422 })).toMatchObject({
       ok: false,
@@ -198,8 +218,12 @@ describe("Editable Settings contracts", () => {
       expect(LOAD_SETTINGS_CONTRACT.parseResponse(response)).toMatchObject({ ok: false });
     }
     const updated = UPDATE_SETTINGS_CONTRACT.encodeResponse({
-      outcome: "updated",
-      settings: SETTINGS,
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "updated",
+        settings: SETTINGS,
+      },
     });
     for (const response of [
       { ...updated, status: 500 },

@@ -5,6 +5,7 @@ import {
 } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+import { createSaveExecutor } from "../../adapters/http/save-executor.js";
 import {
   INITIAL_MENU_ASSIGNMENTS_STATE,
   reduceMenuAssignments,
@@ -22,6 +23,7 @@ export async function mountMenuAssignments(
   const container = root.querySelector<HTMLElement>("#menu-assignments-view");
   if (container === null) return;
   let state = INITIAL_MENU_ASSIGNMENTS_STATE;
+  const save = createSaveExecutor(execute);
   const render = () => {
     container.innerHTML = renderMenuAssignments(projectMenuAssignments(state));
     container.setAttribute("aria-busy", state.phase === "loading" ? "true" : "false");
@@ -33,10 +35,8 @@ export async function mountMenuAssignments(
           const snapshot = await execute(LIST_MENU_POSITIONS_CONTRACT, undefined);
           dispatch({ type: "loaded", ...snapshot });
         } else {
-          dispatch({
-            type: "saveCompleted",
-            result: await execute(UPDATE_MENU_POSITION_CONTRACT, effect.menuPosition),
-          });
+          const ack = await save(UPDATE_MENU_POSITION_CONTRACT, effect.menuPosition);
+          if (ack.outcome === "completed") dispatch({ type: "saveCompleted", result: ack.result });
         }
       } catch {
         dispatch({ type: "failed" });

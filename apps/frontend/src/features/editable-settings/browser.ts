@@ -1,6 +1,7 @@
 import { LOAD_SETTINGS_CONTRACT, UPDATE_SETTINGS_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
+import { createSaveExecutor } from "../../adapters/http/save-executor.js";
 import {
   reduceEditableSettings,
   startEditableSettings,
@@ -20,6 +21,7 @@ export async function mountEditableSettings(
   const container = root.querySelector<HTMLElement>("#editable-settings-view");
   if (container === null) return;
   let state = startEditableSettings().state;
+  const save = createSaveExecutor(execute);
   const render = () => {
     container.innerHTML = renderEditableSettings(projectEditableSettings(state));
     container.setAttribute("aria-busy", state.phase === "loading" ? "true" : "false");
@@ -27,14 +29,12 @@ export async function mountEditableSettings(
   const runEffects = async (effects: readonly EditableSettingsEffect[]) => {
     for (const effect of effects) {
       try {
-        dispatch(
-          effect.type === "load"
-            ? { type: "loaded", snapshot: await execute(LOAD_SETTINGS_CONTRACT, undefined) }
-            : {
-                type: "saveCompleted",
-                result: await execute(UPDATE_SETTINGS_CONTRACT, effect.settings),
-              },
-        );
+        if (effect.type === "load")
+          dispatch({ type: "loaded", snapshot: await execute(LOAD_SETTINGS_CONTRACT, undefined) });
+        else {
+          const ack = await save(UPDATE_SETTINGS_CONTRACT, effect.settings);
+          if (ack.outcome === "completed") dispatch({ type: "saveCompleted", result: ack.result });
+        }
       } catch {
         dispatch({ type: effect.type === "load" ? "loadFailed" : "saveFailed" });
       }

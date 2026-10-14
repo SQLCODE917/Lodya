@@ -2,6 +2,9 @@
 
 ## 1. Product checks
 
+- Verify one Backend Write Queue serializes all complete update commands and drains before SQLite closes.
+- Verify Core Save Envelope codecs and superseded acknowledgements prevent older snapshots from overwriting newer edits.
+
 - Run `npm ci --no-audit --no-fund` from the root lockfile.
 - Run formatting, lint, strict typecheck, unit tests, integration tests, and architecture tests.
 - Run `npm run build` and verify all three Workspaces and Frontend assets build.

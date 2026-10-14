@@ -1,3 +1,4 @@
+import { queuedWriteContract } from "./queued-write.js";
 import type { Customer } from "./customer-days.js";
 import { PLANNING_DAYS, type PlanningDay } from "./customer-days.js";
 import {
@@ -491,57 +492,60 @@ export const LIST_MENU_POSITIONS_CONTRACT: FirstPartyNetworkContract<void, MenuP
     },
   });
 
-export const UPDATE_MENU_POSITION_CONTRACT: FirstPartyNetworkContract<
-  MenuPosition,
-  UpdateMenuPositionResult
-> = Object.freeze({
-  method: "PUT",
-  path: UPDATE_PATH,
-  allowedMethods: Object.freeze(["PUT"]),
-  encodeRequest: (value) => ({
+const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<MenuPosition, UpdateMenuPositionResult> =
+  Object.freeze({
     method: "PUT",
     path: UPDATE_PATH,
-    headers: { accept: "application/json", "content-type": "application/json; charset=utf-8" },
-    body: JSON.stringify(value),
-  }),
-  parseRequest(request) {
-    if (request.path !== UPDATE_PATH)
-      return contractFailure("ROUTE_NOT_FOUND", "The Menu Position update path is invalid.");
-    if (request.method !== "PUT")
-      return contractFailure("METHOD_NOT_ALLOWED", "The Menu Position update method is invalid.");
-    if (!jsonType(request.headers))
-      return contractFailure(
-        "INVALID_CONTENT_TYPE",
-        "The Menu Position update content type must be JSON.",
-      );
-    const parsed = parse(request.body);
-    if (!parsed.ok) return parsed;
-    return isMenuPositionCandidate(parsed.value)
-      ? { ok: true, value: parsed.value }
-      : contractFailure("INVALID_REQUEST", "The Menu Position update body has an invalid shape.");
-  },
-  encodeResponse(value) {
-    return json(value.outcome === "updated" ? 200 : value.outcome === "invalid" ? 422 : 404, value);
-  },
-  parseResponse(response) {
-    const parsedStatus = parseResponseStatus(response, [200, 404, 422]);
-    if (!parsedStatus.ok) return parsedStatus;
-    if (!jsonType(response.headers))
-      return contractFailure("INVALID_RESPONSE", "The Menu Position update response is invalid.");
-    const parsed = parse(response.body);
-    if (!parsed.ok) return parsed;
-    if (!isUpdateResult(parsed.value))
-      return contractFailure(
-        "INVALID_RESPONSE",
-        "The Menu Position update body has an invalid shape.",
-      );
-    const status =
-      parsed.value.outcome === "updated" ? 200 : parsed.value.outcome === "invalid" ? 422 : 404;
-    return status === response.status
-      ? { ok: true, value: parsed.value }
-      : contractFailure(
-          "INVALID_RESPONSE",
-          "The Menu Position update status does not match its result.",
+    allowedMethods: Object.freeze(["PUT"]),
+    encodeRequest: (value) => ({
+      method: "PUT",
+      path: UPDATE_PATH,
+      headers: { accept: "application/json", "content-type": "application/json; charset=utf-8" },
+      body: JSON.stringify(value),
+    }),
+    parseRequest(request) {
+      if (request.path !== UPDATE_PATH)
+        return contractFailure("ROUTE_NOT_FOUND", "The Menu Position update path is invalid.");
+      if (request.method !== "PUT")
+        return contractFailure("METHOD_NOT_ALLOWED", "The Menu Position update method is invalid.");
+      if (!jsonType(request.headers))
+        return contractFailure(
+          "INVALID_CONTENT_TYPE",
+          "The Menu Position update content type must be JSON.",
         );
-  },
-});
+      const parsed = parse(request.body);
+      if (!parsed.ok) return parsed;
+      return isMenuPositionCandidate(parsed.value)
+        ? { ok: true, value: parsed.value }
+        : contractFailure("INVALID_REQUEST", "The Menu Position update body has an invalid shape.");
+    },
+    encodeResponse(value) {
+      return json(
+        value.outcome === "updated" ? 200 : value.outcome === "invalid" ? 422 : 404,
+        value,
+      );
+    },
+    parseResponse(response) {
+      const parsedStatus = parseResponseStatus(response, [200, 404, 422]);
+      if (!parsedStatus.ok) return parsedStatus;
+      if (!jsonType(response.headers))
+        return contractFailure("INVALID_RESPONSE", "The Menu Position update response is invalid.");
+      const parsed = parse(response.body);
+      if (!parsed.ok) return parsed;
+      if (!isUpdateResult(parsed.value))
+        return contractFailure(
+          "INVALID_RESPONSE",
+          "The Menu Position update body has an invalid shape.",
+        );
+      const status =
+        parsed.value.outcome === "updated" ? 200 : parsed.value.outcome === "invalid" ? 422 : 404;
+      return status === response.status
+        ? { ok: true, value: parsed.value }
+        : contractFailure(
+            "INVALID_RESPONSE",
+            "The Menu Position update status does not match its result.",
+          );
+    },
+  });
+
+export const UPDATE_MENU_POSITION_CONTRACT = queuedWriteContract(RECORD_UPDATE_CONTRACT);

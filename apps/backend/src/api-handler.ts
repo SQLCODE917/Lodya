@@ -51,6 +51,7 @@ import {
 } from "@lodya/core";
 
 import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
+import { WriteQueue } from "./write-queue.js";
 
 const MAX_REQUEST_BYTES = 1_000_000;
 
@@ -114,6 +115,7 @@ export function createApiHandler(
   menuPositions: MenuPositionPort,
   runtimeState: RuntimeStatePort,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
+  writes: WriteQueue = new WriteQueue(logger),
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -149,7 +151,9 @@ export function createApiHandler(
         const parsed = UPDATE_RECIPE_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? UPDATE_RECIPE_CONTRACT.encodeResponse(
-              await updateRecipeCatalog(parsed.value, recipeCatalog),
+              await writes.run("recipes", parsed.value.record.sourceKey, parsed.value, (record) =>
+                updateRecipeCatalog(record, recipeCatalog),
+              ),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_RECIPE_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -167,7 +171,9 @@ export function createApiHandler(
         const parsed = UPDATE_SETTINGS_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? UPDATE_SETTINGS_CONTRACT.encodeResponse(
-              await updateEditableSettings(parsed.value, editableSettings),
+              await writes.run("settings", "settings", parsed.value, (record) =>
+                updateEditableSettings(record, editableSettings),
+              ),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_SETTINGS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -213,7 +219,12 @@ export function createApiHandler(
         const parsed = UPDATE_CUSTOMER_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? UPDATE_CUSTOMER_CONTRACT.encodeResponse(
-              await updateCustomerDays(parsed.value, customerDays),
+              await writes.run(
+                "customers",
+                parsed.value.record.customerId,
+                parsed.value,
+                (record) => updateCustomerDays(record, customerDays),
+              ),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_CUSTOMER_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -251,7 +262,12 @@ export function createApiHandler(
         const parsed = UPDATE_MENU_POSITION_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? UPDATE_MENU_POSITION_CONTRACT.encodeResponse(
-              await updateMenuPosition(parsed.value, menuPositions, recipeCatalog),
+              await writes.run(
+                "menuPositions",
+                parsed.value.record.menuPositionId,
+                parsed.value,
+                (record) => updateMenuPosition(record, menuPositions, recipeCatalog),
+              ),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_MENU_POSITION_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);

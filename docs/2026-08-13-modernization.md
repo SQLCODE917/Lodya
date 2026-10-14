@@ -14,7 +14,27 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-There is no active MVP leaf TDD.
+There is no active leaf TDD.
+
+## Inline Editing Iteration
+
+The Kitchen User approved inline editing across all four editable workflows.
+
+The Backend owns one queue for complete write commands.
+
+Core owns whole-record save envelopes, diagnostics, and Recipe rename rules.
+
+The Frontend preserves DOM identity and unfinished text while writes complete.
+
+Unsaved edits remain in page memory with Retry and a warning before leaving.
+
+| Slice | Status | Outcome |
+| --- | --- | --- |
+| 1. Queued Writes | Complete | All writes execute serially with sequence acknowledgements. |
+| 2. Inline Recipes | Next | Recipe cells commit on Enter or blur without table replacement. |
+| 3. Inline Customer Days | Planned | Customer names and optional days use the shared editor. |
+| 4. Inline Menu Assignments | Planned | Display Groups and optional dishes use the shared editor. |
+| 5. Inline Settings and Integration | Planned | Settings, refresh, navigation, and latency verification complete the iteration. |
 
 The MVP Baseline Reset is complete.
 

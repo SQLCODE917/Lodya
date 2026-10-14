@@ -62,11 +62,15 @@ test("edits a Workbook-seeded Recipe through semantic tables and an explicit sav
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    updatedRecipe = parsed.value;
+    updatedRecipe = parsed.value.record;
     const response = UPDATE_RECIPE_CONTRACT.encodeResponse({
-      outcome: "updated",
-      recipe: parsed.value,
-      warnings: recipeWarnings(parsed.value),
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "updated",
+        recipe: parsed.value.record,
+        warnings: recipeWarnings(parsed.value.record),
+      },
     });
     await route.fulfill({
       status: response.status,
@@ -140,14 +144,18 @@ test("shows Core validation without discarding unsaved Recipe values", async ({ 
   );
   await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, async (route) => {
     const response = UPDATE_RECIPE_CONTRACT.encodeResponse({
-      outcome: "invalid",
-      diagnostics: [
-        {
-          code: "RECIPE_NAME_REQUIRED",
-          field: "recipeName",
-          message: "A Recipe must contain a Chinese or English name.",
-        },
-      ],
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "invalid",
+        diagnostics: [
+          {
+            code: "RECIPE_NAME_REQUIRED",
+            field: "recipeName",
+            message: "A Recipe must contain a Chinese or English name.",
+          },
+        ],
+      },
     });
     await route.fulfill({
       status: response.status,

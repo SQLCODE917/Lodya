@@ -157,10 +157,16 @@ describe("Recipe Catalog contracts", () => {
 
   it("round trips update requests and each response outcome", () => {
     expect(
-      UPDATE_RECIPE_CONTRACT.parseRequest(UPDATE_RECIPE_CONTRACT.encodeRequest(recipe())),
+      UPDATE_RECIPE_CONTRACT.parseRequest(
+        UPDATE_RECIPE_CONTRACT.encodeRequest({
+          editSessionId: "test",
+          sequence: 1,
+          record: recipe(),
+        }),
+      ),
     ).toEqual({
       ok: true,
-      value: recipe(),
+      value: { editSessionId: "test", sequence: 1, record: recipe() },
     });
     const results = [
       { outcome: "updated", recipe: recipe(), warnings: [] },
@@ -169,16 +175,26 @@ describe("Recipe Catalog contracts", () => {
     ] as const;
     for (const result of results) {
       expect(
-        UPDATE_RECIPE_CONTRACT.parseResponse(UPDATE_RECIPE_CONTRACT.encodeResponse(result)),
+        UPDATE_RECIPE_CONTRACT.parseResponse(
+          UPDATE_RECIPE_CONTRACT.encodeResponse({
+            outcome: "completed",
+            sequence: 1,
+            result: result,
+          }),
+        ),
       ).toEqual({
         ok: true,
-        value: result,
+        value: { outcome: "completed", sequence: 1, result },
       });
     }
   });
 
   it("rejects malformed request fields, JSON, content types, and primitive values", () => {
-    const encoded = UPDATE_RECIPE_CONTRACT.encodeRequest(recipe());
+    const encoded = UPDATE_RECIPE_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: recipe(),
+    });
     expect(UPDATE_RECIPE_CONTRACT.parseRequest({ ...encoded, headers: {} })).toMatchObject({
       ok: false,
       diagnostic: { code: "INVALID_CONTENT_TYPE" },
@@ -221,8 +237,12 @@ describe("Recipe Catalog contracts", () => {
       }),
     ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_RESPONSE" } });
     const mismatch = UPDATE_RECIPE_CONTRACT.encodeResponse({
-      outcome: "not_found",
-      recipeKey: "x",
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "not_found",
+        recipeKey: "x",
+      },
     });
     expect(UPDATE_RECIPE_CONTRACT.parseResponse({ ...mismatch, status: 200 })).toMatchObject({
       ok: false,
@@ -273,7 +293,11 @@ describe("Recipe Catalog contracts", () => {
       ok: false,
       diagnostic: { code: "INVALID_RESPONSE" },
     });
-    const updateRequest = UPDATE_RECIPE_CONTRACT.encodeRequest(recipe());
+    const updateRequest = UPDATE_RECIPE_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: recipe(),
+    });
     expect(UPDATE_RECIPE_CONTRACT.parseRequest({ ...updateRequest, path: "/wrong" })).toMatchObject(
       { ok: false, diagnostic: { code: "ROUTE_NOT_FOUND" } },
     );
@@ -281,9 +305,13 @@ describe("Recipe Catalog contracts", () => {
       { ok: false, diagnostic: { code: "METHOD_NOT_ALLOWED" } },
     );
     const updateResponse = UPDATE_RECIPE_CONTRACT.encodeResponse({
-      outcome: "updated",
-      recipe: recipe(),
-      warnings: [],
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "updated",
+        recipe: recipe(),
+        warnings: [],
+      },
     });
     expect(UPDATE_RECIPE_CONTRACT.parseResponse({ ...updateResponse, body: "{" })).toMatchObject({
       ok: false,

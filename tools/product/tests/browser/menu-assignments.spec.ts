@@ -99,11 +99,11 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    submitted = parsed.value;
+    submitted = parsed.value.record;
     const saved = {
-      ...parsed.value,
+      ...parsed.value.record,
       assignments: {
-        ...parsed.value.assignments,
+        ...parsed.value.record.assignments,
         tuesday: {
           planningDay: "tuesday" as const,
           dishName: "Known Dish",
@@ -112,9 +112,13 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
       },
     };
     const response = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
-      outcome: "updated",
-      menuPosition: saved,
-      warnings: [],
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "updated",
+        menuPosition: saved,
+        warnings: [],
+      },
     });
     await route.fulfill({
       status: response.status,

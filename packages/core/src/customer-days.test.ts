@@ -129,12 +129,24 @@ describe("Customer contracts", () => {
       LIST_CUSTOMERS_CONTRACT.parseResponse(LIST_CUSTOMERS_CONTRACT.encodeResponse([customer])),
     ).toEqual({ ok: true, value: [customer] });
     expect(
-      UPDATE_CUSTOMER_CONTRACT.parseRequest(UPDATE_CUSTOMER_CONTRACT.encodeRequest(customer)),
-    ).toEqual({ ok: true, value: customer });
+      UPDATE_CUSTOMER_CONTRACT.parseRequest(
+        UPDATE_CUSTOMER_CONTRACT.encodeRequest({
+          editSessionId: "test",
+          sequence: 1,
+          record: customer,
+        }),
+      ),
+    ).toEqual({ ok: true, value: { editSessionId: "test", sequence: 1, record: customer } });
     const result = { outcome: "updated", customer } as const;
     expect(
-      UPDATE_CUSTOMER_CONTRACT.parseResponse(UPDATE_CUSTOMER_CONTRACT.encodeResponse(result)),
-    ).toEqual({ ok: true, value: result });
+      UPDATE_CUSTOMER_CONTRACT.parseResponse(
+        UPDATE_CUSTOMER_CONTRACT.encodeResponse({
+          outcome: "completed",
+          sequence: 1,
+          result: result,
+        }),
+      ),
+    ).toEqual({ ok: true, value: { outcome: "completed", sequence: 1, result } });
   });
 
   it("rejects malformed requests, primitive values, extra fields, and mismatched statuses", () => {
@@ -145,7 +157,11 @@ describe("Customer contracts", () => {
       { ...listRequest, body: "x" },
     ])
       expect(LIST_CUSTOMERS_CONTRACT.parseRequest(invalid)).toMatchObject({ ok: false });
-    const updateRequest = UPDATE_CUSTOMER_CONTRACT.encodeRequest(customer);
+    const updateRequest = UPDATE_CUSTOMER_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: customer,
+    });
     for (const invalid of [
       { ...updateRequest, method: "POST" },
       { ...updateRequest, headers: {} },
@@ -155,8 +171,12 @@ describe("Customer contracts", () => {
     ])
       expect(UPDATE_CUSTOMER_CONTRACT.parseRequest(invalid)).toMatchObject({ ok: false });
     const response = UPDATE_CUSTOMER_CONTRACT.encodeResponse({
-      outcome: "not_found",
-      customerId: "missing",
+      outcome: "completed",
+      sequence: 1,
+      result: {
+        outcome: "not_found",
+        customerId: "missing",
+      },
     });
     expect(UPDATE_CUSTOMER_CONTRACT.parseResponse({ ...response, status: 200 })).toMatchObject({
       ok: false,

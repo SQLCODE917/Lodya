@@ -175,7 +175,7 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
   try {
     await access(join(webRoot, "index.html"));
   } catch (error) {
-    application.close();
+    await application.close();
     throw new LodyaWebRootError(webRoot, { cause: error });
   }
 

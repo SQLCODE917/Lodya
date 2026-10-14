@@ -275,7 +275,11 @@ describe("Local Runtime", () => {
     const listedRecipe = listParsed.value.recipes[0];
     if (listedRecipe === undefined) throw new Error("Expected one seeded Recipe.");
     const candidate = { ...listedRecipe, englishName: "Rice Congee" };
-    const request = UPDATE_RECIPE_CONTRACT.encodeRequest(candidate);
+    const request = UPDATE_RECIPE_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 2,
+      record: candidate,
+    });
     const updateResponse = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,
@@ -288,8 +292,22 @@ describe("Local Runtime", () => {
     };
     expect(UPDATE_RECIPE_CONTRACT.parseResponse(updateWireResponse)).toMatchObject({
       ok: true,
-      value: { outcome: "updated", recipe: { englishName: "Rice Congee" } },
+      value: {
+        outcome: "completed",
+        result: { outcome: "updated", recipe: { englishName: "Rice Congee" } },
+      },
     });
+    const older = UPDATE_RECIPE_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: listedRecipe,
+    });
+    const skipped = await fetch(`${first.origin}${older.path}`, {
+      method: older.method,
+      headers: older.headers,
+      body: older.body,
+    });
+    expect(await skipped.json()).toEqual({ outcome: "superseded", sequence: 1 });
     await first.close();
     runtimes.splice(runtimes.indexOf(first), 1);
 
@@ -412,7 +430,11 @@ describe("Local Runtime", () => {
       planningDateFrom: "2026-02-01",
       planningDateTo: "2026-02-08",
     };
-    const request = UPDATE_SETTINGS_CONTRACT.encodeRequest(candidate);
+    const request = UPDATE_SETTINGS_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: candidate,
+    });
     const response = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,
@@ -490,7 +512,11 @@ describe("Local Runtime", () => {
     });
     runtimes.push(first);
     const candidate = { ...customer, days: { ...emptyDays, monday: 12, friday: 4 } };
-    const request = UPDATE_CUSTOMER_CONTRACT.encodeRequest(candidate);
+    const request = UPDATE_CUSTOMER_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: candidate,
+    });
     const response = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,
@@ -551,7 +577,11 @@ describe("Local Runtime", () => {
         tuesday: { planningDay: "tuesday", dishName: "Known", recipeSourceKey: null },
       },
     };
-    const request = UPDATE_MENU_POSITION_CONTRACT.encodeRequest(candidate);
+    const request = UPDATE_MENU_POSITION_CONTRACT.encodeRequest({
+      editSessionId: "test",
+      sequence: 1,
+      record: candidate,
+    });
     const response = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,

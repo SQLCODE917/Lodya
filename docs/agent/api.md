@@ -28,7 +28,9 @@ HTTP handlers cannot duplicate route strings or inspect route-specific JSON fiel
 
 HTTP contracts cannot expose database-native values.
 
-Backend cannot add an account, login, role, session, or tenant boundary.
+Backend cannot add an account, login, role, authenticated session, or tenant boundary.
+
+An edit session identifies one page's save sequence without defining a user identity.
 
 ## Checks
 

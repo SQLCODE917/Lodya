@@ -9,10 +9,11 @@ import { SqliteMenuPositions } from "./sqlite/menu-assignments.js";
 import { SqliteRecipeCatalog } from "./sqlite/recipe-catalog.js";
 import { SqliteRuntimeState } from "./sqlite/runtime-state.js";
 import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
+import { WriteQueue } from "./write-queue.js";
 
 export type LodyaApplication = Readonly<{
   apiHandler: RequestListener;
-  close(): void;
+  close(): Promise<void>;
 }>;
 
 export async function openLodyaApplication(
@@ -20,6 +21,7 @@ export async function openLodyaApplication(
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
 ): Promise<LodyaApplication> {
   const database = await openDatabase(databasePath);
+  const writes = new WriteQueue(logger);
   const recipeCatalog = new SqliteRecipeCatalog(database);
   const editableSettings = new SqliteEditableSettings(database);
   const orderLedger = new SqliteOrderLedger(database);
@@ -37,10 +39,12 @@ export async function openLodyaApplication(
       menuPositions,
       runtimeState,
       logger,
+      writes,
     ),
-    close() {
+    async close() {
       if (closed) return;
       closed = true;
+      await writes.close();
       database.close();
     },
   };

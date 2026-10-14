@@ -78,10 +78,14 @@ test("edits skipped and nonsequential Customer days while preserving duplicate d
     });
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    submitted = parsed.value;
+    submitted = parsed.value.record;
     const response = UPDATE_CUSTOMER_CONTRACT.encodeResponse({
-      outcome: "updated",
-      customer: parsed.value,
+      outcome: "completed",
+      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      result: {
+        outcome: "updated",
+        customer: parsed.value.record,
+      },
     });
     await route.fulfill({
       status: response.status,
