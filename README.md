@@ -100,20 +100,40 @@ every production query, and the built Frontend before retiring the Workbook work
 
 1. Run `npm run seed:workbook` once against an empty local database when Workbook records are needed.
 2. Start Lodya and open the local browser URL.
-3. Select a Recipe from the source-ordered Recipe table.
-4. Edit either translation or any Recipe Component text value.
-5. Choose **Save Recipe** to replace that Recipe Aggregate in one SQLite transaction.
+3. Click a Recipe cell to select its whole value.
+4. Type a translation, ingredient, portion, or note.
+5. Press Enter or leave the cell to save the whole Recipe in one SQLite transaction.
 
 Lodya shows missing Chinese or English Recipe names as warnings.
 
 Lodya preserves each Workbook Recipe Key and Source Row during edits.
 
+Name edits rename the Recipe across its ingredient rows without changing existing Menu Assignment text.
+
+Tab commits and moves to the next cell; Shift+Tab moves back.
+
+Escape restores text entered since the last commit.
+
+Use Shift+Enter for a newline in notes or SKU lists.
+
+Cells remain editable while saves complete.
+
+The status area distinguishes saving, saved, and failed changes.
+
+Failed changes remain in the open page with Retry.
+
+Lodya warns before leaving with unsaved work; drafts do not survive closing the page.
+
+The Backend serializes complete write commands and acknowledges superseded snapshots without writing them.
+
+Run `npm run benchmark:inline-saves` to measure warm save latency against an isolated Workbook copy.
+
 ## Editable Settings flow
 
 1. Open Editable Settings after the Workbook Seed completes.
-2. Edit any SKU group with one SKU per line.
-3. Edit the inclusive From and To dates with the native date controls.
-4. Choose **Save Editable Settings** to replace all settings in one SQLite transaction.
+2. Click any SKU value and enter one SKU per line.
+3. Click the inclusive From and To dates to use native date controls.
+4. Press Enter or leave a cell to save all settings in one SQLite transaction.
 
 Lodya preserves SKU order and rejects empty or duplicate values within one group.
 
@@ -129,8 +149,10 @@ The MVP keeps Orders read-only because the later Squarespace integration owns au
 
 1. Run the Workbook Seed to import the `CustomerDays` matrix.
 2. Open Customer Meal Plan Days.
-3. Enter a positive Meal Plan Day or leave a Planning Day blank to represent a skipped day.
-4. Choose **Save** on that Customer's row.
+3. Click a name or Planning Day cell and enter its new value.
+4. Press Enter or leave the cell to save the Customer.
+
+An empty Planning Day represents a skipped day.
 
 Lodya preserves nonsequential values and treats the final Workbook `Monday` column as Next Monday.
 
@@ -140,12 +162,16 @@ Customer display names can overlap; the imported source row provides the local C
 
 1. Run the Workbook Seed to import the `Input` matrix.
 2. Open Menu Assignments.
-3. Edit the Display Group or any optional dish cell in one Menu Position.
-4. Choose **Save** on that Menu Position's row.
+3. Click the Display Group or any optional dish cell in one Menu Position.
+4. Press Enter or leave the cell to save the Menu Position.
 
 Lodya preserves exact dish names and shows a warning when a dish has no exact Chinese Recipe match.
 
 Blank dish cells remain empty and the final Workbook `Monday` column remains Next Monday.
+
+Accepted writes invalidate dependent views, which refresh when selected.
+
+Editable views defer refresh while unsaved changes exist.
 
 ## Customer Menus flow
 

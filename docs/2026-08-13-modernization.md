@@ -14,7 +14,7 @@ The unfinished Scale Verification TDD is superseded.
 
 Only one implementation TDD can be active at a time.
 
-There is no active leaf TDD.
+No implementation TDD is active.
 
 ## Inline Editing Iteration
 
@@ -34,7 +34,7 @@ Unsaved edits remain in page memory with Retry and a warning before leaving.
 | 2. Inline Recipes | Complete | Recipe cells commit on Enter or blur without table replacement. |
 | 3. Inline Customer Days | Complete | Customer names and optional days use the shared editor. |
 | 4. Inline Menu Assignments | Complete | Display Groups and optional dishes use the shared editor. |
-| 5. Inline Settings and Integration | Next | Settings, refresh, navigation, and latency verification complete the iteration. |
+| 5. Inline Settings and Integration | Complete | Settings, dependent-view refresh, navigation, and production save verification use the shared editing pattern. |
 
 The MVP Baseline Reset is complete.
 

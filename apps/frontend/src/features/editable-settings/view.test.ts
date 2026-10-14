@@ -1,48 +1,33 @@
 import { describe, expect, it } from "vitest";
-
 import { renderEditableSettings } from "./view.js";
 import type { EditableSettingsViewModel } from "./view-model.js";
-
-const READY: EditableSettingsViewModel = {
+const vm: EditableSettingsViewModel = {
   phase: "ready",
-  message: "",
-  skuFields: [
+  rows: [
     {
       label: "Healthy Meals",
-      field: "healthyMealSkus",
-      value: "HEALTHY-A\nHEALTHY-B",
+      cell: {
+        recordKey: "settings",
+        key: "healthyMealSkus",
+        label: "Healthy Meals SKUs",
+        value: "<SKU>",
+        kind: "multiline",
+      },
     },
   ],
-  planningDateFrom: "2026-01-01",
-  planningDateTo: "2026-01-07",
 };
-
-describe("Editable Settings Renderer", () => {
-  it("renders a semantic table, native form, textareas, and date inputs", () => {
-    const html = renderEditableSettings(READY);
-    expect(html).toContain("<form data-settings-form>");
-    expect(html).toContain("<caption>SKU filters</caption>");
-    expect(html).toContain('aria-label="Healthy Meals SKUs"');
-    expect(html).toContain("HEALTHY-A\nHEALTHY-B");
-    expect(html).toContain('type="date" required data-date-field="planningDateFrom"');
-    expect(html).toContain('type="submit">Save Editable Settings</button>');
-    expect(renderEditableSettings({ ...READY, phase: "saving" })).toContain("<fieldset disabled>");
+describe("Settings Renderer", () => {
+  it("renders semantic setting rows without a separate form", () => {
+    const html = renderEditableSettings(vm);
+    expect(html).toContain("<caption>Workbook settings</caption>");
+    expect(html).toContain("&lt;SKU&gt;");
+    expect(html).toContain("data-edit-cell");
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("Save Editable Settings");
   });
-
-  it("renders loading, escaped failure, and Empty States without a form", () => {
-    expect(renderEditableSettings({ ...READY, phase: "loading", skuFields: [] })).toContain(
-      "Loading Editable Settings…",
-    );
-    expect(
-      renderEditableSettings({
-        ...READY,
-        phase: "failed",
-        message: "<Unavailable>",
-        skuFields: [],
-      }),
-    ).toContain("&lt;Unavailable&gt;");
-    const empty = renderEditableSettings({ ...READY, phase: "empty", skuFields: [] });
-    expect(empty).toContain('role="status" data-empty-state');
-    expect(empty).not.toContain("<form");
+  it("renders all page states", () => {
+    expect(renderEditableSettings({ ...vm, phase: "loading" })).toContain("Loading");
+    expect(renderEditableSettings({ ...vm, phase: "failed" })).toContain('role="alert"');
+    expect(renderEditableSettings({ ...vm, rows: [] })).toContain("data-empty-state");
   });
 });

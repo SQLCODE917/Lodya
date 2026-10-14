@@ -29,10 +29,17 @@ test("renders private Workbook settings without tracked scenario output", async 
 
   await page.goto("/#settings");
 
-  await expect(page.getByRole("table", { name: "SKU filters" })).toBeVisible();
-  await expect(page.getByLabel("Free Tastings SKUs")).not.toHaveValue("");
-  await expect(page.getByLabel("1-Day Tasting SKUs")).not.toHaveValue("");
-  await expect(page.getByLabel("Healthy Meals SKUs")).not.toHaveValue("");
-  await expect(page.getByLabel("Planning date from")).not.toHaveValue("");
-  await expect(page.getByLabel("Planning date to")).not.toHaveValue("");
+  await expect(page.getByRole("table", { name: "Workbook settings" })).toBeVisible();
+  const values = {
+    freeTastingSkus: settings.freeTastingSkus.join("\n"),
+    oneDayTastingSkus: settings.oneDayTastingSkus.join("\n"),
+    healthyMealSkus: settings.healthyMealSkus.join("\n"),
+    planningDateFrom: settings.planningDateFrom,
+    planningDateTo: settings.planningDateTo,
+  };
+  for (const [field, value] of Object.entries(values)) {
+    await expect(
+      page.locator(`#editable-settings-view [data-field-key="${field}"] [data-cell-value]`),
+    ).toHaveText(value);
+  }
 });

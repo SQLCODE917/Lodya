@@ -180,4 +180,17 @@ test("edits dishes and Display Group through one Menu Position save", async ({ p
     displayGroup: 4,
     assignments: { monday: null, tuesday: { dishName: "Known Dish" } },
   });
+  for (const day of ["wednesday", "thursday", "friday", "saturday", "sunday", "nextMonday"]) {
+    const cell = table.locator(`[data-field-key="${day}"]`);
+    await cell.click();
+    const input = cell.locator("input");
+    await input.fill("Known Dish");
+    await input.press("Enter");
+    await expect(page.locator("#menu-assignments-view [data-edit-message]")).toHaveText(
+      "All changes saved.",
+    );
+    expect(submitted?.assignments).toMatchObject({ [day]: { dishName: "Known Dish" } });
+  }
+  expect(submitted?.assignments.monday).toBeNull();
+  expect(submitted?.displayGroup).toBe(4);
 });

@@ -51,6 +51,14 @@ export async function mountMenuAssignments(
     project: projectMenuAssignments,
     render: renderMenuAssignments,
     cells: (view) => view.rows.flatMap((row) => row.cells),
+    patch(view) {
+      const names = new Map(view.rows.map((row) => [row.recordKey, row.customerDisplayName]));
+      for (const row of container.querySelectorAll<HTMLElement>("[data-record-row]")) {
+        const label = row.querySelector("[data-customer-label]");
+        const name = names.get(row.dataset.recordRow ?? "");
+        if (label !== null && name !== undefined) label.textContent = name;
+      }
+    },
   });
 }
 /* v8 ignore stop */

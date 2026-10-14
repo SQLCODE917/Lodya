@@ -6,9 +6,12 @@ import { renderFreeTastings } from "./view.js";
 import { projectFreeTastings } from "./view-model.js";
 
 /* v8 ignore start -- Playwright covers the browser adapter. */
-export async function mountFreeTastings(root: ParentNode, execute: NetworkExecutor): Promise<void> {
+export async function mountFreeTastings(
+  root: ParentNode,
+  execute: NetworkExecutor,
+): Promise<{ refresh(): Promise<boolean> } | null> {
   const container = root.querySelector<HTMLElement>("#free-tastings-view");
-  if (container === null) return;
+  if (container === null) return null;
   let state = startFreeTastings().state;
   const render = () => {
     container.innerHTML = renderFreeTastings(projectFreeTastings(state));
@@ -19,10 +22,21 @@ export async function mountFreeTastings(root: ParentNode, execute: NetworkExecut
     render();
   };
   render();
-  try {
-    dispatch({ type: "loaded", rows: await execute(FREE_TASTINGS_CONTRACT, undefined) });
-  } catch {
-    dispatch({ type: "failed" });
-  }
+  let refreshing = false;
+  const refresh = async (): Promise<boolean> => {
+    if (refreshing) return false;
+    refreshing = true;
+    try {
+      dispatch({ type: "loaded", rows: await execute(FREE_TASTINGS_CONTRACT, undefined) });
+      return true;
+    } catch {
+      dispatch({ type: "failed" });
+      return false;
+    } finally {
+      refreshing = false;
+    }
+  };
+  await refresh();
+  return { refresh };
 }
 /* v8 ignore stop */

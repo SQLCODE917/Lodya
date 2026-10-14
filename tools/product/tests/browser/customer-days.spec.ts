@@ -81,7 +81,7 @@ test("edits skipped and nonsequential Customer days while preserving duplicate d
     submitted = parsed.value.record;
     const response = UPDATE_CUSTOMER_CONTRACT.encodeResponse({
       outcome: "completed",
-      sequence: JSON.parse(route.request().postData() ?? "{}").sequence,
+      sequence: parsed.value.sequence,
       result: {
         outcome: "updated",
         customer: parsed.value.record,
@@ -123,4 +123,36 @@ test("edits skipped and nonsequential Customer days while preserving duplicate d
   expect(submitted).toBe(accepted);
   await monday.press("Escape");
   await expect(monday).toHaveValue("");
+  for (const [field, value] of Object.entries({
+    displayName: "Updated Customer",
+    wednesday: "6",
+    thursday: "8",
+    friday: "10",
+    saturday: "12",
+    sunday: "14",
+    nextMonday: "16",
+  })) {
+    const cell = firstRow.locator(`[data-field-key="${field}"]`);
+    await cell.click();
+    const input = cell.locator("input");
+    await input.fill(value);
+    await input.press("Enter");
+    await expect(page.locator("#customer-days-view [data-edit-message]")).toHaveText(
+      "All changes saved.",
+    );
+  }
+  expect(submitted).toMatchObject({
+    customerId: "customer:2",
+    displayName: "Updated Customer",
+    days: {
+      monday: null,
+      tuesday: 14,
+      wednesday: 6,
+      thursday: 8,
+      friday: 10,
+      saturday: 12,
+      sunday: 14,
+      nextMonday: 16,
+    },
+  });
 });

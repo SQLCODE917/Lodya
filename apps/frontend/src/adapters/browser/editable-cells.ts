@@ -25,8 +25,30 @@ export function bindEditableCells(
 ): CellEditor {
   const drafts = new Map<HTMLElement, CellDraft>();
   const values = new Map<HTMLElement, string>();
+  const nodes = new Map<
+    string,
+    {
+      element: HTMLElement;
+      value: HTMLElement | null;
+      warning: HTMLElement | null;
+      previous: { value: string; label: string; warning: string; status: string };
+      latest: EditableCell | null;
+    }
+  >();
   for (const cell of container.querySelectorAll<HTMLElement>("[data-edit-cell]")) {
     values.set(cell, cell.querySelector("[data-cell-value]")?.textContent ?? "");
+    nodes.set(JSON.stringify([cell.dataset.recordKey, cell.dataset.fieldKey]), {
+      element: cell,
+      value: cell.querySelector<HTMLElement>("[data-cell-value]"),
+      warning: cell.querySelector<HTMLElement>("[data-cell-warning]"),
+      previous: {
+        value: values.get(cell) ?? "",
+        label: cell.dataset.cellLabel ?? "",
+        warning: cell.dataset.warningLabel ?? "",
+        status: cell.dataset.saveState ?? "saved",
+      },
+      latest: null,
+    });
   }
   let active: {
     cell: HTMLElement;
@@ -146,6 +168,15 @@ export function bindEditableCells(
       active.input.value = committedValue(active.cell);
       const display = active.cell.querySelector("[data-cell-value]");
       if (display !== null) display.textContent = active.input.value;
+      const node = nodes.get(
+        JSON.stringify([active.cell.dataset.recordKey, active.cell.dataset.fieldKey]),
+      );
+      if (node !== undefined) {
+        active.cell.dataset.saveState = node.latest?.status ?? node.previous.status;
+        const warning = node.latest === null ? node.previous.warning : (node.latest.warning ?? "");
+        if (node.warning !== null)
+          node.warning.innerHTML = warning ? ` ${renderMissingMarker(warning)}` : "";
+      }
       active.input.removeAttribute("aria-invalid");
       options.invalid(null);
       options.changed();
@@ -177,27 +208,32 @@ export function bindEditableCells(
   container.addEventListener("keydown", onKey);
   return {
     sync(cells) {
-      const models = new Map(
-        cells.map((cell) => [JSON.stringify([cell.recordKey, cell.key]), cell]),
-      );
-      for (const element of container.querySelectorAll<HTMLElement>("[data-edit-cell]")) {
-        const cell = models.get(
-          JSON.stringify([element.dataset.recordKey, element.dataset.fieldKey]),
-        );
-        if (cell !== undefined) values.set(element, cell.value);
+      for (const cell of cells) {
+        const node = nodes.get(JSON.stringify([cell.recordKey, cell.key]));
+        if (node === undefined) continue;
+        node.latest = cell;
+        const { element, value, warning, previous } = node;
+        values.set(element, cell.value);
         const draft = drafts.get(element);
-        if (cell === undefined || (draft !== undefined && draftChanged(draft))) continue;
-        element.dataset.saveState = cell.status ?? "saved";
-        element.dataset.cellLabel = cell.label;
-        element.setAttribute("aria-label", cell.label);
-        const value = element.querySelector<HTMLElement>("[data-cell-value]");
-        const warning = element.querySelector<HTMLElement>("[data-cell-warning]");
-        if (value !== null) {
+        if (draft !== undefined && draftChanged(draft)) continue;
+        if (previous.status !== (cell.status ?? "saved"))
+          element.dataset.saveState = cell.status ?? "saved";
+        if (previous.label !== cell.label) {
+          element.dataset.cellLabel = cell.label;
+          element.setAttribute("aria-label", cell.label);
+        }
+        if (value !== null && previous.value !== cell.value) {
           value.textContent = cell.value;
           value.hidden = false;
         }
-        if (warning !== null)
+        if (warning !== null && previous.warning !== (cell.warning ?? ""))
           warning.innerHTML = cell.warning ? ` ${renderMissingMarker(cell.warning)}` : "";
+        node.previous = {
+          value: cell.value,
+          label: cell.label,
+          warning: cell.warning ?? "",
+          status: cell.status ?? "saved",
+        };
       }
     },
     commitActive() {

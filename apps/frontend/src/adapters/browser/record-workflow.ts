@@ -18,7 +18,7 @@ export type SaveOutcome<T> =
 export type WorkflowHandle = Readonly<{
   commitActive(): void;
   hasUnsaved(): boolean;
-  refresh(): Promise<void>;
+  refresh(): Promise<boolean>;
   destroy(): void;
 }>;
 export type WorkflowOptions = Readonly<{ accepted?(): void; changed?(): void }>;
@@ -34,22 +34,32 @@ export async function mountRecordWorkflow<T, V>(
     project(records: readonly RecordEdit<T>[], phase: "loading" | "ready" | "failed"): V;
     render(viewModel: V): string;
     cells(viewModel: V): readonly EditableCell[];
+    patch?(viewModel: V): void;
   } & WorkflowOptions,
 ): Promise<WorkflowHandle> {
   let records = new Map<string, RecordEdit<T>>();
   let editor: CellEditor | null = null;
   let localError: string | null = null;
   let loading = false;
+  let generation = 0;
+  let leaveWarning = false;
   container.dataset.inlineTable = "true";
   const currentView = () => options.project([...records.values()], "ready");
   const hasUnsaved = () =>
     editor?.hasDraft() === true ||
-    [...records.values()].some((state) => recordStatus(state) !== "saved");
+    [...records.values()].some(
+      (state) => state.pending.length > 0 || recordStatus(state) !== "saved",
+    );
   function status() {
     const states = [...records.values()];
     const error = localError ?? states.find((state) => state.error !== null)?.error ?? null;
-    const saving = states.some((state) => recordStatus(state) === "saving");
+    const saving = states.some((state) => state.pending.length > 0);
     const unsaved = hasUnsaved();
+    if (unsaved !== leaveWarning) {
+      leaveWarning = unsaved;
+      if (unsaved) window.addEventListener("beforeunload", onBeforeUnload);
+      else window.removeEventListener("beforeunload", onBeforeUnload);
+    }
     const message = container.querySelector<HTMLElement>("[data-edit-message]");
     if (message !== null)
       message.textContent =
@@ -60,16 +70,27 @@ export async function mountRecordWorkflow<T, V>(
     options.changed?.();
   }
   function sync() {
-    editor?.sync(options.cells(currentView()));
+    const view = currentView();
+    const cells = options.cells(view);
+    editor?.sync(cells);
+    options.patch?.(view);
+    const warnings = new Map<string, boolean>();
+    for (const cell of cells)
+      warnings.set(
+        cell.recordKey,
+        Boolean(cell.warning) || (warnings.get(cell.recordKey) ?? false),
+      );
     for (const row of container.querySelectorAll<HTMLElement>("tr[data-record-row]")) {
-      row.dataset.status =
-        row.querySelector("[data-cell-warning]:not(:empty)") === null ? "ready" : "warning";
+      const status = warnings.get(row.dataset.recordRow ?? "") ? "warning" : "ready";
+      if (row.dataset.status !== status) row.dataset.status = status;
     }
     status();
   }
   async function send(key: string, snapshot: RecordEdit<T>) {
+    const epoch = generation;
     try {
       const result = await options.save(snapshot.record);
+      if (epoch !== generation) return;
       const state = records.get(key);
       if (state === undefined) return;
       records.set(
@@ -82,6 +103,7 @@ export async function mountRecordWorkflow<T, V>(
       );
       if (result.outcome === "saved") options.accepted?.();
     } catch {
+      if (epoch !== generation) return;
       const state = records.get(key);
       if (state !== undefined)
         records.set(
@@ -122,14 +144,18 @@ export async function mountRecordWorkflow<T, V>(
     }
   };
   container.addEventListener("click", onRetry);
-  window.addEventListener("beforeunload", onBeforeUnload);
   async function load() {
-    if (loading || hasUnsaved()) return;
+    if (loading || hasUnsaved()) return false;
     loading = true;
     try {
       const loaded = await options.load();
+      if (hasUnsaved()) return false;
+      localError = null;
+      const previousKeys = JSON.stringify([...records.keys()]);
+      generation += 1;
       records = new Map(loaded.map((record) => [options.key(record), createRecordEdit(record)]));
-      if (editor === null) {
+      if (editor === null || previousKeys !== JSON.stringify([...records.keys()])) {
+        editor?.destroy();
         container.innerHTML = options.render(currentView());
         editor = bindEditableCells(container, {
           commit,
@@ -140,12 +166,14 @@ export async function mountRecordWorkflow<T, V>(
           changed: status,
         });
       } else sync();
+      return true;
     } catch {
       if (editor === null) container.innerHTML = options.render(options.project([], "failed"));
       else {
         localError = "Unable to refresh this table.";
         status();
       }
+      return false;
     } finally {
       loading = false;
       container.setAttribute("aria-busy", "false");

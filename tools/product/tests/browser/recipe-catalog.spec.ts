@@ -142,9 +142,52 @@ test("edits directly, selects text, renames the Recipe, and deduplicates Enter p
   await expect(table.locator("[data-warning-marker]")).toHaveCount(0);
 });
 
+test("persists every ingredient column through the shared editor", async ({ page }) => {
+  const { requests } = await mockRecipes(page);
+  const values = {
+    chineseDishName: "小米粥",
+    rawIngredient: "小米",
+    rawAmount: "1/3杯",
+    cookedIngredient: "熟小米",
+    cookedAmount: "1杯",
+    chineseNote: "慢煮\n保溫",
+    englishDishName: "Millet congee",
+    englishRawIngredient: "Millet",
+    englishAmount: "0.34 cup",
+    englishNote: "Simmer gently\nKeep warm",
+  };
+  for (const [field, value] of Object.entries(values)) {
+    const cell = page.locator(`#recipe-catalog-view [data-field-key="2:${field}"]`);
+    await cell.click();
+    const input = cell.locator("input, textarea");
+    await input.fill(value);
+    await input.press("Enter");
+    await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+      "All changes saved.",
+    );
+    await expect(input).toHaveValue(value);
+  }
+  expect(requests).toHaveLength(10);
+  expect(requests.at(-1)).toMatchObject({
+    sourceKey: "en:Morning Congee",
+    chineseName: values.chineseDishName,
+    englishName: values.englishDishName,
+    components: [
+      { sourceRow: 2, ...values },
+      {
+        sourceRow: 47,
+        chineseDishName: values.chineseDishName,
+        englishDishName: values.englishDishName,
+        rawIngredient: "Water",
+      },
+    ],
+  });
+});
+
 test("preserves native editor, selection, scroll, and newer text while responses arrive backwards", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 600, height: 800 });
   const { requests, replies } = await mockRecipes(page, { delay: true });
   const table = page.getByRole("table", { name: "Recipes", exact: true });
   const tableNode = await table.elementHandle();
@@ -156,13 +199,15 @@ test("preserves native editor, selection, scroll, and newer text while responses
   await next.fill("0.34 cup");
   await next.press("Enter");
   await next.fill("Unfinished");
+  await next.evaluate((element) => (element as HTMLInputElement).setSelectionRange(2, 5));
   const inputNode = await next.elementHandle();
-  const before = await next.boundingBox();
   const frame = page.locator("#recipe-catalog-view [data-table-frame]");
   await frame.evaluate((element) => {
     element.scrollLeft = 120;
   });
   const scroll = await frame.evaluate((element) => element.scrollLeft);
+  expect(scroll).toBeGreaterThan(0);
+  const before = await next.boundingBox();
   await expect.poll(() => replies.length).toBe(2);
   expect(requests[1]?.components[0]).toMatchObject({
     rawIngredient: "Millet",
@@ -176,6 +221,12 @@ test("preserves native editor, selection, scroll, and newer text while responses
       (element) => element.isConnected && document.activeElement === element,
     ),
   ).toBe(true);
+  expect(
+    await next.evaluate((element) => {
+      const input = element as HTMLInputElement;
+      return [input.selectionStart, input.selectionEnd];
+    }),
+  ).toEqual([2, 5]);
   expect(await tableNode?.evaluate((element) => element.isConnected)).toBe(true);
   expect(await next.boundingBox()).toEqual(before);
   expect(await frame.evaluate((element) => element.scrollLeft)).toBe(scroll);
@@ -238,4 +289,53 @@ test("commits on blur and cancels an unfinished value with Escape", async ({ pag
   await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
     "All changes saved.",
   );
+});
+
+test("supports Shift+Tab without saving unchanged values and recovers transport failures", async ({
+  page,
+}) => {
+  const { requests } = await mockRecipes(page);
+  await page.locator('[data-field-key="2:rawIngredient"]').click();
+  const ingredient = page.getByRole("textbox", { name: /Raw ingredient ingredient 1/ });
+  await ingredient.press("Tab");
+  await page.getByRole("textbox", { name: /Raw amount\/portion ingredient 1/ }).press("Shift+Tab");
+  await expect(ingredient).toBeFocused();
+  expect(requests).toHaveLength(0);
+  const abort = (route: Route) => route.abort("failed");
+  await page.route(`**${UPDATE_RECIPE_CONTRACT.path}`, abort);
+  await ingredient.fill("Millet");
+  await ingredient.press("Enter");
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toContainText(
+    "Your edits are retained",
+  );
+  await expect(ingredient).toHaveValue("Millet");
+  await page.unroute(`**${UPDATE_RECIPE_CONTRACT.path}`, abort);
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
+  expect(requests[0]?.components[0]?.rawIngredient).toBe("Millet");
+});
+
+test("registers a leave warning for unfinished or pending work and removes it after acknowledgement", async ({
+  page,
+}) => {
+  const { replies } = await mockRecipes(page, { delay: true });
+  const prevented = () =>
+    page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  expect(await prevented()).toBe(false);
+  await page.locator('[data-field-key="2:rawIngredient"]').click();
+  const ingredient = page.getByRole("textbox", { name: /Raw ingredient ingredient 1/ });
+  await ingredient.fill("Millet");
+  expect(await prevented()).toBe(true);
+  await expect.poll(() => replies.length).toBe(1);
+  await replies[0]?.();
+  await expect(page.locator("#recipe-catalog-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
+  );
+  expect(await prevented()).toBe(false);
 });

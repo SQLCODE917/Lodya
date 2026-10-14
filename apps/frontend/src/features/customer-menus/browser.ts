@@ -13,9 +13,9 @@ import { projectCustomerMenus } from "./view-model.js";
 export async function mountCustomerMenus(
   root: ParentNode,
   execute: NetworkExecutor,
-): Promise<void> {
+): Promise<{ refresh(): Promise<boolean> } | null> {
   const container = root.querySelector<HTMLElement>("#customer-menus-view");
-  if (container === null) return;
+  if (container === null) return null;
   let state = INITIAL_CUSTOMER_MENUS_STATE;
   const render = () => {
     container.innerHTML = renderCustomerMenus(projectCustomerMenus(state));
@@ -32,10 +32,21 @@ export async function mountCustomerMenus(
     }
   });
   render();
-  try {
-    dispatch({ type: "loaded", snapshot: await execute(CUSTOMER_MENUS_CONTRACT, undefined) });
-  } catch {
-    dispatch({ type: "failed" });
-  }
+  let refreshing = false;
+  const refresh = async (): Promise<boolean> => {
+    if (refreshing) return false;
+    refreshing = true;
+    try {
+      dispatch({ type: "loaded", snapshot: await execute(CUSTOMER_MENUS_CONTRACT, undefined) });
+      return true;
+    } catch {
+      dispatch({ type: "failed" });
+      return false;
+    } finally {
+      refreshing = false;
+    }
+  };
+  await refresh();
+  return { refresh };
 }
 /* v8 ignore stop */

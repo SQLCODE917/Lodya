@@ -13,9 +13,9 @@ import { projectProductionList } from "./view-model.js";
 export async function mountProductionList(
   root: ParentNode,
   execute: NetworkExecutor,
-): Promise<void> {
+): Promise<{ refresh(): Promise<boolean> } | null> {
   const container = root.querySelector<HTMLElement>("#production-list-view");
-  if (container === null) return;
+  if (container === null) return null;
   let state = INITIAL_PRODUCTION_LIST_STATE;
   const render = () => {
     container.innerHTML = renderProductionList(projectProductionList(state));
@@ -32,10 +32,21 @@ export async function mountProductionList(
     }
   });
   render();
-  try {
-    dispatch({ type: "loaded", snapshot: await execute(PRODUCTION_LIST_CONTRACT, undefined) });
-  } catch {
-    dispatch({ type: "failed" });
-  }
+  let refreshing = false;
+  const refresh = async (): Promise<boolean> => {
+    if (refreshing) return false;
+    refreshing = true;
+    try {
+      dispatch({ type: "loaded", snapshot: await execute(PRODUCTION_LIST_CONTRACT, undefined) });
+      return true;
+    } catch {
+      dispatch({ type: "failed" });
+      return false;
+    } finally {
+      refreshing = false;
+    }
+  };
+  await refresh();
+  return { refresh };
 }
 /* v8 ignore stop */

@@ -6,7 +6,11 @@ import {
 import { projectApplicationNavigation } from "./view-model.js";
 import { renderApplicationNavigation } from "./view.js";
 
-export function mountApplicationNavigation(root: Document, browserWindow: Window): () => void {
+export function mountApplicationNavigation(
+  root: Document,
+  browserWindow: Window,
+  selected: (id: string) => void = () => undefined,
+): () => void {
   const navigationElement = root.querySelector<HTMLElement>("#application-navigation");
   if (navigationElement === null) throw new Error("Application navigation root is missing.");
   const navigation = navigationElement;
@@ -38,10 +42,12 @@ export function mountApplicationNavigation(root: Document, browserWindow: Window
       fragment: browserWindow.location.hash,
     });
     normalizeFragment();
+    selected(state.selected);
     render(true);
   }
 
   normalizeFragment();
+  selected(state.selected);
   render(false);
   browserWindow.addEventListener("hashchange", onHashChange);
   return () => browserWindow.removeEventListener("hashchange", onHashChange);

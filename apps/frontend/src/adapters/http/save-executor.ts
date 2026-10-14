@@ -1,15 +1,26 @@
 import type { FirstPartyNetworkContract, SaveEnvelope, SaveAcknowledgement } from "@lodya/core";
 import type { NetworkExecutor } from "./fetch-executor.js";
 
-const PAGE_EDIT_SESSION_ID = globalThis.crypto.randomUUID();
-
-export function createSaveExecutor(
-  execute: NetworkExecutor,
-  editSessionId: string = PAGE_EDIT_SESSION_ID,
-) {
+export function createSaveSession(editSessionId: string) {
   let sequence = 0;
-  return <T, R>(
+  return { editSessionId, nextSequence: () => ++sequence };
+}
+
+const PAGE_EDIT_SESSION = createSaveSession(globalThis.crypto.randomUUID());
+
+export function createSaveExecutor(execute: NetworkExecutor, session = PAGE_EDIT_SESSION) {
+  return async <T, R>(
     contract: FirstPartyNetworkContract<SaveEnvelope<T>, SaveAcknowledgement<R>>,
     record: T,
-  ) => execute(contract, { editSessionId, sequence: ++sequence, record });
+  ) => {
+    const requested = session.nextSequence();
+    const acknowledgement = await execute(contract, {
+      editSessionId: session.editSessionId,
+      sequence: requested,
+      record,
+    });
+    if (acknowledgement.sequence !== requested)
+      throw new Error("The save acknowledgement does not match its request sequence.");
+    return acknowledgement;
+  };
 }

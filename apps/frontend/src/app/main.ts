@@ -1,6 +1,7 @@
 import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import { createFetchExecutor } from "../adapters/http/fetch-executor.js";
+import { createWorkflowRegistry } from "../adapters/browser/workflow-registry.js";
 import { mountApplicationNavigation } from "../features/application-navigation/browser.js";
 import { mountCustomerDays } from "../features/customer-days/browser.js";
 import { mountCustomerMenus } from "../features/customer-menus/browser.js";
@@ -21,14 +22,40 @@ document.documentElement.classList.add(applicationClass);
 const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) => {
   console.error(error);
 });
-mountApplicationNavigation(document, window);
+const workflows = createWorkflowRegistry({
+  recipes: ["menu-assignments", "production-list"],
+  "customer-days": ["menu-assignments", "customer-menus"],
+  "menu-assignments": ["customer-menus", "production-list"],
+  settings: ["healthy-meals", "free-tastings"],
+});
+const hooks = (source: string) => ({
+  accepted: () => workflows.accepted(source),
+  changed: workflows.changed,
+});
+mountApplicationNavigation(document, window, workflows.select);
 void mountRuntimeStatus(document, () => execute(RUNTIME_STATUS_CONTRACT, undefined));
-void mountRecipeCatalog(document, execute);
-void mountEditableSettings(document, execute);
+void mountRecipeCatalog(document, execute, hooks("recipes")).then((handle) =>
+  workflows.register("recipes", handle),
+);
+void mountEditableSettings(document, execute, hooks("settings")).then((handle) =>
+  workflows.register("settings", handle),
+);
 void mountOrderLedger(document, execute);
-void mountCustomerDays(document, execute);
-void mountMenuAssignments(document, execute);
-void mountCustomerMenus(document, execute);
-void mountProductionList(document, execute);
-void mountHealthyMeals(document, execute);
-void mountFreeTastings(document, execute);
+void mountCustomerDays(document, execute, hooks("customer-days")).then((handle) =>
+  workflows.register("customer-days", handle),
+);
+void mountMenuAssignments(document, execute, hooks("menu-assignments")).then((handle) =>
+  workflows.register("menu-assignments", handle),
+);
+void mountCustomerMenus(document, execute).then((handle) =>
+  workflows.register("customer-menus", handle),
+);
+void mountProductionList(document, execute).then((handle) =>
+  workflows.register("production-list", handle),
+);
+void mountHealthyMeals(document, execute).then((handle) =>
+  workflows.register("healthy-meals", handle),
+);
+void mountFreeTastings(document, execute).then((handle) =>
+  workflows.register("free-tastings", handle),
+);

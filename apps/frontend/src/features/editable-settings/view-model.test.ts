@@ -1,50 +1,26 @@
-import type { EditableSettings } from "@lodya/core";
 import { describe, expect, it } from "vitest";
-
+import { createRecordEdit } from "../../shared/editing/record-state.js";
 import { projectEditableSettings } from "./view-model.js";
-
-const SETTINGS: EditableSettings = {
-  freeTastingSkus: ["FREE"],
-  oneDayTastingSkus: ["ONE"],
-  healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
-  planningDateFrom: "2026-01-01",
-  planningDateTo: "2026-01-07",
-};
-
-describe("Editable Settings View Model", () => {
-  it("projects every setting into display values", () => {
-    expect(
-      projectEditableSettings({
-        stored: SETTINGS,
-        draft: SETTINGS,
-        phase: "ready",
-        message: null,
+describe("Settings projection", () => {
+  it("projects three SKU lists and two native dates", () => {
+    const vm = projectEditableSettings([
+      createRecordEdit({
+        freeTastingSkus: ["FREE", "OTHER"],
+        oneDayTastingSkus: [],
+        healthyMealSkus: [],
+        planningDateFrom: "2026-01-01",
+        planningDateTo: "2026-01-07",
       }),
-    ).toEqual({
-      phase: "ready",
-      message: "",
-      skuFields: [
-        { label: "Free Tastings", field: "freeTastingSkus", value: "FREE" },
-        { label: "1-Day Tasting", field: "oneDayTastingSkus", value: "ONE" },
-        {
-          label: "Healthy Meals",
-          field: "healthyMealSkus",
-          value: "HEALTHY-A\nHEALTHY-B",
-        },
-      ],
-      planningDateFrom: "2026-01-01",
-      planningDateTo: "2026-01-07",
+    ]);
+    expect(vm.rows).toHaveLength(5);
+    expect(vm.rows[0]?.cell).toMatchObject({ value: "FREE\nOTHER", kind: "multiline" });
+    expect(vm.rows[3]?.cell).toMatchObject({
+      key: "planningDateFrom",
+      kind: "date",
+      required: true,
     });
   });
-
-  it("projects absent settings without invented values", () => {
-    expect(
-      projectEditableSettings({
-        stored: null,
-        draft: null,
-        phase: "empty",
-        message: null,
-      }),
-    ).toMatchObject({ skuFields: [], planningDateFrom: "", planningDateTo: "" });
+  it("represents the empty Settings state", () => {
+    expect(projectEditableSettings([])).toEqual({ phase: "ready", rows: [] });
   });
 });

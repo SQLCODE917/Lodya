@@ -1,104 +1,31 @@
-import type { EditableSettings } from "@lodya/core";
 import { describe, expect, it } from "vitest";
-
-import {
-  INITIAL_EDITABLE_SETTINGS_STATE,
-  reduceEditableSettings,
-  startEditableSettings,
-} from "./controller.js";
-
-const SETTINGS: EditableSettings = {
+import type { EditableSettings } from "@lodya/core";
+import { changeSettingsCell } from "./controller.js";
+const settings: EditableSettings = {
   freeTastingSkus: ["FREE"],
-  oneDayTastingSkus: ["ONE"],
-  healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
+  oneDayTastingSkus: [],
+  healthyMealSkus: [],
   planningDateFrom: "2026-01-01",
   planningDateTo: "2026-01-07",
 };
-
-function readyState() {
-  return reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
-    type: "loaded",
-    snapshot: { state: "available", settings: SETTINGS },
-  }).state;
-}
-
-describe("Editable Settings controller", () => {
-  it("starts with one load Effect and owns all draft edits", () => {
-    expect(startEditableSettings()).toEqual({
-      state: INITIAL_EDITABLE_SETTINGS_STATE,
-      effects: [{ type: "load" }],
-    });
-    let state = readyState();
-    state = reduceEditableSettings(state, {
-      type: "skuChanged",
-      field: "healthyMealSkus",
-      value: "NEW-A\r\nNEW-B",
-    }).state;
-    state = reduceEditableSettings(state, {
-      type: "dateChanged",
-      field: "planningDateTo",
-      value: "2026-01-08",
-    }).state;
-    const saving = reduceEditableSettings(state, { type: "saveRequested" });
-    expect(saving.effects).toEqual([
-      {
-        type: "save",
-        settings: {
-          ...SETTINGS,
-          healthyMealSkus: ["NEW-A", "NEW-B"],
-          planningDateTo: "2026-01-08",
-        },
-      },
+describe("Settings cell actions", () => {
+  it("maps multiline SKUs, empty lists, and dates without changing other fields", () => {
+    expect(changeSettingsCell(settings, "healthyMealSkus", "ONE\r\nTWO").healthyMealSkus).toEqual([
+      "ONE",
+      "TWO",
     ]);
-    expect(saving.state.phase).toBe("saving");
-  });
-
-  it("records empty, saved, validation, and network outcomes", () => {
-    expect(
-      reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, {
-        type: "loaded",
-        snapshot: { state: "empty" },
-      }).state.phase,
-    ).toBe("empty");
-    const loaded = readyState();
-    expect(
-      reduceEditableSettings(loaded, {
-        type: "saveCompleted",
-        result: { outcome: "updated", settings: SETTINGS },
-      }).state.message,
-    ).toBe("Editable Settings saved.");
-    expect(
-      reduceEditableSettings(loaded, {
-        type: "saveCompleted",
-        result: {
-          outcome: "invalid",
-          diagnostics: [
-            {
-              code: "DATE_RANGE_INVALID",
-              field: "planningDateTo",
-              index: null,
-              message: "Invalid range.",
-            },
-          ],
-        },
-      }).state.message,
-    ).toBe("Invalid range.");
-    expect(reduceEditableSettings(loaded, { type: "saveFailed" }).state.message).toContain(
-      "Unable to save",
+    expect(changeSettingsCell(settings, "freeTastingSkus", "").freeTastingSkus).toEqual([]);
+    expect(changeSettingsCell(settings, "planningDateFrom", "2026-02-01")).toEqual({
+      ...settings,
+      planningDateFrom: "2026-02-01",
+    });
+    expect(changeSettingsCell(settings, "planningDateTo", "2026-02-07").planningDateTo).toBe(
+      "2026-02-07",
     );
-    expect(reduceEditableSettings(loaded, { type: "loadFailed" }).state.phase).toBe("failed");
   });
-
-  it("ignores edits and saves before settings load", () => {
-    for (const action of [
-      { type: "skuChanged", field: "freeTastingSkus", value: "X" },
-      { type: "dateChanged", field: "planningDateFrom", value: "2026-01-01" },
-      { type: "saveRequested" },
-    ] as const) {
-      expect(reduceEditableSettings(INITIAL_EDITABLE_SETTINGS_STATE, action)).toEqual({
-        state: INITIAL_EDITABLE_SETTINGS_STATE,
-        effects: [],
-      });
-    }
+  it("deduplicates unchanged and unknown fields", () => {
+    expect(changeSettingsCell(settings, "freeTastingSkus", "FREE")).toBe(settings);
+    expect(changeSettingsCell(settings, "planningDateFrom", "2026-01-01")).toBe(settings);
+    expect(changeSettingsCell(settings, "unknown", "value")).toBe(settings);
   });
 });
