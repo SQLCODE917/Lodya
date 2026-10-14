@@ -17,7 +17,10 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
   await access(workbookPath);
   const recipes = buildRecipeSeed(await readRecipeSheet(workbookPath)).seed.recipes;
   const warnings = recipes.flatMap(recipeWarnings);
-  const warningRecipeCount = new Set(warnings.map(({ recipeKey }) => recipeKey)).size;
+  const warningKeys = new Set(warnings.map(({ recipeKey }) => recipeKey));
+  const warningRowCount = recipes
+    .filter(({ sourceKey }) => warningKeys.has(sourceKey))
+    .reduce((count, { components }) => count + Math.max(1, components.length), 0);
   const response = LIST_RECIPES_CONTRACT.encodeResponse({
     recipes,
     warnings,
@@ -28,15 +31,59 @@ test("renders the private Workbook Recipe Seed without tracked scenario output",
 
   await page.goto("/#recipes");
 
-  const table = page.getByRole("table", { name: "Recipes in Workbook source order" });
-  await expect(table.getByRole("row")).toHaveCount(356);
+  const table = page.getByRole("table", { name: "Recipes", exact: true });
+  await expect(table.getByRole("row")).toHaveCount(1209);
+  await expect(table.getByRole("columnheader", { name: "Source row" })).toHaveCount(0);
+  await expect(table.getByRole("columnheader", { name: "Components", exact: true })).toHaveCount(0);
+  await expect(table.getByRole("button")).toHaveCount(recipes.length);
+  const fields = [
+    "chineseDishName",
+    "rawIngredient",
+    "rawAmount",
+    "cookedIngredient",
+    "cookedAmount",
+    "chineseNote",
+    "englishDishName",
+    "englishRawIngredient",
+    "englishAmount",
+    "englishNote",
+  ] as const;
+  const expected = recipes.flatMap((recipe) =>
+    recipe.components.map((component) =>
+      fields.map((field) => {
+        if (field === "chineseDishName" && recipe.chineseName === null)
+          return "Missing Chinese name";
+        if (field === "englishDishName" && recipe.englishName === null)
+          return "Missing English name";
+        if (field === "chineseDishName") return component[field] ?? recipe.chineseName ?? "";
+        if (field === "englishDishName") return component[field] ?? recipe.englishName ?? "";
+        return component[field] ?? "";
+      }),
+    ),
+  );
+  const actual = await table.locator("tbody tr").evaluateAll((rows) =>
+    rows.map((row) =>
+      Array.from(row.querySelectorAll("td"))
+        .slice(0, 10)
+        .map((cell) => cell.textContent ?? ""),
+    ),
+  );
+  expect(actual.length).toBe(expected.length);
+  for (let row = 0; row < expected.length; row += 1) {
+    expect(
+      JSON.stringify(actual[row]) === JSON.stringify(expected[row]),
+      `Recipe ingredient row ${row + 1}`,
+    ).toBe(true);
+  }
   await table
     .getByRole("button", { name: /^Edit / })
     .first()
     .click();
-  await expect(page.getByRole("table", { name: "Recipe Components" })).toBeVisible();
+  await expect(
+    page.getByRole("table", { name: "Recipe ingredients and instructions" }),
+  ).toBeVisible();
   const warningRows = table.locator('tbody tr[data-status="warning"]');
-  await expect(warningRows).toHaveCount(warningRecipeCount);
-  await expect(warningRows.first().locator("[data-recipe-warning-marker]")).toHaveText("Missing");
+  await expect(warningRows).toHaveCount(warningRowCount);
+  await expect(warningRows.first().locator("[data-warning-marker]")).toHaveText("Missing");
   await expect(warningRows.locator("[popover], [data-recipe-warning-trigger]")).toHaveCount(0);
 });

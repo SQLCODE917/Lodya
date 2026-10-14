@@ -32,6 +32,8 @@
 - Verify Shared Presentation Primitives do not import Core records or Feature modules.
 - Verify Frontend unit tests import narrow role modules and remain beside those modules.
 - Run Recipe Catalog use-case, contract, SQLite, browser, restart, and private Workbook checks.
+- Verify Recipes display all ten ingredient columns without visible source-row numbers or component counts.
+- Verify private Recipe browser checks compare all ten cells with every seeded Recipe Component.
 - Run Editable Settings mapping, seed, use-case, contract, SQLite, browser, and restart checks.
 - Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
 - Run Order grouping, Workbook mapping, SQLite, HTTP, table, and private conformance checks.

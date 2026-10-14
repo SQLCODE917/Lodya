@@ -25,7 +25,12 @@ export type ProductionListViewModel = Readonly<{
     quantity: string;
     chinesePreparation: string;
     englishPreparation: string;
-    warnings: readonly string[];
+    status: "ready" | "warning";
+    warnings: Readonly<{
+      missingRecipe: boolean;
+      missingChineseName: boolean;
+      missingEnglishName: boolean;
+    }>;
   }>[];
 }>;
 
@@ -41,21 +46,27 @@ export function projectProductionList(state: ProductionListState): ProductionLis
       selected: day === state.selectedDay,
     })),
     rows:
-      snapshot?.lists[state.selectedDay].map((row) => ({
-        displayGroup: String(row.displayGroup),
-        dishName: row.dishName,
-        englishName: row.englishName ?? "",
-        quantity: String(row.quantity),
-        chinesePreparation: row.chinesePreparation,
-        englishPreparation: row.englishPreparation,
-        warnings: snapshot.warnings
-          .filter(
-            (warning) =>
-              warning.planningDay === row.planningDay &&
-              warning.displayGroup === row.displayGroup &&
-              warning.dishName === row.dishName,
-          )
-          .map((warning) => warning.message),
-      })) ?? [],
+      snapshot?.lists[state.selectedDay].map((row) => {
+        const warnings = snapshot.warnings.filter(
+          (warning) =>
+            warning.planningDay === row.planningDay &&
+            warning.displayGroup === row.displayGroup &&
+            warning.dishName === row.dishName,
+        );
+        return {
+          displayGroup: String(row.displayGroup),
+          dishName: row.dishName,
+          englishName: row.englishName ?? "",
+          quantity: String(row.quantity),
+          chinesePreparation: row.chinesePreparation,
+          englishPreparation: row.englishPreparation,
+          status: warnings.length === 0 ? "ready" : "warning",
+          warnings: {
+            missingRecipe: warnings.some(({ code }) => code === "MISSING_RECIPE"),
+            missingChineseName: warnings.some(({ code }) => code === "MISSING_CHINESE_NAME"),
+            missingEnglishName: warnings.some(({ code }) => code === "MISSING_ENGLISH_NAME"),
+          },
+        };
+      }) ?? [],
   };
 }

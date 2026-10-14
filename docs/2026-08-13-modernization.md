@@ -36,6 +36,14 @@ Fixed Section Navigation is complete.
 
 Full-Width Table Layout is complete.
 
+Production List Row Warnings is complete.
+
+Recipe Sheet Columns is complete.
+
+The Recipe Catalog displays all ten ingredient columns across the 1,208 seeded Recipe Components.
+
+Recipe tables retain source-row identity internally without displaying a Source row column.
+
 ## Product Direction
 
 Lodya will replace the Kitchen User's operational spreadsheet workflow.

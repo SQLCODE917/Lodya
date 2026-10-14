@@ -59,8 +59,46 @@ describe("Production List View Model", () => {
         dishName: "Known <Dish>",
         englishName: "Known & Good",
         quantity: "1",
+        status: "ready",
+        warnings: {
+          missingRecipe: false,
+          missingChineseName: false,
+          missingEnglishName: false,
+        },
       }),
     ]);
+  });
+
+  it("maps each Core warning code to the affected cell and warning row status", async () => {
+    const base = await snapshot();
+    const warningKey = {
+      planningDay: "monday" as const,
+      displayGroup: 1,
+      dishName: "Known <Dish>",
+    };
+    const viewModel = projectProductionList({
+      phase: "ready",
+      selectedDay: "monday",
+      snapshot: {
+        ...base,
+        warnings: [
+          { ...warningKey, code: "MISSING_RECIPE", message: "Missing Recipe." },
+          { ...warningKey, code: "MISSING_CHINESE_NAME", message: "Missing Chinese name." },
+          { ...warningKey, code: "MISSING_ENGLISH_NAME", message: "Missing English name." },
+        ],
+      },
+    });
+
+    expect(viewModel.rows[0]).toEqual(
+      expect.objectContaining({
+        status: "warning",
+        warnings: {
+          missingRecipe: true,
+          missingChineseName: true,
+          missingEnglishName: true,
+        },
+      }),
+    );
   });
 
   it("projects an absent and an empty snapshot", async () => {

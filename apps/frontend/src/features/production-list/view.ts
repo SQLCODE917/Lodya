@@ -1,12 +1,25 @@
 import { renderEmptyState } from "../../shared/presentation/empty-state.js";
 import { escapeHtml } from "../../shared/presentation/html.js";
+import { renderMissingMarker } from "../../shared/presentation/missing-marker.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
 import type { ProductionListViewModel } from "./view-model.js";
 
-function renderWarnings(warnings: readonly string[]): string {
-  return warnings.length === 0
-    ? ""
-    : `<ul data-diagnostics>${warnings.map((warning) => `<li>${escapeHtml(warning)}</li>`).join("")}</ul>`;
+type ProductionListRow = ProductionListViewModel["rows"][number];
+
+function renderChineseDish(row: ProductionListRow): string {
+  const warnings = [
+    row.warnings.missingRecipe ? renderMissingMarker("Recipe") : "",
+    row.warnings.missingChineseName ? renderMissingMarker("Chinese name") : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return `${escapeHtml(row.dishName)}${warnings === "" ? "" : ` ${warnings}`}`;
+}
+
+function renderEnglishDish(row: ProductionListRow): string {
+  return row.warnings.missingEnglishName
+    ? renderMissingMarker("English name")
+    : escapeHtml(row.englishName);
 }
 
 export function renderProductionList(viewModel: ProductionListViewModel): string {
@@ -23,7 +36,7 @@ export function renderProductionList(viewModel: ProductionListViewModel): string
     .join("");
   const rows = viewModel.rows.map(
     (row) =>
-      `<tr><td>${escapeHtml(row.displayGroup)}</td><th scope="row">${escapeHtml(row.dishName)}</th><td>${escapeHtml(row.englishName)}</td><td>${escapeHtml(row.quantity)}</td><td>${escapeHtml(row.chinesePreparation)}</td><td>${escapeHtml(row.englishPreparation)}</td><td>${renderWarnings(row.warnings)}</td></tr>`,
+      `<tr data-status="${row.status}"><td>${escapeHtml(row.displayGroup)}</td><th scope="row">${renderChineseDish(row)}</th><td>${renderEnglishDish(row)}</td><td>${escapeHtml(row.quantity)}</td><td>${escapeHtml(row.chinesePreparation)}</td><td>${escapeHtml(row.englishPreparation)}</td></tr>`,
   );
-  return `<label for="production-list-day">Planning Day</label><select id="production-list-day" data-production-list-day>${options}</select>${renderTableFrame({ caption: viewModel.caption, headings: ["Display Group", "Chinese Dish", "English Dish", "Quantity", "Chinese Preparation", "English Preparation", "Warnings"], rows })}`;
+  return `<label for="production-list-day">Planning Day</label><select id="production-list-day" data-production-list-day>${options}</select>${renderTableFrame({ caption: viewModel.caption, headings: ["Display Group", "Chinese Dish", "English Dish", "Quantity", "Chinese Preparation", "English Preparation"], rows })}`;
 }

@@ -2,13 +2,14 @@ import type { ComponentTextField, RecipeCatalogState } from "./controller.js";
 
 export type { ComponentTextField } from "./controller.js";
 
+export type RecipeComponentValues = Readonly<Record<ComponentTextField, string>>;
+
 export type RecipeCatalogViewModel = Readonly<{
   rows: readonly Readonly<{
     recipeKey: string;
-    sourceRow: string;
     chineseName: string;
     englishName: string;
-    componentCount: string;
+    components: readonly RecipeComponentValues[];
     status: "ready" | "warning";
     warnings: Readonly<{
       chineseName: boolean;
@@ -16,24 +17,37 @@ export type RecipeCatalogViewModel = Readonly<{
     }>;
   }>[];
   draft: Readonly<{
-    firstSourceRow: string;
     chineseName: string;
     englishName: string;
     components: readonly Readonly<{
       sourceRow: string;
-      values: Readonly<Record<ComponentTextField, string>>;
+      number: string;
+      values: RecipeComponentValues;
     }>[];
   }> | null;
   phase: RecipeCatalogState["phase"];
   message: string;
 }>;
 
-function display(value: string | null): string {
-  return value ?? "—";
-}
-
 function inputValue(value: string | null): string {
   return value ?? "";
+}
+
+function componentValues(
+  component: Readonly<Record<ComponentTextField, string | null>>,
+): RecipeComponentValues {
+  return {
+    chineseDishName: inputValue(component.chineseDishName),
+    rawIngredient: inputValue(component.rawIngredient),
+    rawAmount: inputValue(component.rawAmount),
+    cookedIngredient: inputValue(component.cookedIngredient),
+    cookedAmount: inputValue(component.cookedAmount),
+    chineseNote: inputValue(component.chineseNote),
+    englishDishName: inputValue(component.englishDishName),
+    englishRawIngredient: inputValue(component.englishRawIngredient),
+    englishAmount: inputValue(component.englishAmount),
+    englishNote: inputValue(component.englishNote),
+  };
 }
 
 export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogViewModel {
@@ -57,10 +71,13 @@ export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogVi
         };
         return {
           recipeKey: recipe.sourceKey,
-          sourceRow: String(recipe.firstSourceRow),
-          chineseName: display(recipe.chineseName),
-          englishName: display(recipe.englishName),
-          componentCount: String(recipe.components.length),
+          chineseName: inputValue(recipe.chineseName),
+          englishName: inputValue(recipe.englishName),
+          components: recipe.components.map((component) => ({
+            ...componentValues(component),
+            chineseDishName: inputValue(component.chineseDishName ?? recipe.chineseName),
+            englishDishName: inputValue(component.englishDishName ?? recipe.englishName),
+          })),
           status: warnings.chineseName || warnings.englishName ? "warning" : "ready",
           warnings,
         };
@@ -69,23 +86,12 @@ export function projectRecipeCatalog(state: RecipeCatalogState): RecipeCatalogVi
       state.draft === null
         ? null
         : {
-            firstSourceRow: String(state.draft.firstSourceRow),
             chineseName: inputValue(state.draft.chineseName),
             englishName: inputValue(state.draft.englishName),
-            components: state.draft.components.map((component) => ({
+            components: state.draft.components.map((component, index) => ({
               sourceRow: String(component.sourceRow),
-              values: {
-                chineseDishName: inputValue(component.chineseDishName),
-                rawIngredient: inputValue(component.rawIngredient),
-                rawAmount: inputValue(component.rawAmount),
-                cookedIngredient: inputValue(component.cookedIngredient),
-                cookedAmount: inputValue(component.cookedAmount),
-                chineseNote: inputValue(component.chineseNote),
-                englishDishName: inputValue(component.englishDishName),
-                englishRawIngredient: inputValue(component.englishRawIngredient),
-                englishAmount: inputValue(component.englishAmount),
-                englishNote: inputValue(component.englishNote),
-              },
+              number: String(index + 1),
+              values: componentValues(component),
             })),
           },
     phase: state.phase,

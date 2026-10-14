@@ -1,20 +1,34 @@
 import { renderEmptyState } from "../../shared/presentation/empty-state.js";
 import { escapeHtml } from "../../shared/presentation/html.js";
+import { renderMissingMarker } from "../../shared/presentation/missing-marker.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
 import type { ComponentTextField, RecipeCatalogViewModel } from "./view-model.js";
 
 const COMPONENT_COLUMNS = [
-  ["chineseDishName", "Chinese dish"],
+  ["chineseDishName", "Chinese Name"],
   ["rawIngredient", "Raw ingredient"],
-  ["rawAmount", "Raw amount"],
+  ["rawAmount", "Amount/portion"],
   ["cookedIngredient", "Cooked ingredient"],
-  ["cookedAmount", "Cooked amount"],
-  ["chineseNote", "Chinese note"],
-  ["englishDishName", "English dish"],
-  ["englishRawIngredient", "English raw ingredient"],
-  ["englishAmount", "English amount"],
-  ["englishNote", "English note"],
+  ["cookedAmount", "Amount/portion"],
+  ["chineseNote", "Note"],
+  ["englishDishName", "English Dish Name"],
+  ["englishRawIngredient", "English Raw Ingredient"],
+  ["englishAmount", "English Amount/portion"],
+  ["englishNote", "Note"],
 ] as const satisfies readonly (readonly [ComponentTextField, string])[];
+
+const COMPONENT_LABELS: Record<ComponentTextField, string> = {
+  chineseDishName: "Chinese dish",
+  rawIngredient: "Raw ingredient",
+  rawAmount: "Raw amount/portion",
+  cookedIngredient: "Cooked ingredient",
+  cookedAmount: "Cooked amount/portion",
+  chineseNote: "Chinese note",
+  englishDishName: "English dish",
+  englishRawIngredient: "English raw ingredient",
+  englishAmount: "English amount/portion",
+  englishNote: "English note",
+};
 
 function renderEditor(
   draft: NonNullable<RecipeCatalogViewModel["draft"]>,
@@ -23,10 +37,9 @@ function renderEditor(
   const componentRows = draft.components
     .map(
       (component) => `<tr>
-        <th scope="row">${escapeHtml(component.sourceRow)}</th>
         ${COMPONENT_COLUMNS.map(
-          ([field, label]) => `<td><input
-            aria-label="${escapeHtml(label)} row ${escapeHtml(component.sourceRow)}"
+          ([field]) => `<td><input
+            aria-label="${escapeHtml(COMPONENT_LABELS[field])} ingredient ${escapeHtml(component.number)}"
             data-component-field="${field}"
             data-source-row="${escapeHtml(component.sourceRow)}"
             value="${escapeHtml(component.values[field])}"
@@ -37,7 +50,7 @@ function renderEditor(
     .join("");
   return `<form data-recipe-form>
     <fieldset ${saving ? "disabled" : ""}>
-      <legend>Edit Recipe from source row ${escapeHtml(draft.firstSourceRow)}</legend>
+      <legend>Edit Recipe: ${escapeHtml(draft.englishName || draft.chineseName)}</legend>
       <label>Chinese name
         <input data-recipe-field="chineseName" value="${escapeHtml(draft.chineseName)}">
       </label>
@@ -45,8 +58,8 @@ function renderEditor(
         <input data-recipe-field="englishName" value="${escapeHtml(draft.englishName)}">
       </label>
       ${renderTableFrame({
-        caption: "Recipe Components",
-        headings: ["Source row", ...COMPONENT_COLUMNS.map(([, label]) => label)],
+        caption: "Recipe ingredients and instructions",
+        headings: COMPONENT_COLUMNS.map(([, label]) => label),
         rows: [componentRows],
       })}
       <button type="submit">Save Recipe</button>
@@ -56,29 +69,51 @@ function renderEditor(
 
 function renderNameCell(value: string, missing: boolean, fieldLabel: string): string {
   if (!missing) return escapeHtml(value);
-  return `<span data-recipe-warning-marker>Missing</span> ${fieldLabel}`;
+  return renderMissingMarker(fieldLabel);
 }
 
 export function renderRecipeCatalog(viewModel: RecipeCatalogViewModel): string {
   if (viewModel.phase === "loading") return "<p>Loading Recipes…</p>";
   if (viewModel.phase === "failed") return '<p role="alert">Unable to load Recipes.</p>';
   if (viewModel.rows.length === 0) return renderEmptyState("No Recipes are available.");
-  const rows = viewModel.rows
-    .map(
-      (row) => `<tr data-status="${row.status}">
-        <td>${escapeHtml(row.sourceRow)}</td>
-        <td>${renderNameCell(row.chineseName, row.warnings.chineseName, "Chinese name")}</td>
-        <td>${renderNameCell(row.englishName, row.warnings.englishName, "English name")}</td>
-        <td>${escapeHtml(row.componentCount)}</td>
-        <td><button type="button" data-recipe-key="${escapeHtml(row.recipeKey)}" aria-label="Edit ${escapeHtml(row.englishName === "—" ? row.chineseName : row.englishName)}">Edit</button></td>
+  const rows = viewModel.rows.flatMap((row) => {
+    const components =
+      row.components.length === 0
+        ? [
+            {
+              chineseDishName: row.chineseName,
+              rawIngredient: "",
+              rawAmount: "",
+              cookedIngredient: "",
+              cookedAmount: "",
+              chineseNote: "",
+              englishDishName: row.englishName,
+              englishRawIngredient: "",
+              englishAmount: "",
+              englishNote: "",
+            },
+          ]
+        : row.components;
+    return components.map(
+      (component, index) => `<tr data-status="${row.status}">
+        ${COMPONENT_COLUMNS.map(([field]) => {
+          const content =
+            field === "chineseDishName"
+              ? renderNameCell(component[field], row.warnings.chineseName, "Chinese name")
+              : field === "englishDishName"
+                ? renderNameCell(component[field], row.warnings.englishName, "English name")
+                : escapeHtml(component[field]);
+          return `<td>${content}</td>`;
+        }).join("")}
+        <td>${index === 0 ? `<button type="button" data-recipe-key="${escapeHtml(row.recipeKey)}" aria-label="Edit ${escapeHtml(row.englishName || row.chineseName)}">Edit</button>` : ""}</td>
       </tr>`,
-    )
-    .join("");
+    );
+  });
   return `<p data-recipe-message aria-live="polite">${escapeHtml(viewModel.message)}</p>
     ${renderTableFrame({
-      caption: "Recipes in Workbook source order",
-      headings: ["Source row", "Chinese name", "English name", "Components", "Action"],
-      rows: [rows],
+      caption: "Recipes",
+      headings: [...COMPONENT_COLUMNS.map(([, label]) => label), "Action"],
+      rows,
     })}
     ${viewModel.draft === null ? "<p>Select a Recipe to edit it.</p>" : renderEditor(viewModel.draft, viewModel.phase === "saving")}`;
 }

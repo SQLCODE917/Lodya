@@ -121,9 +121,14 @@ test("shows grouped quantities and warnings while switching to an empty day", as
   await expect(monday.getByRole("row").nth(1)).toContainText("2");
   const view = page.getByRole("region", { name: "Production List" });
   await view.getByLabel("Planning Day").selectOption("tuesday");
-  await expect(page.getByRole("table", { name: "Tuesday Production List" })).toContainText(
-    "The dish has no exact Recipe relationship.",
-  );
+  const tuesday = page.getByRole("table", { name: "Tuesday Production List" });
+  const warningRow = tuesday.getByRole("row").nth(1);
+  await expect(tuesday.getByRole("columnheader", { name: "Warnings" })).toHaveCount(0);
+  await expect(warningRow).toHaveAttribute("data-status", "warning");
+  await expect(warningRow).toContainText("Missing Dish");
+  await expect(warningRow).toContainText("Missing Recipe");
+  await expect(warningRow.locator("[data-warning-marker]")).toHaveText("Missing");
+  await expect(warningRow).not.toContainText("The dish has no exact Recipe relationship.");
   await view.getByLabel("Planning Day").selectOption("sunday");
   await expect(
     page.getByRole("table", { name: "Sunday Production List" }).getByRole("row"),

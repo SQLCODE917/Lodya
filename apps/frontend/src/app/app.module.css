@@ -128,7 +128,7 @@
   background: #fff2c7;
 }
 
-.application [data-recipe-warning-marker] {
+.application [data-warning-marker] {
   display: inline-block;
   margin-inline-end: 0.35rem;
   padding: 0.15rem 0.4rem;

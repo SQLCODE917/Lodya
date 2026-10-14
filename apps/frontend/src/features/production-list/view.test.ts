@@ -10,7 +10,12 @@ const ROW: ProductionListViewModel["rows"][number] = {
   quantity: "1",
   chinesePreparation: "准备",
   englishPreparation: "Prepare",
-  warnings: ["The dish has no exact Recipe relationship."],
+  status: "warning",
+  warnings: {
+    missingRecipe: true,
+    missingChineseName: true,
+    missingEnglishName: true,
+  },
 };
 
 const READY: ProductionListViewModel = {
@@ -22,19 +27,38 @@ const READY: ProductionListViewModel = {
 };
 
 describe("Production List Renderer", () => {
-  it("renders a selector, semantic grouped table, and warnings", () => {
+  it("renders a selector, semantic grouped table, and cell-local warnings", () => {
     const html = renderProductionList(READY);
     expect(html).toContain('<select id="production-list-day"');
     expect(html).toContain("<caption>Monday Production List</caption>");
+    expect(html).not.toContain('<th scope="col">Warnings</th>');
+    expect(html).toContain('<tr data-status="warning">');
     expect(html).toContain("Known &lt;Dish&gt;");
-    expect(html).toContain("Known &amp; Good");
-    expect(html).toContain("The dish has no exact Recipe relationship.");
+    expect(html).toContain("<span data-warning-marker>Missing</span> Recipe");
+    expect(html).toContain("<span data-warning-marker>Missing</span> Chinese name");
+    expect(html).toContain("<span data-warning-marker>Missing</span> English name");
+    expect(html.match(/data-warning-marker/g)).toHaveLength(3);
+    expect(html).not.toContain("The dish has no exact Recipe relationship.");
   });
 
   it("renders rows without warnings and all page states", () => {
-    expect(renderProductionList({ ...READY, rows: [{ ...ROW, warnings: [] }] })).not.toContain(
-      "data-diagnostics",
-    );
+    const readyHtml = renderProductionList({
+      ...READY,
+      rows: [
+        {
+          ...ROW,
+          status: "ready",
+          warnings: {
+            missingRecipe: false,
+            missingChineseName: false,
+            missingEnglishName: false,
+          },
+        },
+      ],
+    });
+    expect(readyHtml).toContain('<tr data-status="ready">');
+    expect(readyHtml).toContain("Known &amp; Good");
+    expect(readyHtml).not.toContain("data-warning-marker");
     expect(renderProductionList({ ...READY, phase: "loading" })).toContain("Loading");
     expect(renderProductionList({ ...READY, phase: "failed" })).toContain('role="alert"');
     expect(renderProductionList({ ...READY, empty: true, rows: [] })).toContain(
