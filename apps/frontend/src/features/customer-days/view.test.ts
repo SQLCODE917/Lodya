@@ -1,40 +1,36 @@
 import { describe, expect, it } from "vitest";
-
 import { renderCustomerDays } from "./view.js";
 import type { CustomerDaysViewModel } from "./view-model.js";
-
-const READY: CustomerDaysViewModel = {
+const vm: CustomerDaysViewModel = {
   phase: "ready",
-  message: "",
-  headings: ["Customer", "Monday", "Next Monday", "Action"],
+  headings: ["Customer", "Monday"],
   rows: [
     {
-      customerId: "customer:2",
-      displayName: "Customer <One>",
-      days: [
-        { day: "monday", label: "Monday", value: "1" },
-        { day: "nextMonday", label: "Next Monday", value: "" },
+      recordKey: "customer",
+      cells: [
+        {
+          recordKey: "customer",
+          key: "displayName",
+          label: "Customer name",
+          value: "<Name>",
+          required: true,
+        },
       ],
     },
   ],
 };
-
-describe("Customer Meal Plan Days Renderer", () => {
-  it("renders one semantic form table with native controls", () => {
-    const html = renderCustomerDays(READY);
-    expect(html).toContain("<form");
+describe("Customer Days Renderer", () => {
+  it("renders a semantic editable table without Save actions", () => {
+    const html = renderCustomerDays(vm);
     expect(html).toContain("<caption>Customer Meal Plan Days</caption>");
-    expect(html).toContain("Customer &lt;One&gt;");
-    expect(html).toContain("Next Monday");
-    expect(html).toContain('type="number" min="1" step="1"');
-    expect(html).toContain('value=""');
+    expect(html).toContain("&lt;Name&gt;");
+    expect(html).toContain("data-edit-cell");
+    expect(html).not.toContain('type="submit"');
+    expect(html).not.toContain("Action");
   });
-
-  it("renders loading, Empty, and escaped failure states", () => {
-    expect(renderCustomerDays({ ...READY, phase: "loading" })).toContain("Loading");
-    expect(renderCustomerDays({ ...READY, rows: [] })).toContain('role="status" data-empty-state');
-    expect(renderCustomerDays({ ...READY, phase: "failed", message: "<Failed>" })).toContain(
-      "&lt;Failed&gt;",
-    );
+  it("renders all page states", () => {
+    expect(renderCustomerDays({ ...vm, phase: "loading" })).toContain("Loading");
+    expect(renderCustomerDays({ ...vm, phase: "failed" })).toContain('role="alert"');
+    expect(renderCustomerDays({ ...vm, rows: [] })).toContain("data-empty-state");
   });
 });

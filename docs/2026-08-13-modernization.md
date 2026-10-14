@@ -32,8 +32,8 @@ Unsaved edits remain in page memory with Retry and a warning before leaving.
 | --- | --- | --- |
 | 1. Queued Writes | Complete | All writes execute serially with sequence acknowledgements. |
 | 2. Inline Recipes | Complete | Recipe cells commit on Enter or blur without table replacement. |
-| 3. Inline Customer Days | Next | Customer names and optional days use the shared editor. |
-| 4. Inline Menu Assignments | Planned | Display Groups and optional dishes use the shared editor. |
+| 3. Inline Customer Days | Complete | Customer names and optional days use the shared editor. |
+| 4. Inline Menu Assignments | Next | Display Groups and optional dishes use the shared editor. |
 | 5. Inline Settings and Integration | Planned | Settings, refresh, navigation, and latency verification complete the iteration. |
 
 The MVP Baseline Reset is complete.

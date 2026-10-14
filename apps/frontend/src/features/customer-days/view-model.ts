@@ -1,7 +1,6 @@
-import { PLANNING_DAYS, type PlanningDay } from "@lodya/core";
-
-import type { CustomerDaysState } from "./controller.js";
-
+import { PLANNING_DAYS, type Customer, type PlanningDay } from "@lodya/core";
+import { recordStatus, type RecordEdit } from "../../shared/editing/record-state.js";
+import type { EditableCell } from "../../shared/presentation/editable-cell.js";
 const LABELS: Record<PlanningDay, string> = {
   monday: "Monday",
   tuesday: "Tuesday",
@@ -12,31 +11,43 @@ const LABELS: Record<PlanningDay, string> = {
   sunday: "Sunday",
   nextMonday: "Next Monday",
 };
-
 export type CustomerDaysViewModel = Readonly<{
-  phase: CustomerDaysState["phase"];
-  message: string;
+  phase: "loading" | "ready" | "failed";
   headings: readonly string[];
-  rows: readonly Readonly<{
-    customerId: string;
-    displayName: string;
-    days: readonly Readonly<{ day: string; label: string; value: string }>[];
-  }>[];
+  rows: readonly Readonly<{ recordKey: string; cells: readonly EditableCell[] }>[];
 }>;
-
-export function projectCustomerDays(state: CustomerDaysState): CustomerDaysViewModel {
+export function projectCustomerDays(
+  states: readonly RecordEdit<Customer>[],
+  phase: CustomerDaysViewModel["phase"] = "ready",
+): CustomerDaysViewModel {
   return {
-    phase: state.phase,
-    message: state.message ?? "",
-    headings: ["Customer", ...PLANNING_DAYS.map((day) => LABELS[day]), "Action"],
-    rows: state.customers.map((customer) => ({
-      customerId: customer.customerId,
-      displayName: customer.displayName,
-      days: PLANNING_DAYS.map((day) => ({
-        day,
-        label: LABELS[day],
-        value: customer.days[day] === null ? "" : String(customer.days[day]),
-      })),
-    })),
+    phase,
+    headings: ["Customer", ...PLANNING_DAYS.map((day) => LABELS[day])],
+    rows: states.map((state) => {
+      const customer = state.record;
+      return {
+        recordKey: customer.customerId,
+        cells: [
+          {
+            recordKey: customer.customerId,
+            key: "displayName",
+            label: `Customer name for ${customer.displayName}`,
+            value: customer.displayName,
+            required: true,
+            status: recordStatus(state),
+          },
+          ...PLANNING_DAYS.map(
+            (day): EditableCell => ({
+              recordKey: customer.customerId,
+              key: day,
+              label: `${LABELS[day]} for ${customer.displayName}`,
+              value: customer.days[day] === null ? "" : String(customer.days[day]),
+              kind: "integer",
+              status: recordStatus(state),
+            }),
+          ),
+        ],
+      };
+    }),
   };
 }

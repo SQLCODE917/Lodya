@@ -97,6 +97,14 @@ export function bindEditableCells(
       }
     }
     input.required = cell.dataset.cellRequired === "true";
+    if (
+      input instanceof HTMLInputElement &&
+      input.type === "text" &&
+      kind !== "integer" &&
+      input.required
+    ) {
+      input.pattern = ".*\\S.*";
+    }
     input.setAttribute("aria-label", cell.dataset.cellLabel ?? "Cell");
     input.value = drafts.get(cell)?.value ?? committedValue(cell);
     drafts.set(cell, drafts.get(cell) ?? beginDraft(input.value));

@@ -97,16 +97,30 @@ test("edits skipped and nonsequential Customer days while preserving duplicate d
   await page.goto("/#customer-days");
   const table = page.getByRole("table", { name: "Customer Meal Plan Days" });
   await expect(table.getByRole("row")).toHaveCount(3);
-  await expect(page.locator("[data-customer-name]")).toHaveCount(2);
+  await expect(table.locator('[data-field-key="displayName"]')).toHaveCount(2);
+  await expect(table.getByRole("button")).toHaveCount(0);
   const firstRow = table.locator("tbody tr").first();
-  await firstRow.getByLabel("Monday for Same Customer", { exact: true }).fill("");
-  await firstRow.getByLabel("Tuesday for Same Customer", { exact: true }).fill("14");
-  await firstRow.getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("[data-customer-message]")).toHaveText(
-    "Customer Meal Plan Days saved.",
+  await firstRow.locator('[data-field-key="monday"]').click();
+  const monday = firstRow.getByRole("textbox", { name: "Monday for Same Customer", exact: true });
+  await monday.fill("");
+  await monday.press("Tab");
+  const tuesday = firstRow.getByRole("textbox", { name: "Tuesday for Same Customer", exact: true });
+  await tuesday.fill("14");
+  await tuesday.press("Enter");
+  await page.getByRole("heading", { name: "Customer Meal Plan Days" }).click();
+  await expect(page.locator("#customer-days-view [data-edit-message]")).toHaveText(
+    "All changes saved.",
   );
   expect(submitted).toMatchObject({
     customerId: "customer:2",
     days: { monday: null, tuesday: 14, friday: 9 },
   });
+  const accepted = submitted;
+  await firstRow.locator('[data-field-key="monday"]').click();
+  await monday.fill("0");
+  await monday.press("Enter");
+  await expect(monday).toHaveAttribute("aria-invalid", "true");
+  expect(submitted).toBe(accepted);
+  await monday.press("Escape");
+  await expect(monday).toHaveValue("");
 });
