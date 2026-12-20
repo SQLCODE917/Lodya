@@ -496,7 +496,7 @@ A full day has eleven slots: congee and egg; lunch rice, protein, and vegetables
 Package coverage and actual scheduled dates decide which slots the kitchen needs.
 When both meals are served, lunch and dinner use the same rice on a given date.
 Rice variety across dates is a preference, not a prohibition on repeats.
-Propose no repeated protein dishes or soups within the rotation.
+Treat within-rotation variety and repeats against served history as separate rules.
 Compare selected, confirmed served menus separately, with independent protein and soup history controls.
 Match a repeat by Recipe identity, not a main ingredient or a similarly spelled name.
 An unresolved historic Recipe limits the repeat check; it does not prove there was no repeat.
@@ -521,6 +521,46 @@ If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday 
 Also confirm the existing source of package entitlements, so a purchase cannot silently create the wrong meal demand.
 Then accept the scheduling and demand preview as the first leaf.
 Use its verified demand as the input for the generator's first leaf.
+
+### Protected business acceptance scenarios (draft)
+
+Use synthetic Customers, receipts, menus, and Recipes.
+Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
+Use the existing manual import for the purchase journey.
+Do not call Squarespace, use the private Workbook, or mock scheduling and Recipe selection.
+Assert visible demand, generated menus, diagnostics, and saved outcomes rather than helper calls or full HTML snapshots.
+Use fixed dates and Recipes that make wrong business rules observable.
+
+| Scenario | Fixture and action | Observable assertion |
+| --- | --- | --- |
+| A1. Purchase is not service | Import the same December 21 receipt twice. The buyer and recipient are different. Link the Order Line to one of two Customers with the same display name. Set the first delivery to Friday, January 8, 2027. | The ledger shows one purchase. Before scheduling, January demand shows the eligible line unresolved, not an inferred Customer. After scheduling, the purchase date creates no demand. January 8 shows only the selected recipient at Day 1. Reload and verify the same result. |
+| A2. Skips preserve the next day | Start a four-delivery package on Wednesday, January 6, 2027. Deliver Wednesday through Friday, skip Saturday, and request the next planning week. | Friday is Day 3. Saturday and Sunday produce no demand. Monday, January 11 is Day 4. Tuesday produces no demand because the package is exhausted. |
+| G1. Generate the full rotation | Resolve six full-day deliveries for January 11–16. Generate with a catalog that has distinct protein and soup options, two rice Recipes, and one suitable vegetable. | The draft shows six dates and all eleven named slots per date. Lunch and dinner share a rice Recipe on each date. Rice can repeat across dates, and the draft includes both options when no hard rule prevents variety. Vegetables can repeat. Customer Menus and Production Lists remain unchanged. |
+| G2. Compare served history, not proposals | Put protein A in a confirmed served menu and protein B in an unserved proposal. Put soup C in the served menu. Make these the only otherwise eligible choices for the distinguishing slots. Run with protein history enabled and soup history off, then on. | The first draft excludes A, permits B, and permits C. The second still permits B but reports an explained shortage for the soup. Check a protein previously served at dinner against a new lunch slot. A different Recipe using the same protein ingredient is not itself a repeat. |
+| G3. Use the recipient's Meal Plan Day | Schedule two Customers on the same date at Days 3 and 4. Use a Week 1 profile and a catalog whose only soup is silkie chicken soup. | For Day 3, the app explains the soup shortage and does not present the draft as valid. For Day 4, the soup passes this restriction. The same calendar date cannot make the two decisions agree. Add a separate longan counterexample after the Kitchen User confirms the Recipe classification. |
+| P1. Review is not publication | Generate a valid draft for a small package with known slot coverage. Reload Customer Menus and Production Lists before approval. In the approval slice, apply once and reload again. | No assignment changes before approval. After approval, both views show the same dishes and expected counts for covered slots only. A repeat application does not double production quantities. |
+
+The planning thread establishes the six-day format and eleven slots.
+The Kitchen User explicitly requires same-day rice and allows rice and vegetable repeats.
+The Kitchen User also requests different soup-history policies on different rotations.
+Model those policies as explicit controls, not as a single default inferred from the last request.
+
+Store Week 1 preferences separately from exclusions.
+Capture lean protein, leafy vegetables, lighter sweet soups, and millet as preferences.
+Capture the named exclusions as kitchen rules, not clinical claims.
+Treat the millet correction as authoritative over the earlier couscous wording.
+The thread requests shared menus for multiple postpartum weeks but does not define all of their Recipe eligibility rules.
+Do not infer those rules from assistant-generated menus or impose a new restriction on within-rotation repeats without confirmation.
+Before the first scheduling leaf, confirm the package entitlement source and fixture quantities; the four-delivery example is synthetic.
+
+For the first red-green-refactor cycle, move A1 and A2 into the accepted scheduling leaf and automate them first.
+Keep potential generator scenarios out of that leaf.
+Check that the harness can import the receipt and that the base runtime passes its existing checks.
+Record the first failing assertion and show that it fails for missing dated scheduling behavior, not test setup.
+Implement the smallest visible scheduling workflow that satisfies the tests.
+Run the same tests after refactoring without changing their business assertions.
+For later leaves, prove that changing a business rule makes the expected scenario fail.
+Examples include advancing over the skipped day, comparing an unserved draft, or using calendar weekday for soup eligibility.
 
 ## Halt Conditions
 
