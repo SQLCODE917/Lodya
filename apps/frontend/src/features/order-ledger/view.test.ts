@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderOrderLedger } from "./view.js";
+import { renderFetchDetails, renderOrderLedger } from "./view.js";
 import type { OrderLedgerViewModel } from "./view-model.js";
 
 const READY: OrderLedgerViewModel = {
@@ -32,9 +32,7 @@ const READY: OrderLedgerViewModel = {
 describe("Order Ledger Renderer", () => {
   it("renders a read-only semantic table with escaped values", () => {
     const html = renderOrderLedger(READY);
-    expect(html).toContain(
-      "<caption>Imported Orders and Order Lines in Workbook source order</caption>",
-    );
+    expect(html).toContain("<caption>Orders and Order Lines in ledger order</caption>");
     expect(html).toContain("Billing &lt;address&gt;");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<button");
@@ -47,4 +45,12 @@ describe("Order Ledger Renderer", () => {
     );
     expect(renderOrderLedger({ phase: "failed", rows: [] })).toContain('role="alert"');
   });
+});
+
+it("groups escaped diagnostics in expandable lists", () => {
+  expect(renderFetchDetails([], [])).toBe("");
+  const details = renderFetchDetails(["<untrusted>"], ["first", "second"]);
+  expect(details).toContain("<summary>1 error</summary>");
+  expect(details).toContain("&lt;untrusted&gt;");
+  expect(details).toContain("<summary>2 warnings</summary>");
 });

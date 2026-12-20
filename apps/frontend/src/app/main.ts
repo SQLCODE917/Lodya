@@ -27,6 +27,7 @@ const workflows = createWorkflowRegistry({
   "customer-days": ["menu-assignments", "customer-menus"],
   "menu-assignments": ["customer-menus", "production-list"],
   settings: ["healthy-meals", "free-tastings"],
+  orders: ["healthy-meals", "free-tastings"],
 });
 const hooks = (source: string) => ({
   accepted: () => workflows.accepted(source),
@@ -40,7 +41,7 @@ void mountRecipeCatalog(document, execute, hooks("recipes")).then((handle) =>
 void mountEditableSettings(document, execute, hooks("settings")).then((handle) =>
   workflows.register("settings", handle),
 );
-void mountOrderLedger(document, execute);
+void mountOrderLedger(document, execute, hooks("orders").accepted);
 void mountCustomerDays(document, execute, hooks("customer-days")).then((handle) =>
   workflows.register("customer-days", handle),
 );

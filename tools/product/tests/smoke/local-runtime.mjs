@@ -88,6 +88,7 @@ try {
       "recipes",
       "schema_migrations",
       "setting_skus",
+      "squarespace_responses",
     ],
   );
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipes").get().count, 0);

@@ -1,3 +1,4 @@
+import { createOrderWriter } from "./order-intake.js";
 import type { RecipeSeed, RecipeSeedStore, WorkbookSeed, WorkbookSeedStore } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
@@ -119,49 +120,8 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
             insertSku.run(category, position, sku);
           });
         }
-        const insertOrder = this.database.prepare(`
-          INSERT INTO orders (
-            order_number, first_source_row, customer_email, first_name, last_name,
-            billing_address, shipping_address, phone, created_on
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `);
-        const insertOrderLine = this.database.prepare(`
-          INSERT INTO order_lines (
-            source_row, order_number, quantity, product_name, sku,
-            free_tasting_delivery_date, delivery_day_next_week,
-            healthy_meals_delivery_date, recurring_delivery_address,
-            recurring_customer_name, healthy_meals_note, free_tasting_due_date
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `);
-        for (const order of seed.orders) {
-          insertOrder.run(
-            order.orderNumber,
-            order.firstSourceRow,
-            order.customerEmail,
-            order.firstName,
-            order.lastName,
-            order.billingAddress,
-            order.shippingAddress,
-            order.phone,
-            order.createdOn,
-          );
-          for (const line of order.lines) {
-            insertOrderLine.run(
-              line.sourceRow,
-              order.orderNumber,
-              line.quantity,
-              line.productName,
-              line.sku,
-              line.freeTastingDeliveryDate,
-              line.deliveryDayNextWeek,
-              line.healthyMealsDeliveryDate,
-              line.recurringDeliveryAddress,
-              line.recurringCustomerName,
-              line.healthyMealsNote,
-              line.freeTastingDueDate,
-            );
-          }
-        }
+        const writeOrder = createOrderWriter(this.database);
+        for (const order of seed.orders) writeOrder(order);
         const insertCustomer = this.database.prepare(`
           INSERT INTO customers (
             customer_id, display_name, first_source_row, monday, tuesday, wednesday,

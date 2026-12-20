@@ -34,7 +34,9 @@ function openLedger() {
   const order = buildOrderSeed([ROW])[0];
   if (order === undefined) throw new Error("Expected an Order fixture.");
   database
-    .prepare("INSERT INTO orders VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .prepare(
+      "INSERT INTO orders (order_number, first_source_row, customer_email, first_name, last_name,billing_address,shipping_address,phone,created_on) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
     .run(
       order.orderNumber,
       order.firstSourceRow,

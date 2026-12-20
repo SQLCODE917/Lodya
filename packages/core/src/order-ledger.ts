@@ -113,6 +113,13 @@ function lineFromSource(row: OrderSourceRow): OrderLine {
   };
 }
 
+export function invalidOrderLineField(line: Pick<OrderLine, "quantity" | "productName" | "sku">) {
+  if (!Number.isSafeInteger(line.quantity) || line.quantity <= 0) return "quantity";
+  if (!line.productName.trim()) return "productName";
+  if (!line.sku.trim()) return "sku";
+  return null;
+}
+
 export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly Order[] {
   const orders = new Map<string, { order: Order; firstSource: OrderSourceRow }>();
   const sourceRowsSeen = new Set<number>();
@@ -149,12 +156,8 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
       );
       continue;
     }
-    if (
-      !Number.isInteger(row.lineItemQuantity) ||
-      row.lineItemQuantity <= 0 ||
-      row.lineItemProductName.trim().length === 0 ||
-      row.lineItemSku.trim().length === 0
-    ) {
+    const line = lineFromSource(row);
+    if (invalidOrderLineField(line) !== null) {
       diagnostics.push(
         diagnostic(
           "ORDER_LINE_INVALID",
@@ -178,7 +181,7 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
           shippingAddress: row.shippingAddress,
           phone: row.phone,
           createdOn: row.createdOn,
-          lines: [lineFromSource(row)],
+          lines: [line],
         },
       });
       continue;
@@ -193,7 +196,7 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
       );
       continue;
     }
-    (existing.order.lines as OrderLine[]).push(lineFromSource(row));
+    (existing.order.lines as OrderLine[]).push(line);
   }
   if (diagnostics.length > 0) throw new OrderSeedValidationError(diagnostics);
   return [...orders.values()]

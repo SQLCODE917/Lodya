@@ -11,6 +11,7 @@ export const SETTINGS_SCHEMA_VERSION = 2;
 export const ORDER_SCHEMA_VERSION = 3;
 export const CUSTOMER_SCHEMA_VERSION = 4;
 export const MENU_SCHEMA_VERSION = 5;
+export const ORDER_INTAKE_SCHEMA_VERSION = 6;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -136,6 +137,24 @@ const MIGRATIONS: readonly Migration[] = [
         recipe_id INTEGER REFERENCES recipes(id),
         PRIMARY KEY (menu_position_id, planning_day)
       );
+    `,
+  },
+  {
+    version: ORDER_INTAKE_SCHEMA_VERSION,
+    name: "order_intake",
+    sql: `
+      CREATE TABLE squarespace_responses (
+        id INTEGER PRIMARY KEY,
+        received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        body TEXT NOT NULL UNIQUE
+      );
+      ALTER TABLE orders ADD COLUMN origin TEXT NOT NULL DEFAULT 'workbook'
+        CHECK (origin IN ('workbook','manual','squarespace'));
+      ALTER TABLE orders ADD COLUMN squarespace_id TEXT;
+      ALTER TABLE orders ADD COLUMN response_id INTEGER REFERENCES squarespace_responses(id)
+        CHECK ((origin = 'squarespace' AND response_id IS NOT NULL AND squarespace_id IS NOT NULL)
+            OR (origin <> 'squarespace' AND response_id IS NULL AND squarespace_id IS NULL));
+      CREATE UNIQUE INDEX orders_squarespace_id ON orders(squarespace_id);
     `,
   },
 ];

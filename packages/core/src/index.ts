@@ -167,3 +167,17 @@ export {
   type SaveEnvelope,
   type SaveAcknowledgement,
 } from "./queued-write.js";
+export {
+  appendOrder,
+  validOrderTime,
+  type IncomingOrder,
+  type OrderOrigin,
+  type OrderAppendPort,
+  type OrderIntakeResult,
+} from "./order-intake.js";
+export { validCalendarDate } from "./calendar-date.js";
+export {
+  FETCH_ORDERS_CONTRACT,
+  type OrderFetchReport,
+  type OrderFetchPort,
+} from "./order-fetch.js";

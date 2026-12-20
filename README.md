@@ -7,6 +7,7 @@ The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds auto
 The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, Order
 Lines, Customers with their Meal Plan Days, and Menu Assignments from a private local Workbook
 export.
+Lodya also appends Squarespace purchases and in-person receipts to the local Order Ledger.
 
 The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
 Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
@@ -44,6 +45,8 @@ The root owns the only JavaScript lockfile.
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
 | `npm run smoke:workbook-cutover` | Seed a temporary database and verify every production query. |
+| `npm run orders:fetch` | Fetch Squarespace Orders into the local database. |
+| `npm run orders:manual -- <file.json>` | Import one in-person receipt offline. |
 | `npm run seed:workbook` | Build and initialize all canonical data from the local Workbook once. |
 
 Run `npm run build` before `npm start`.
@@ -137,13 +140,101 @@ Run `npm run benchmark:inline-saves` to measure warm save latency against an iso
 
 Lodya preserves SKU order and rejects empty or duplicate values within one group.
 
-## Order Ledger flow
+## Order intake
 
-1. Run the Workbook Seed to import Order snapshots and their Order Lines.
-2. Open the Order Ledger.
-3. Review every Workbook column in source-row order.
+Run the commands from the repository root.
+The import commands and the application share `.local/lodya.sqlite` or `LODYA_DATABASE_PATH`.
+Use one database per store.
+If you want Workbook records, run the one-time Workbook Seed **before** the first order import.
+An order-only database has no SKU or date settings for Healthy Meals and Free Tastings.
 
-The MVP keeps Orders read-only because the later Squarespace integration owns automated entry.
+### Squarespace
+
+Store the key in `.local/squarespace.env` at the repository root.
+Use an API key with permission to read Orders.
+Git ignores this file. Restrict its permissions to the owner (`chmod 600 .local/squarespace.env`).
+
+```dotenv
+SQUARESPACE_API_KEY=your-read-orders-key
+```
+
+The backend loads this file at startup and on each command-line fetch.
+An existing shell variable takes precedence.
+Restart Lodya after rotating the key.
+
+Open **Orders** and select **Fetch orders from Squarespace**.
+A moving progress bar appears while Lodya imports purchases and refreshes the ledger.
+The button stays disabled until the operation succeeds or fails.
+Expand errors or warnings to inspect individual diagnostics.
+If a fetch stops early, select the same button again.
+Healthy Meals and Free Tastings refresh when you open them.
+
+You can also run the same import from the command line.
+
+```sh
+npm run orders:fetch
+```
+
+Both entry points follow every page from the [Squarespace Orders API](https://developers.squarespace.com/commerce-apis/v1/orders)
+with the API's default payment filters.
+Set `LODYA_TIME_ZONE` to the kitchen's IANA time zone for next-week delivery calculations.
+The default is `America/New_York`.
+A weekday alone selects the following Monday through Sunday, even for purchases made on Monday.
+The postpartum N/A option and dated weekday choices stay in the ledger as text.
+They leave the Healthy Meals delivery date blank, as in the Workbook.
+
+SQLite saves each distinct successful page in full in `squarespace_responses` before mapping Orders.
+This archive contains private customer details, including test purchases and unmapped fields.
+Keep database files and backups private.
+The Order Ledger shows only normalized live purchases.
+The first import of an order number wins, including an order already present from the Workbook.
+Later changes, including refunds and cancellations, remain in the archive and do not change the ledger.
+
+Run `npm run orders:fetch` again after an interruption or mapping fix.
+Every fetch checks all returned purchases, even on pages already in the archive.
+It appends missing purchases once and preserves all previously saved Orders and Order Lines.
+When only the next-page cursor and URL change, the archive keeps the first complete response.
+Changes to purchase data or other fields create a new archive entry.
+
+The command reports added, existing and test orders.
+Warnings identify corrected historical delivery options on newly added purchases.
+For a rejected purchase, inspect the reported response ID and zero-based result index locally.
+A failed request or rejected purchase produces a nonzero exit code.
+
+### In-person purchase
+
+Save one receipt as `.local/receipt.json` with these required fields.
+
+```json
+{
+  "orderNumber": "counter-42",
+  "createdOn": "2026-12-20T15:30:00Z",
+  "firstName": "Alex",
+  "lines": [
+    { "sku": "MEAL", "productName": "Meal package", "quantity": 1 }
+  ]
+}
+```
+
+```sh
+npm run orders:manual -- .local/receipt.json
+```
+
+Use a stable receipt number, a UTC timestamp and one or more Order Lines.
+Each line requires a positive whole quantity, product name and SKU.
+Optional purchase fields are `lastName`, `customerEmail`, `phone`, `billingAddress` and `shippingAddress`.
+Each line can include `recurringCustomerName`, `recurringDeliveryAddress`, `healthyMealsNote`,
+`deliveryDayNextWeek`, `freeTastingDueDate`, `freeTastingDeliveryDate` and `healthyMealsDeliveryDate`.
+Supply delivery dates as `YYYY-MM-DD`.
+Manual entry stores these values directly and creates no Squarespace response.
+The ledger shows `manual:counter-42` for this example.
+Reusing the same receipt number returns `existing` and preserves the original purchase.
+
+### Review purchases
+
+After a command-line import, reload the application and open Orders.
+The read-only ledger lists Workbook rows first and appends new Order Lines in import order.
+Healthy Meals and Free Tastings use both sources with the configured filters.
 
 ## Customer Meal Plan Days flow
 

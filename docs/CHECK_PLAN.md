@@ -46,7 +46,15 @@
 - Run Editable Settings mapping, seed, use-case, contract, SQLite, browser, and restart checks.
 - Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
 - Run Order grouping, Workbook mapping, SQLite, HTTP, table, and private conformance checks.
-- Verify the Order Ledger exposes no manual Order write action.
+- Verify that Order Ledger rows remain read-only after imports.
+- Verify Fetch orders ignores repeated clicks and keystrokes while showing indeterminate progress.
+- Verify success and failure restore the button, including partial results and failed ledger refreshes.
+- Verify concurrent requests, retry and dependent view refresh.
+- Run `npx vitest run packages/core/src/order-intake.test.ts apps/backend/src/import-orders.test.ts apps/backend/src/orders/squarespace-order.test.ts`.
+- Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
+- Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
+- Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.
+- Verify that credentials and raw fields stay outside logs and the Order Ledger response.
 - Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.

@@ -6,3 +6,6 @@ coverage
 .local
 playwright-report
 test-results
+
+# Private reference files can contain store credentials
+/.tmp/

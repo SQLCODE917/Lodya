@@ -243,6 +243,61 @@
   box-shadow: inset 0 -2px #a22;
 }
 
+.application output {
+  font-weight: 700;
+}
+
+.application [data-order-fetch] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-end: 0.75rem;
+}
+
+.application [data-order-fetch] button {
+  min-height: 2.75rem;
+  border-radius: 0.3rem;
+  font-weight: 600;
+}
+
+.application [data-order-fetch] button:enabled:hover {
+  background: #21432a;
+}
+
+.application [data-order-fetch] button:disabled {
+  background: #566858;
+  cursor: progress;
+}
+
+.application [data-order-feedback] {
+  display: grid;
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.application [data-order-feedback] output {
+  font-weight: 500;
+}
+
+.application [data-order-feedback] progress {
+  width: min(100%, 17rem);
+  accent-color: #315b3d;
+}
+
+.application #order-fetch-details summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.application #order-fetch-details ul {
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
 .application [data-edit-status] {
   display: flex;
   align-items: center;
@@ -257,10 +312,6 @@
 
 .application [data-diagnostics] {
   color: #6a291f;
-}
-
-.application output {
-  font-weight: 700;
 }
 
 @media (min-width: 80rem) {

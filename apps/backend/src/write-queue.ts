@@ -29,7 +29,7 @@ export class WriteQueue {
       sequence: envelope.sequence,
       depth: this.depth,
     });
-    const work = this.tail.then(async (): Promise<SaveAcknowledgement<R>> => {
+    return this.enqueue(async (): Promise<SaveAcknowledgement<R>> => {
       const started = performance.now();
       const key = JSON.stringify([operation, aggregate, envelope.editSessionId]);
       let outcome = "failed";
@@ -58,6 +58,11 @@ export class WriteQueue {
         });
       }
     });
+  }
+
+  enqueue<T>(command: () => T | Promise<T>): Promise<T> {
+    if (!this.accepting) return Promise.reject(new StoreUnavailableError());
+    const work = this.tail.then(command);
     this.tail = work.then(
       () => undefined,
       () => undefined,

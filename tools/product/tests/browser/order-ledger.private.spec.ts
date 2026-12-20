@@ -20,7 +20,7 @@ test("renders the private Workbook Order Ledger without tracked customer values"
   await page.goto("/#orders");
 
   const table = page.getByRole("table", {
-    name: "Imported Orders and Order Lines in Workbook source order",
+    name: "Orders and Order Lines in ledger order",
   });
   await expect(table.getByRole("row")).toHaveCount(623);
   await expect(table.locator("tbody tr").first()).toBeVisible();

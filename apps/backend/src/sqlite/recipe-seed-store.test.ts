@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   CUSTOMER_SCHEMA_VERSION,
   MENU_SCHEMA_VERSION,
+  ORDER_INTAKE_SCHEMA_VERSION,
   ORDER_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
@@ -60,6 +61,7 @@ describe("Recipe migrations", () => {
       { version: ORDER_SCHEMA_VERSION, name: "workbook_order_ledger" },
       { version: CUSTOMER_SCHEMA_VERSION, name: "customer_meal_plan_days" },
       { version: MENU_SCHEMA_VERSION, name: "menu_assignments" },
+      { version: ORDER_INTAKE_SCHEMA_VERSION, name: "order_intake" },
     ]);
     expect(
       database

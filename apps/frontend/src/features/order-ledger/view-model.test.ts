@@ -1,7 +1,7 @@
 import { buildOrderSeed, type OrderSourceRow } from "@lodya/core";
 import { describe, expect, it } from "vitest";
 
-import { projectOrderLedger, projectOrderLedgerView } from "./view-model.js";
+import { projectOrderFetch, projectOrderLedger, projectOrderLedgerView } from "./view-model.js";
 
 const ROW: OrderSourceRow = {
   sourceRow: 2,
@@ -39,4 +39,28 @@ describe("Order Ledger View Model", () => {
     ]);
     expect(projectOrderLedgerView({ orders, phase: "ready" }).phase).toBe("ready");
   });
+});
+
+it("distinguishes pending, missing credentials, no changes and interrupted imports", () => {
+  const state = { orders: [], phase: "ready" } as const;
+  const report = { added: 0, existing: 3, pages: 1, testOrders: 1, errors: [], warnings: [] };
+  expect(projectOrderFetch({ ...state, phase: "loading" })).toMatchObject({
+    disabled: true,
+    pending: false,
+  });
+  expect(projectOrderFetch({ ...state, intake: "pending" })).toMatchObject({
+    disabled: true,
+    pending: true,
+  });
+  const project = (result: (typeof report & { failure?: string }) | null) =>
+    projectOrderFetch({ ...state, intake: { report: result, refreshFailed: result === null } });
+  expect(project(report).message).toBe("No new orders · 3 already saved · 1 test order skipped");
+  expect(project({ ...report, failure: "SQUARESPACE_API_KEY required" }).message).toContain(
+    "restart Lodya",
+  );
+  expect(project({ ...report, added: 2, failure: "page 2" }).message).toContain("2 orders added");
+  expect(project(null).message).toContain("Could not refresh");
+  for (const result of [report, { ...report, failure: "page 2" }, null]) {
+    expect(project(result)).toMatchObject({ disabled: false, pending: false });
+  }
 });

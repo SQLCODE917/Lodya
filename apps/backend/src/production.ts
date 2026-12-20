@@ -1,12 +1,16 @@
 import { pathToFileURL } from "node:url";
 
 import { LodyaStartupError, startLodyaRuntime } from "./local-runtime.js";
-import { lodyaRuntimeConfiguration } from "./runtime-config.js";
+import { lodyaRuntimeConfiguration, squarespaceConfiguration } from "./runtime-config.js";
 import { createRuntimeLogger } from "./runtime-logger.js";
 
 async function main(): Promise<void> {
   const logger = createRuntimeLogger(process.env.LODYA_LOG_LEVEL === "debug" ? "debug" : "info");
-  const runtime = await startLodyaRuntime({ ...lodyaRuntimeConfiguration(), logger });
+  const runtime = await startLodyaRuntime({
+    ...lodyaRuntimeConfiguration(),
+    squarespace: squarespaceConfiguration(process.env),
+    logger,
+  });
   process.stdout.write(`Lodya listening at ${runtime.origin}\n`);
 
   let stopping = false;

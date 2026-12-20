@@ -1,3 +1,5 @@
+import { resolve } from "node:path";
+import { lodyaRuntimeConfiguration } from "./runtime-config.js";
 import type {
   CustomerDaysSourceRow,
   EditableSettings,
@@ -310,4 +312,9 @@ describe("runSeedCommand", () => {
     expect(fake.errors[0]).toContain("Errors: 1");
     expect(fake.errors[0]).toContain("ERROR SEED_FAILED: Unable to initialize the Recipe catalog.");
   });
+});
+
+it("seeds the root workbook into the same database as Order intake and the listener", () => {
+  expect(DEFAULT_DATABASE_PATH).toBe(lodyaRuntimeConfiguration({}).databasePath);
+  expect(DEFAULT_WORKBOOK_PATH).toBe(resolve(".local/seed/lodya-workbook.xlsx"));
 });

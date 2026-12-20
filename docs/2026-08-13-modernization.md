@@ -244,7 +244,16 @@ Slice 12 verifies the final Workbook Seed writes all canonical records in one tr
 
 Planner work starts after Slice 12 provides evidence from the implemented domain.
 
-Squarespace Order import starts after MVP and maps vendor records into the Core Order model.
+## Order intake after Workbook Parity
+
+The Kitchen User can append Squarespace and in-person Orders to the same local Order Ledger.
+The Kitchen User can fetch Squarespace Orders from the Orders page or the command line.
+Both entry points use the same Backend importer.
+Backend keeps complete Squarespace responses in SQLite before it maps Orders.
+Only the normalized Order and Order Lines feed kitchen views.
+Manual entry writes an Order directly.
+Overlapping imports preserve earlier purchases and append each new purchase once.
+The local application requires a network connection only for an explicit Squarespace fetch.
 
 ## MVP Exclusions
 
@@ -386,6 +395,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | Design record | Current contract |
 | --- | --- |
 | [Workbook Recipe Seed](2026-09-27-workbook-recipe-seed.md) | Recipe grouping, source preservation, and seed diagnostics |
+| [Order intake](2026-12-20-order-intake.md) | Additive local purchases and Squarespace response retention |
 | [Order Ledger](2026-09-28-workbook-order-ledger.md) | Order snapshots, source mapping, and read-only presentation |
 | [Customer Menus](2026-09-28-customer-menus.md) | Eight derived weekday menus, skipped days, and ordering |
 | [Production List](2026-09-28-production-list.md) | Dish quantities, Display Groups, and bilingual preparation summaries |

@@ -13,3 +13,18 @@ describe("Order Ledger controller", () => {
     expect(reduceOrderLedger(INITIAL_ORDER_LEDGER_STATE, { type: "failed" }).phase).toBe("failed");
   });
 });
+
+it("retains saved orders across a failed refresh and accepts new orders on retry", () => {
+  const ready = reduceOrderLedger(INITIAL_ORDER_LEDGER_STATE, { type: "loaded", orders: [ORDER] });
+  const pending = reduceOrderLedger(ready, { type: "fetching" });
+  expect(pending).toEqual({ ...ready, intake: "pending" });
+  const failed = reduceOrderLedger(pending, { type: "finished", report: null, orders: null });
+  expect(failed).toEqual({ ...ready, intake: { report: null, refreshFailed: true } });
+  const report = { added: 1, existing: 1, testOrders: 0, pages: 1, warnings: [], errors: [] };
+  const orders = [ORDER, { ...ORDER, orderNumber: "1002" }];
+  expect(reduceOrderLedger(failed, { type: "finished", report, orders })).toEqual({
+    phase: "ready",
+    orders,
+    intake: { report, refreshFailed: false },
+  });
+});

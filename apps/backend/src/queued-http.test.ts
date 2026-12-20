@@ -136,6 +136,9 @@ describe("Queued HTTP writes", () => {
         },
       },
       { inspect: () => "present" },
+      async () => {
+        throw new Error("Unexpected order fetch");
+      },
       logger,
       writes,
     );

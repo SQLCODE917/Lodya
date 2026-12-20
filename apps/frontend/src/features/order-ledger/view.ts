@@ -52,8 +52,17 @@ export function renderOrderLedger(viewModel: OrderLedgerViewModel): string {
     return `<tr>${values.map((value) => `<td>${escapeHtml(value)}</td>`).join("")}</tr>`;
   });
   return renderTableFrame({
-    caption: "Imported Orders and Order Lines in Workbook source order",
+    caption: "Orders and Order Lines in ledger order",
     headings: HEADINGS,
     rows,
   });
+}
+
+export function renderFetchDetails(errors: readonly string[], warnings: readonly string[]) {
+  function details(items: readonly string[], label: string) {
+    if (!items.length) return "";
+    const count = `${items.length} ${label}${items.length === 1 ? "" : "s"}`;
+    return `<details data-diagnostics><summary>${count}</summary><ul>${items.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ul></details>`;
+  }
+  return details(errors, "error") + details(warnings, "warning");
 }

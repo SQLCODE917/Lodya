@@ -63,3 +63,37 @@ export function projectOrderLedger(orders: readonly Order[]): readonly OrderLedg
 export function projectOrderLedgerView(state: OrderLedgerState): OrderLedgerViewModel {
   return { phase: state.phase, rows: projectOrderLedger(state.orders) };
 }
+
+export function projectOrderFetch(state: OrderLedgerState) {
+  const pending = state.intake === "pending";
+  const result = pending ? undefined : state.intake;
+  const report = result?.report;
+  const messages: string[] = [];
+  if (pending) messages.push("Fetching orders from Squarespace…");
+  if (report === null) messages.push("Could not confirm the fetch. Try again.");
+  if (report) {
+    if (report.failure === "SQUARESPACE_API_KEY required") {
+      messages.push("Set SQUARESPACE_API_KEY in .local/squarespace.env and restart Lodya.");
+    } else {
+      if (report.failure) messages.push(`Fetch interrupted. ${report.failure}. Try again.`);
+      const added =
+        report.added === 0 && !report.failure && !report.errors.length
+          ? "No new orders"
+          : `${report.added} ${report.added === 1 ? "order" : "orders"} added`;
+      const counts = [added, `${report.existing} already saved`];
+      if (report.testOrders > 0)
+        counts.push(
+          `${report.testOrders} test ${report.testOrders === 1 ? "order" : "orders"} skipped`,
+        );
+      messages.push(counts.join(" · "));
+    }
+  }
+  if (result?.refreshFailed) messages.push("Could not refresh the ledger. Reload Orders.");
+  return {
+    pending,
+    disabled: state.phase === "loading" || pending,
+    message: messages.join(" "),
+    errors: report?.errors ?? [],
+    warnings: report?.warnings ?? [],
+  };
+}

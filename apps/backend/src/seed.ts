@@ -14,7 +14,8 @@ import {
   type WorkbookSeedReport,
   type WorkbookSeedStore,
 } from "@lodya/core";
-import { pathToFileURL } from "node:url";
+import { DEFAULT_DATABASE_PATH } from "./runtime-config.js";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { openDatabase } from "./sqlite/open-database.js";
 import {
@@ -32,8 +33,10 @@ import { WorkbookInputSheetError } from "./workbook/input-sheet.js";
 import { WorkbookOrderSheetError } from "./workbook/order-sheet.js";
 import { WorkbookSettingsSheetError } from "./workbook/settings-sheet.js";
 
-export const DEFAULT_WORKBOOK_PATH = ".local/seed/lodya-workbook.xlsx";
-export const DEFAULT_DATABASE_PATH = ".local/lodya.sqlite";
+export const DEFAULT_WORKBOOK_PATH = fileURLToPath(
+  new URL("../../../.local/seed/lodya-workbook.xlsx", import.meta.url),
+);
+export { DEFAULT_DATABASE_PATH };
 
 type OpenedSeedStore = Readonly<{
   store: WorkbookSeedStore;
@@ -65,7 +68,7 @@ function parseArguments(argv: readonly string[]): Readonly<{
   databasePath: string;
 }> {
   let workbookPath = DEFAULT_WORKBOOK_PATH;
-  let databasePath = DEFAULT_DATABASE_PATH;
+  let databasePath = process.env.LODYA_DATABASE_PATH ?? DEFAULT_DATABASE_PATH;
 
   for (let index = 0; index < argv.length; index += 1) {
     const option = argv[index];

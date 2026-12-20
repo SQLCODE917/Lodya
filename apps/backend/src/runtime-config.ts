@@ -6,9 +6,16 @@ export type LodyaRuntimeConfiguration = Readonly<{
   port: number;
 }>;
 
-const DEFAULT_DATABASE_PATH = fileURLToPath(
+export const DEFAULT_DATABASE_PATH = fileURLToPath(
   new URL("../../../.local/lodya.sqlite", import.meta.url),
 );
+
+export function squarespaceConfiguration(environment: NodeJS.ProcessEnv) {
+  return {
+    apiKey: environment.SQUARESPACE_API_KEY ?? "",
+    timeZone: environment.LODYA_TIME_ZONE,
+  };
+}
 
 export function lodyaRuntimeConfiguration(
   environment: Readonly<Record<string, string | undefined>> = process.env,

@@ -683,6 +683,7 @@ describe("Local Runtime", () => {
       { name: "recipes" },
       { name: "schema_migrations" },
       { name: "setting_skus" },
+      { name: "squarespace_responses" },
     ]);
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipes").get()).toEqual({ count: 0 });
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get()).toEqual({

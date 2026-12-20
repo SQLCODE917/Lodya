@@ -103,3 +103,17 @@ describe("Write Queue", () => {
     await queue.close();
   });
 });
+
+it("orders page writes with edits and drains both before shutdown", async () => {
+  const queue = new WriteQueue();
+  const events: string[] = [];
+  const edit = queue.run("recipes", "id", envelope(1), async () => {
+    await Promise.resolve();
+    events.push("edit");
+  });
+  const page = queue.enqueue(() => events.push("orders"));
+  await queue.close();
+  expect(events).toEqual(["edit", "orders"]);
+  await Promise.all([edit, page]);
+  await expect(queue.enqueue(() => {})).rejects.toMatchObject({ code: "STORE_UNAVAILABLE" });
+});

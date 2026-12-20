@@ -14,6 +14,8 @@ import {
   LIST_RECIPES_CONTRACT,
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
+  FETCH_ORDERS_CONTRACT,
+  type OrderFetchPort,
   loadEditableSettings,
   listOrderLedger,
   listCustomerDays,
@@ -114,6 +116,7 @@ export function createApiHandler(
   customerDays: CustomerDaysPort,
   menuPositions: MenuPositionPort,
   runtimeState: RuntimeStatePort,
+  fetchPurchases: OrderFetchPort,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
 ): RequestListener {
@@ -176,6 +179,14 @@ export function createApiHandler(
               ),
             )
           : diagnosticResponse(parsed.diagnostic, UPDATE_SETTINGS_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === FETCH_ORDERS_CONTRACT.path) {
+        const parsed = FETCH_ORDERS_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? FETCH_ORDERS_CONTRACT.encodeResponse(await fetchPurchases())
+          : diagnosticResponse(parsed.diagnostic, FETCH_ORDERS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

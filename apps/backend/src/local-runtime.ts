@@ -3,6 +3,7 @@ import type { IncomingMessage, RequestListener, ServerResponse } from "node:http
 import { extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import type { SquarespaceOptions } from "./orders/squarespace.js";
 import { openLodyaApplication } from "./composition.js";
 import { type LodyaHttpRuntime, startHttpListener } from "./http-listener.js";
 import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
@@ -32,6 +33,7 @@ export type StartLodyaRuntimeOptions = Readonly<{
   port?: number;
   webRoot?: string;
   logger?: RuntimeLogger;
+  squarespace?: SquarespaceOptions;
 }>;
 
 export type LodyaRuntime = LodyaHttpRuntime;
@@ -166,7 +168,11 @@ export function createLocalRuntimeHandler(
 export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Promise<LodyaRuntime> {
   let application: Awaited<ReturnType<typeof openLodyaApplication>>;
   try {
-    application = await openLodyaApplication(options.databasePath, options.logger);
+    application = await openLodyaApplication(
+      options.databasePath,
+      options.logger,
+      options.squarespace,
+    );
   } catch (error) {
     throw new LodyaStartupError(options.databasePath, { cause: error });
   }

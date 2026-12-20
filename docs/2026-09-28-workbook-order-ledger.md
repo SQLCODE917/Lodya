@@ -16,7 +16,7 @@ Order Line columns contain purchased product values and delivery metadata.
 
 The `HealthyMeals` and `FreeTastings` formulas read Order Line columns from this sheet.
 
-Squarespace automation remains outside the MVP.
+The [Order intake design](2026-12-20-order-intake.md) covers additional sources after the Workbook Seed.
 
 The primary flow is:
 
@@ -151,7 +151,7 @@ The Order Ledger contract owns `GET /api/orders`.
 
 The response contains Orders with nested Order Lines.
 
-The MVP defines no Order write contract.
+The Order intake design owns the separate Squarespace fetch command.
 
 ## Behavior & Domain Rules
 
@@ -187,7 +187,7 @@ The Order Ledger repeats Order snapshot columns on each visible Order Line row.
 
 ## Constraints and Halt Conditions
 
-Stop if this slice requires Squarespace network access.
+The Workbook Seed must run offline.
 
 Stop if this slice requires a universal Customer identity.
 

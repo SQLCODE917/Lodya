@@ -42,7 +42,14 @@
       </section>
       <section id="orders" data-application-section aria-labelledby="order-ledger-heading" hidden>
         <h2 id="order-ledger-heading" tabindex="-1">Order Ledger</h2>
-        <p>Review imported Orders and Order Lines. Orders are read-only in the MVP.</p>
+        <div data-order-fetch>
+          <button type="button" id="fetch-orders" disabled>Fetch orders from Squarespace</button>
+          <div data-order-feedback>
+            <output aria-live="polite"><span id="order-fetch-status"></span></output>
+            <progress id="order-fetch-progress" aria-labelledby="order-fetch-status" hidden></progress>
+          </div>
+        </div>
+        <div id="order-fetch-details"></div>
         <article id="order-ledger-view" aria-busy="true">
           <p>Loading Orders…</p>
         </article>
