@@ -511,11 +511,13 @@ The approval slice must define how edits and existing assignments survive applyi
 
 | Candidate slice | Points | Complexity and acceptance evidence |
 | --- | ---: | --- |
-| Confirm Subscription and preview dated demand | 5 | Stable Customer and Order Line links plus dates and exceptions. Import synthetic purchases twice; confirm one later start, a skipped date, and one unresolved Order Line without guessing identity. |
+| Confirm Subscription and preview dated demand | 5 | Stable Customer and Order Line links plus dates and exceptions. Import synthetic purchases twice; confirm a later start and a Friday Day 3 to Monday Day 4 transition after a Saturday skip. Show one unresolved Order Line without guessing identity. |
 | Generate a six-day menu draft and validate it | 8 | Recipe eligibility, package coverage, hard rules, preferences, and confirmed history interact. Generate from real resolver output and synthetic Recipes; show a satisfiable rotation and an explicit impossible case. Split after the first proof if needed. |
 | Review and apply an accepted draft | 5 | Convert dates to the current assignment model without clobbering edits or writing twice. Reopen the application and verify Customer Menus and Production Lists agree with the approved result. |
 
-Confirm how Meal Plan Day advances across pauses, skipped deliveries, and non-service dates before accepting the first leaf.
+Meal Plan Day counts service deliveries, not elapsed calendar days.
+Pauses, skipped deliveries, and non-service dates do not advance it.
+If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday is Day 4.
 Also confirm the existing source of package entitlements, so a purchase cannot silently create the wrong meal demand.
 Then accept the scheduling and demand preview as the first leaf.
 Use its verified demand as the input for the generator's first leaf.
