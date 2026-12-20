@@ -562,6 +562,52 @@ Run the same tests after refactoring without changing their business assertions.
 For later leaves, prove that changing a business rule makes the expected scenario fail.
 Examples include advancing over the skipped day, comparing an unserved draft, or using calendar weekday for soup eligibility.
 
+### Delivery queue (draft)
+
+This brief owns the sequence.
+Keep decisions and scenario IDs here, and keep executable acceptance tests beside the runtime harness.
+Use one active leaf TDD at a time.
+The packets below divide work within a leaf; they do not create separate features or merge targets.
+Points count implementation uncertainty and verification effort, not hours.
+
+| Order | Packet | Points | Finish when |
+| --- | --- | ---: | --- |
+| 0A | Trace an Order Line to package coverage | 2 | Read the existing import and settings paths. Report what they prove, what the Kitchen User must supply, and one synthetic mapping for A1 and A2. Do not classify real purchases by a guessed product name. |
+| 0B | Prepare the shadow comparison | 2 | Define a private one-week worksheet for expected recipient, date, Meal Plan Day, slots, and portions. Use synthetic examples in Git. Leave the real comparison pending until the Kitchen User supplies or designates a week. |
+| 1A | Capture A1 and A2 as protected red tests | 2 | The local Playwright harness imports a synthetic receipt into real SQLite. Tests fail for missing scheduling behavior, not a broken fixture or server. Record the exact red commit and failure. |
+| 1B | Confirm recipient and first service date | 3 | Persist one confirmed schedule linked to its Order Line and exact Customer identity. Reload the dated preview. A1 passes and no existing view changes. |
+| 1C | Count deliveries across skips and expiry | 3 | Dated demand advances on deliveries only. A2 passes for Friday Day 3, Saturday skip, Monday Day 4, and exhausted Tuesday. |
+| 1D | Refactor scheduling and reconcile real demand | 2 | A1 and A2 stay unchanged and green. Compare the private shadow roster at the first handoff if it is available. Record each unexplained difference and its owner. |
+| 2A | Specify the first generator profile and G1 red | 2 | Freeze a fixture with enough eligible Recipes to fill six days. Confirm the required classifications and distinguish hard rules from preferences. |
+| 2B | Generate one six-day full-package draft | 3 | G1 passes with real resolver output, eleven slots, same-day rice, and safe repetition. Show the draft without writing assignments. |
+| 2C | Exclude repeats from selected served history | 3 | G2 distinguishes served menus from abandoned drafts and demonstrates independent soup and protein controls. |
+| 2D | Apply recipient-day eligibility and explain shortages | 3 | G3 distinguishes Day 3 and Day 4 on one calendar date. Keep hard rules intact when the catalog cannot fill a slot. |
+| 2E | Refactor draft generation and test mixed coverage | 2 | Protected tests stay green. One synthetic mixed-package example proves draft slots and portion demand follow the resolver, without duplicating package rules. |
+| 3A | Protect approval and downstream counts | 2 | P1 first fails on missing approval behavior. The test distinguishes a preview from a persisted change. |
+| 3B | Apply a draft once and reconcile production counts | 3 | P1 passes after reloading both downstream views. Preserve edits and confirm exact date mapping before enabling writes. |
+
+Packets 0A and 0B are ready without app writes.
+Packets 1A–1D require the accepted scheduling leaf.
+Accept the generator and approval leaves in order using evidence from the preceding leaf.
+Re-estimate or split any packet that no longer fits one clear outcome.
+Do not treat the estimates as an unattended duration or spend authorization.
+
+Ferro owns priorities, product decisions, acceptance tests, and final verification.
+One Codex Cloud worker implements one packet at a time using Sol, high effort, standard speed.
+The packet states the base commit, branch, scenario, expected output, exclusions, and check.
+The worker records red, green, and refactor checkpoints as focused commits on one feature branch per leaf.
+The worker hands back the exact SHA, checks, remaining risk, and next action.
+Ferro verifies that red failed for the named rule and green did not weaken its assertion.
+Ferro runs or verifies the relevant checks on the exact candidate before requesting merge.
+A later worker resumes from the last verified Git checkpoint rather than a chat recap.
+Use hosted checks to monitor completion when configured; do not repeatedly wake the worker just to ask for status.
+
+The worker fixes routine fixture, build, and implementation failures within the packet.
+If a change fails verification, keep the last good checkpoint and record the failing check before resuming.
+If a business rule is ambiguous, isolate it and continue only independent packets.
+Escalate only a decision that changes kitchen behavior, package entitlements, or approved scope.
+A private worksheet, real orders, and customer details never become repository fixtures.
+
 ## Halt Conditions
 
 Halt if a change discards a Workbook value before its operational purpose is known.
