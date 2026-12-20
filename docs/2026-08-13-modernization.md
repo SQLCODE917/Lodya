@@ -438,8 +438,87 @@ Workbook Parity and all five inline-editing slices are complete.
 
 No next feature has an accepted implementation TDD.
 
-1. Review the implemented product and select the next user-visible outcome.
-2. Accept one focused TDD before implementing that outcome.
+### Order to Menu Planning (draft)
+
+The next product outcome is a generated menu for the Customers receiving meals on selected dates.
+The generator validates its own proposal before the Kitchen User can review it.
+The product does not require a separate menu checker.
+
+```text
+Squarespace or manual receipt -> Order Ledger
+                                      |
+                                      v
+                            Subscription scheduling
+                                      |
+                                      v
+                        Resolve dated meal demand
+                                      |
+                                      v
+     Recipe Catalog + kitchen rules + confirmed served history
+                                      |
+                                      v
+                        Generate and validate draft
+                                      |
+                                      v
+                           Review -> Menu Assignments
+```
+
+| Boundary | Owns | Does not infer |
+| --- | --- | --- |
+| [Order intake](2026-12-20-order-intake.md) | What was purchased, when, and from which source | The recipient or first service date from the purchase date |
+| Subscription scheduling | The Kitchen User's link from an eligible Order Line to a local Customer and the service schedule | Identity from a shared display name, email, or address |
+| Dated meal demand | Which Customer receives which package and Meal Plan Day on each requested service date | Service on a pause, skip, or unresolved schedule |
+| Menu Generator | Recipe selection, draft validation, explanations, and unsatisfied rules | Demand from Order timestamps or history from an unserved draft |
+| Menu approval | An explicit review and application to Menu Assignments | Permission to update assignments from a preview |
+
+A Service Date is the local calendar date on which the kitchen plans to provide meals.
+A Subscription is the service commitment for a Customer; it can represent a prepaid package.
+The purchase date and the first Service Date are separate fields.
+The Kitchen User can choose a first Service Date in a later planning week.
+If that date is not available for delivery, the schedule asks for a choice rather than silently shifting it.
+Recurring payments and billing are outside this design.
+An imported Order can remain unassigned; the schedule view exposes unresolved eligible Order Lines.
+One person can buy meals for another, and a Customer can have multiple purchases.
+Retain Order Line references for audit and make schedule creation safe to repeat.
+The first slice must define how to split quantities and how to surface overlapping service.
+
+The demand resolver returns dated Customer IDs, package coverage, and Meal Plan Days.
+It also returns exclusions and unresolved items with reasons.
+The existing Customer Meal Plan Day matrix offers a way to confirm demand during rollout.
+The Subscription becomes the owner for its scheduled dates after cutover.
+The transition must not silently overwrite an edited matrix or leave two editable schedules for the same delivery.
+Use absolute dates for planning; adapt to the existing weekday-based views only at an explicit boundary.
+
+The Menu Generator receives that dated demand and the existing Recipe Catalog.
+It can reuse a menu by rule profile and service date while preserving each Customer's package and Meal Plan Day.
+The standard six-day rotation is Monday through Saturday.
+A full day has eleven slots: congee and egg; lunch rice, protein, and vegetables; dinner rice, protein, and vegetables; soup, snack, and drink.
+Package coverage and actual scheduled dates decide which slots the kitchen needs.
+When both meals are served, lunch and dinner use the same rice on a given date.
+Rice variety across dates is a preference, not a prohibition on repeats.
+Propose no repeated protein dishes or soups within the rotation.
+Compare selected, confirmed served menus separately, with independent protein and soup history controls.
+Match a repeat by Recipe identity, not a main ingredient or a similarly spelled name.
+An unresolved historic Recipe limits the repeat check; it does not prove there was no repeat.
+
+The Kitchen User owns rule profiles for Meal Plan Days, including which rules are hard constraints and which are preferences.
+For example, the early-plan profile can exclude silkie chicken soup on Days 1 through 3.
+The generator reports conflicts or missing Recipe classifications rather than relaxing hard rules.
+It ranks feasible choices and explains substitutions or unmet preferences.
+The same demand, catalog, rules, and history should reproduce the same draft.
+Generating or regenerating a draft does not write Menu Assignments.
+The approval slice must define how edits and existing assignments survive applying a draft.
+
+| Candidate slice | Points | Complexity and acceptance evidence |
+| --- | ---: | --- |
+| Confirm Subscription and preview dated demand | 5 | Stable Customer and Order Line links plus dates and exceptions. Import synthetic purchases twice; confirm one later start, a skipped date, and one unresolved Order Line without guessing identity. |
+| Generate a six-day menu draft and validate it | 8 | Recipe eligibility, package coverage, hard rules, preferences, and confirmed history interact. Generate from real resolver output and synthetic Recipes; show a satisfiable rotation and an explicit impossible case. Split after the first proof if needed. |
+| Review and apply an accepted draft | 5 | Convert dates to the current assignment model without clobbering edits or writing twice. Reopen the application and verify Customer Menus and Production Lists agree with the approved result. |
+
+Confirm how Meal Plan Day advances across pauses, skipped deliveries, and non-service dates before accepting the first leaf.
+Also confirm the existing source of package entitlements, so a purchase cannot silently create the wrong meal demand.
+Then accept the scheduling and demand preview as the first leaf.
+Use its verified demand as the input for the generator's first leaf.
 
 ## Halt Conditions
 
