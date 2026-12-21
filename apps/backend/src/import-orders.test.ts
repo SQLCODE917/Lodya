@@ -7,6 +7,7 @@ import {
   ORDER_LEDGER_CONTRACT,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   type DemandRange,
   type ServicePreviewResult,
 } from "@lodya/core";
@@ -568,14 +569,30 @@ it("imports distinct purchases and payments and grants only verified service day
     packageRules: await readPackageRules(rules),
   });
   try {
-    async function preview(range: DemandRange | null) {
+    async function preview(range: DemandRange) {
       const request = SERVICE_PREVIEW_CONTRACT.encodeRequest(range);
       const response = await fetch(runtime.origin + request.path, request);
       const result: ServicePreviewResult = await response.json();
       if (result.outcome !== "ready") throw Error(result.reason);
       return result.preview;
     }
-    const { lines } = await preview(null);
+    async function discover(search: string, status: "all" | "review" | "confirmed" = "all") {
+      const request = SCHEDULE_DISCOVERY_CONTRACT.encodeRequest({
+        search,
+        status,
+        page: 0,
+        selectedLineId: null,
+      });
+      const response = await fetch(runtime.origin + request.path, request);
+      const result = SCHEDULE_DISCOVERY_CONTRACT.parseResponse({
+        status: response.status,
+        headers: Object.fromEntries(response.headers.entries()),
+        body: await response.text(),
+      });
+      if (!result.ok) throw Error(result.diagnostic.code);
+      return result.value;
+    }
+    const { lines } = await discover("");
     expect(lines.map((l) => [l.sku, l.purchase])).toEqual([
       ["RESERVE", { kind: "fixed", days: 30 }],
       ["BALANCE", { kind: "payment" }],
@@ -625,6 +642,29 @@ it("imports distinct purchases and payments and grants only verified service day
       );
     }
     expect(february.lines.filter((l) => l.schedule).map((l) => l.sku)).toEqual(["RESERVE", "DAY"]);
+    expect((await discover("  river ", "confirmed")).lines.map((line) => line.sku)).toEqual([
+      "RESERVE",
+    ]);
+    expect((await discover("balance", "review")).lines.map((line) => line.sku)).toEqual([
+      "BALANCE",
+    ]);
+    db.exec(`
+      INSERT INTO orders (order_number,first_source_row,customer_email,first_name,last_name,billing_address,phone,created_on)
+      VALUES ('123',200,'','Synthetic','','','','2027-01-01T00:00:00.000Z'),
+             ('PREFIX-123',100,'','Synthetic','','','','2027-01-01T00:00:00.000Z');
+      INSERT INTO order_lines (source_row,order_number,quantity,product_name,sku)
+      VALUES (200,'123',1,'Sample package','SAMPLE-EXACT'),
+             (100,'PREFIX-123',1,'Sample package','SAMPLE-PARTIAL'),
+             (123,'PREFIX-123',1,'Sample package','SAMPLE-ID');
+    `);
+    expect((await discover("123", "review")).lines.map((line) => line.lineId)).toEqual([
+      200, 123, 100,
+    ]);
+    expect((await discover("synthetic", "review")).lines.map((line) => line.lineId)).toEqual([
+      100, 123, 200,
+    ]);
+    expect((await discover("sample package", "review")).total).toBe(3);
+    expect((await discover("sample-exact", "review")).total).toBe(1);
   } finally {
     await runtime.close();
   }

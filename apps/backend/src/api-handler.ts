@@ -16,6 +16,9 @@ import {
   ORDER_LEDGER_CONTRACT,
   FETCH_ORDERS_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
+  discoverScheduleLines,
+  type ScheduleReadPort,
   SOUP_MENU_PREVIEW_CONTRACT,
   previewSoupMenu,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
@@ -125,6 +128,7 @@ export function createApiHandler(
   runtimeState: RuntimeStatePort,
   fetchPurchases: OrderFetchPort,
   serviceSchedules: ServiceSchedulePort,
+  scheduleReads: ScheduleReadPort,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
 ): RequestListener {
@@ -206,11 +210,21 @@ export function createApiHandler(
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
+      if (wireRequest.path === SCHEDULE_DISCOVERY_CONTRACT.path) {
+        const parsed = SCHEDULE_DISCOVERY_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? SCHEDULE_DISCOVERY_CONTRACT.encodeResponse(
+              await discoverScheduleLines(parsed.value, customerDays, scheduleReads),
+            )
+          : diagnosticResponse(parsed.diagnostic, SCHEDULE_DISCOVERY_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
       if (wireRequest.path === SERVICE_PREVIEW_CONTRACT.path) {
         const parsed = SERVICE_PREVIEW_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? SERVICE_PREVIEW_CONTRACT.encodeResponse(
-              await previewServiceDemand(parsed.value, orderLedger, customerDays, serviceSchedules),
+              await previewServiceDemand(parsed.value, customerDays, scheduleReads),
             )
           : diagnosticResponse(parsed.diagnostic, SERVICE_PREVIEW_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -220,13 +234,7 @@ export function createApiHandler(
         const parsed = SOUP_MENU_PREVIEW_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? SOUP_MENU_PREVIEW_CONTRACT.encodeResponse(
-              await previewSoupMenu(
-                parsed.value,
-                orderLedger,
-                customerDays,
-                serviceSchedules,
-                recipeCatalog,
-              ),
+              await previewSoupMenu(parsed.value, customerDays, scheduleReads, recipeCatalog),
             )
           : diagnosticResponse(parsed.diagnostic, SOUP_MENU_PREVIEW_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);

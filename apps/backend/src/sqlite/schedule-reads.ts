@@ -1,0 +1,141 @@
+import {
+  type PackageRule,
+  projectScheduleLine,
+  resolvePurchasedDays,
+  SCHEDULE_PAGE_SIZE,
+  scheduleLineIssue,
+  type ScheduleDiscoveryPage,
+  type ScheduleDiscoveryQuery,
+  type ScheduleLine,
+  type ScheduleReadPort,
+} from "@lodya/core";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
+import { mapSchedule, type ScheduleRow } from "./service-schedules.js";
+
+const ORDER_NAME = "schedule_order_name(o.first_name, o.last_name, l.recurring_customer_name)";
+const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_NAME} AS order_name,
+  l.sku, l.product_name, l.quantity, o.origin, s.line_id, s.customer_id,
+  s.first_service_date, s.delivery_allowance, s.skipped_dates, s.revision`;
+
+const FROM_LEDGER = `FROM order_lines l JOIN orders o USING (order_number)
+  LEFT JOIN service_schedules s ON s.line_id = l.source_row`;
+
+const MATCH = `WHERE (:search = '' OR schedule_contains(:search, l.order_number,
+  ${ORDER_NAME}, l.sku, l.product_name, CAST(l.source_row AS TEXT), s.customer_id, c.display_name))
+  AND (:status = 'all' OR schedule_needs_review(o.origin, l.sku, l.quantity,
+    s.line_id, s.delivery_allowance) = (:status = 'review'))`;
+
+type LedgerFields = Readonly<{
+  source_row: number;
+  order_number: string;
+  order_name: string;
+  sku: string;
+  product_name: string;
+  quantity: number;
+  origin: string;
+}>;
+
+type ReadRow = LedgerFields & (ScheduleRow | { readonly line_id: null });
+
+export class SqliteScheduleReads implements ScheduleReadPort {
+  constructor(
+    private readonly database: DatabaseSync,
+    private readonly rules: ReadonlyMap<string, PackageRule> = new Map(),
+  ) {
+    database.function("schedule_order_name", { deterministic: true, varargs: true }, (...fields) =>
+      fields.filter(Boolean).join(" "),
+    );
+    database.function("schedule_fold", { deterministic: true }, (value) =>
+      String(value ?? "").toLowerCase(),
+    );
+    database.function(
+      "schedule_contains",
+      { deterministic: true, varargs: true },
+      (search, ...fields) =>
+        Number(
+          fields.some((field) =>
+            String(field ?? "")
+              .toLowerCase()
+              .includes(String(search)),
+          ),
+        ),
+    );
+    database.function(
+      "schedule_needs_review",
+      { deterministic: true },
+      (origin, sku, quantity, scheduleId, allowance) => {
+        const purchase = resolvePurchasedDays(this.rule(origin, sku), Number(quantity));
+        const schedule =
+          scheduleId === null
+            ? null
+            : { deliveryAllowance: allowance === null ? null : Number(allowance) };
+        return Number(scheduleLineIssue(purchase, Number(quantity), schedule) !== null);
+      },
+    );
+  }
+
+  private rule(origin: unknown, sku: unknown): PackageRule | undefined {
+    return origin === "squarespace" ? this.rules.get(String(sku)) : undefined;
+  }
+
+  private map(row: ReadRow): ScheduleLine {
+    return projectScheduleLine(
+      {
+        lineId: row.source_row,
+        orderNumber: row.order_number,
+        orderName: row.order_name,
+        sku: row.sku,
+        productName: row.product_name,
+        quantity: row.quantity,
+        schedule: row.line_id === null ? null : mapSchedule(row),
+      },
+      this.rule(row.origin, row.sku),
+    );
+  }
+
+  discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage {
+    const filter = `${FROM_LEDGER} LEFT JOIN customers c ON c.customer_id = s.customer_id ${MATCH}`;
+    const bindings = { search: query.search, status: query.status };
+    const { total } = this.database.prepare(`SELECT COUNT(*) AS total ${filter}`).get(bindings) as {
+      total: number;
+    };
+    const page = Math.min(query.page, Math.max(0, Math.ceil(total / SCHEDULE_PAGE_SIZE) - 1));
+    const rows = this.database
+      .prepare(`${SELECT_LINE} ${filter}
+      ORDER BY CASE
+        WHEN schedule_fold(l.order_number) = :search THEN 0
+        WHEN CAST(l.source_row AS TEXT) = :search THEN 1
+        ELSE 2 END, l.source_row
+      LIMIT :limit OFFSET :offset`)
+      .all({ ...bindings, limit: SCHEDULE_PAGE_SIZE, offset: page * SCHEDULE_PAGE_SIZE });
+    const lines = (rows as unknown as ReadRow[]).map((row) => this.map(row));
+    const selected =
+      query.selectedLineId === null
+        ? null
+        : (lines.find((line) => line.lineId === query.selectedLineId) ??
+          this.exact([query.selectedLineId])[0] ??
+          null);
+    return { lines, total, page, selected };
+  }
+
+  candidates(through: string): readonly ScheduleLine[] {
+    // Start from schedules so unrelated Order Lines need no lookup or projection.
+    const sql = `${SELECT_LINE} FROM service_schedules s
+      CROSS JOIN order_lines l ON l.source_row = s.line_id
+      CROSS JOIN orders o ON o.order_number = l.order_number
+      WHERE s.first_service_date <= ? AND s.delivery_allowance IS NOT NULL
+      ORDER BY s.line_id`;
+    return this.read(sql, [through]);
+  }
+
+  exact(lineIds: readonly number[]): readonly ScheduleLine[] {
+    if (lineIds.length === 0) return [];
+    const markers = lineIds.map(() => "?").join(", ");
+    return this.read(`${SELECT_LINE} ${FROM_LEDGER} WHERE l.source_row IN (${markers})`, lineIds);
+  }
+
+  private read(sql: string, params: readonly SQLInputValue[]): readonly ScheduleLine[] {
+    const rows = this.database.prepare(sql).all(...params) as unknown as ReadRow[];
+    return rows.map((row) => this.map(row));
+  }
+}

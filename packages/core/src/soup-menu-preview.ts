@@ -1,9 +1,8 @@
 import type { CustomerDaysPort } from "./customer-days.js";
-import type { OrderLedgerPort } from "./order-ledger.js";
 import type { RecipeCatalogPort } from "./recipe-catalog.js";
 import {
   previewServiceDemand,
-  type ServiceSchedulePort,
+  type ScheduleReadPort,
   type ServicePreview,
   validServiceDate,
 } from "./service-scheduling.js";
@@ -162,9 +161,8 @@ function pairedSoupDraft(
 
 export async function previewSoupMenu(
   query: SoupMenuQuery | SoupMenuPairQuery,
-  orders: OrderLedgerPort,
   customers: Pick<CustomerDaysPort, "list">,
-  schedules: ServiceSchedulePort,
+  reads: Pick<ScheduleReadPort, "candidates" | "exact">,
   catalog: Pick<RecipeCatalogPort, "list">,
 ): Promise<SoupMenuResponse> {
   const { first: firstInput, second: secondInput } =
@@ -180,16 +178,21 @@ export async function previewSoupMenu(
 
   const resolved = await previewServiceDemand(
     { from: query.date, through: query.date },
-    orders,
     customers,
-    schedules,
+    reads,
   );
   if (resolved.outcome === "rejected") return reject(resolved.reason);
-  const first = prepareSoupDraft(query.date, firstInput, resolved.preview);
+  const select =
+    secondInput === null ? [firstInput.lineId] : [firstInput.lineId, secondInput.lineId];
+  const missing = select.filter((id) => !resolved.preview.lines.some((line) => line.lineId === id));
+  const preview = {
+    ...resolved.preview,
+    lines: [...resolved.preview.lines, ...reads.exact(missing)],
+  };
+  const first = prepareSoupDraft(query.date, firstInput, preview);
   if (first.outcome === "rejected")
     return secondInput === null ? first : reject(`First recipient. ${first.reason}`);
-  const second =
-    secondInput === null ? null : prepareSoupDraft(query.date, secondInput, resolved.preview);
+  const second = secondInput === null ? null : prepareSoupDraft(query.date, secondInput, preview);
   if (second?.outcome === "rejected") return reject(`Second recipient. ${second.reason}`);
 
   const approvals = { 1: new Set(query.weekOneRecipeKeys), 2: new Set(query.weekTwoRecipeKeys) };

@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { encodeApiFailure, STORE_UNAVAILABLE_FAILURE } from "./network-contract.js";
 import {
   SAVE_SERVICE_SCHEDULE_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
 } from "./service-scheduling-contract.js";
 
@@ -24,7 +25,10 @@ it("round-trips save and preview commands and outcomes", () => {
   const preview = SERVICE_PREVIEW_CONTRACT;
   const range = { from: "2027-01-08", through: "2027-01-08" };
   expect(preview.parseRequest(preview.encodeRequest(range))).toEqual({ ok: true, value: range });
-  expect(preview.parseRequest(preview.encodeRequest(null))).toEqual({ ok: true, value: null });
+  expect(preview.parseRequest({ ...preview.encodeRequest(range), body: "null" })).toMatchObject({
+    ok: false,
+    diagnostic: { code: "INVALID_REQUEST" },
+  });
   const ready = {
     outcome: "ready",
     preview: {
@@ -54,6 +58,18 @@ it("round-trips save and preview commands and outcomes", () => {
     },
   } as const;
   expect(preview.parseResponse(preview.encodeResponse(ready))).toEqual({ ok: true, value: ready });
+  const discovery = SCHEDULE_DISCOVERY_CONTRACT;
+  const query = { search: "PACKAGE", status: "review", page: 0, selectedLineId: 2 } as const;
+  expect(discovery.parseRequest(discovery.encodeRequest(query))).toEqual({
+    ok: true,
+    value: query,
+  });
+  const page = { ...ready.preview, total: 1, page: 0, selected: ready.preview.lines[0] };
+  const { demand: _demand, ...found } = page;
+  expect(discovery.parseResponse(discovery.encodeResponse(found))).toEqual({
+    ok: true,
+    value: found,
+  });
   const rejected = { outcome: "rejected", reason: "Choose an existing Customer." } as const;
   expect(save.parseResponse(save.encodeResponse(rejected))).toEqual({ ok: true, value: rejected });
   expect(preview.parseResponse(preview.encodeResponse(rejected))).toEqual({

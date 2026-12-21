@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { buildCustomerSeed } from "./customer-days.js";
 import { buildOrderSeed } from "./order-ledger.js";
 import { buildRecipeSeed } from "./recipe-seed.js";
-import type { ServiceSchedule } from "./service-scheduling.js";
+import { projectScheduleLine, type ServiceSchedule } from "./service-scheduling.js";
 import {
   previewSoupMenu,
   type SoupMenuQuery,
@@ -97,9 +97,25 @@ function runPreview(
   subscribed: readonly ServiceSchedule[],
   readOrders = () => orders,
 ) {
+  const lines = () =>
+    readOrders().flatMap((order) =>
+      order.lines.map((line) =>
+        projectScheduleLine(
+          {
+            lineId: line.sourceRow,
+            orderNumber: order.orderNumber,
+            orderName: order.firstName,
+            sku: line.sku,
+            productName: line.productName,
+            quantity: line.quantity,
+            schedule: subscribed.find((schedule) => schedule.lineId === line.sourceRow) ?? null,
+          },
+          undefined,
+        ),
+      ),
+    );
   return previewSoupMenu(
     input,
-    { list: readOrders },
     {
       list: () =>
         customer === undefined
@@ -107,12 +123,15 @@ function runPreview(
           : [customer, { ...customer, customerId: "customer:3", firstSourceRow: 3 }],
     },
     {
-      list: () => subscribed,
-      packageRules: () => new Map(),
-      find: () => null,
-      save: () => {
-        throw new Error("Preview attempted a save.");
-      },
+      candidates: (through) =>
+        lines().filter(
+          ({ schedule }) =>
+            schedule !== null &&
+            schedule.deliveryAllowance !== null &&
+            schedule.firstServiceDate <= through,
+        ),
+      exact: (ids) =>
+        ids.length === 0 ? [] : lines().filter(({ lineId }) => ids.includes(lineId)),
     },
     { list: () => [...recipes].reverse() },
   );

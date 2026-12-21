@@ -6,6 +6,7 @@ import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import {
   SERVICE_PREVIEW_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   SOUP_MENU_PREVIEW_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
 import { exchange } from "./contract-http.mjs";
@@ -71,10 +72,27 @@ try {
   assert.equal(status.status, 200);
   assert.deepEqual(await status.json(), { status: "ready", store: "sqlite", dataState: "empty" });
 
-  assert.deepEqual(await exchange(origin, SERVICE_PREVIEW_CONTRACT, null), {
-    outcome: "ready",
-    preview: { customers: [], lines: [], demand: [] },
-  });
+  assert.deepEqual(
+    await exchange(origin, SCHEDULE_DISCOVERY_CONTRACT, {
+      search: "",
+      status: "all",
+      page: 0,
+      selectedLineId: null,
+    }),
+    { customers: [], lines: [], total: 0, page: 0, selected: null },
+  );
+  const date = "2027-01-08";
+  assert.deepEqual(
+    await exchange(origin, SERVICE_PREVIEW_CONTRACT, { from: date, through: date }),
+    {
+      outcome: "ready",
+      preview: {
+        customers: [],
+        lines: [],
+        demand: [{ date, customerId: null, lineIds: [], mealPlanDay: null, status: "empty" }],
+      },
+    },
+  );
 
   assert.deepEqual(
     await exchange(origin, SOUP_MENU_PREVIEW_CONTRACT, {

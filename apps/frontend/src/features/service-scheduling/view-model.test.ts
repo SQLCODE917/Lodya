@@ -87,9 +87,9 @@ it("projects a conflict with its source lines and exposes unresolved quantities"
 });
 
 it("pages lines and maintains the selected schedule across filters", () => {
-  const last = projectLinePage(preview, "", "all", 10);
+  const last = projectLinePage({ lines: [line], page: 0, total: 1, selected: line });
   expect(last).toMatchObject({ index: 0, last: 0, count: "1–1 of 1" });
-  const result = projectLinePage(preview, "", "review", 0);
+  const result = projectLinePage({ lines: [], page: 0, total: 0, selected: line });
   expect(result.count).toEqual("No matching lines");
   expect(
     projectScheduleEditor(

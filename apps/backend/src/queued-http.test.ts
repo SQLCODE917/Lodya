@@ -140,6 +140,11 @@ describe("Queued HTTP writes", () => {
         throw new Error("Unexpected order fetch");
       },
       { list: () => [], find: () => null, save: () => false, packageRules: () => new Map() },
+      {
+        discover: () => ({ lines: [], page: 0, total: 0, selected: null }),
+        candidates: () => [],
+        exact: () => [],
+      },
       logger,
       writes,
     );

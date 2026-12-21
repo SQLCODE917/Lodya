@@ -4,23 +4,19 @@ import { projectSoupDraft, projectSoupOptions } from "./view-model.js";
 it("presents the catalog identity and keeps delivery day and Menu Week separate", () => {
   expect(
     projectSoupOptions(
-      {
-        customers: [],
-        demand: [],
-        lines: [
-          {
-            lineId: 2,
-            orderNumber: "TEST",
-            sku: "SOUP",
-            productName: "Synthetic",
-            quantity: 1,
-            purchase: { kind: "unknown" },
-            orderName: "Test Buyer",
-            schedule: null,
-            unresolved: null,
-          },
-        ],
-      },
+      [
+        {
+          lineId: 2,
+          orderNumber: "TEST",
+          sku: "SOUP",
+          productName: "Synthetic",
+          quantity: 1,
+          purchase: { kind: "unknown" },
+          orderName: "Test Buyer",
+          schedule: null,
+          unresolved: null,
+        },
+      ],
       {
         recipes: [
           {

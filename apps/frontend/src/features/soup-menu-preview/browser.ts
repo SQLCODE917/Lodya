@@ -1,12 +1,23 @@
 import {
   LIST_RECIPES_CONTRACT,
-  SERVICE_PREVIEW_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   SOUP_MENU_PREVIEW_CONTRACT,
   type SoupRecipientInput,
 } from "@lodya/core";
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
-import { projectSoupDraft, projectSoupOptions, projectSoupTotals } from "./view-model.js";
-import { renderSoupDraft, renderSoupForm, renderSoupPreview, renderSoupTotals } from "./view.js";
+import {
+  projectSoupDraft,
+  projectSoupLines,
+  projectSoupOptions,
+  projectSoupTotals,
+} from "./view-model.js";
+import {
+  renderSoupDraft,
+  renderSoupForm,
+  renderSoupPreview,
+  renderSoupTotals,
+  soupOptions,
+} from "./view.js";
 
 /* v8 ignore start -- The protected Playwright test exercises this adapter in the Local Runtime. */
 export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor) {
@@ -29,8 +40,55 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
     const submit = formRegion.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submit) submit.disabled = false;
   };
-  formRegion.addEventListener("input", invalidate);
-  formRegion.addEventListener("change", invalidate);
+  const searchRequests = new WeakMap<HTMLInputElement, number>();
+  formRegion.addEventListener("input", async (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.matches("[data-soup-line-search]")) {
+      invalidate();
+      return;
+    }
+    const field = input.dataset.soupLineSearch;
+    if (field !== "first" && field !== "second") return;
+    const select = formRegion.querySelector<HTMLSelectElement>(`[name="${field}-lineId"]`);
+    const message = formRegion.querySelector<HTMLOutputElement>(
+      `[data-soup-search-status="${field}"]`,
+    );
+    if (!select || !message) return;
+    const request = (searchRequests.get(input) ?? 0) + 1;
+    searchRequests.set(input, request);
+    try {
+      const found = await execute(SCHEDULE_DISCOVERY_CONTRACT, {
+        search: input.value,
+        status: "confirmed",
+        page: 0,
+        selectedLineId: null,
+      });
+      if (searchRequests.get(input) !== request || !input.isConnected) return;
+      const selected = select.selectedOptions[0];
+      const options = projectSoupLines(found.lines);
+      const retained =
+        selected?.value && !options.some((option) => option.value === selected.value)
+          ? selected
+          : null;
+      select.innerHTML = `<option value="">Choose an Order Line</option>${soupOptions(options)}`;
+      if (retained) select.add(retained);
+      select.value = selected?.value ?? "";
+      message.value =
+        found.total > found.lines.length
+          ? "Narrow the search to see more matches."
+          : found.total === 0
+            ? "No matching confirmed schedules."
+            : "";
+    } catch {
+      if (searchRequests.get(input) === request)
+        message.value = "Could not find Order Lines. Try again.";
+    }
+  });
+  formRegion.addEventListener("change", (event) => {
+    if (event.target instanceof HTMLInputElement && event.target.matches("[data-soup-line-search]"))
+      return;
+    invalidate();
+  });
   details.addEventListener("toggle", async () => {
     invalidate();
     if (!details.open) return;
@@ -39,15 +97,16 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
     formRegion.replaceChildren();
     try {
       const [service, catalog] = await Promise.all([
-        execute(SERVICE_PREVIEW_CONTRACT, null),
+        execute(SCHEDULE_DISCOVERY_CONTRACT, {
+          search: "",
+          status: "confirmed",
+          page: 0,
+          selectedLineId: null,
+        }),
         execute(LIST_RECIPES_CONTRACT, undefined),
       ]);
       if (request !== revision) return;
-      if (service.outcome === "rejected") {
-        status.value = service.reason;
-        return;
-      }
-      formRegion.innerHTML = renderSoupForm(projectSoupOptions(service.preview, catalog));
+      formRegion.innerHTML = renderSoupForm(projectSoupOptions(service.lines, catalog));
       status.value = "";
     } catch {
       if (request === revision)

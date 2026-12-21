@@ -1,5 +1,6 @@
 import {
   SAVE_SERVICE_SCHEDULE_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   type DemandRange,
 } from "@lodya/core";
@@ -47,7 +48,12 @@ export async function mountServiceScheduling(
   let state = INITIAL_SCHEDULING_STATE;
   let dirty = false;
   let busy = false;
-  let page = projectLinePage(state.preview, "", "all", 0);
+  let page = projectLinePage({ lines: [], page: 0, total: 0, selected: null });
+  let demand = state.preview;
+  let discoveryRequest = 0;
+  const renderTables = () => {
+    tables.innerHTML = renderDemandTables(projectDemandTables(demand, page.lines));
+  };
   const updateAllocation = () => {
     const confirmation = editor.querySelector<HTMLInputElement>('[name="allocationConfirmed"]');
     if (!confirmation) return;
@@ -63,27 +69,61 @@ export async function mountServiceScheduling(
     editor.innerHTML = renderScheduleEditor(projectScheduleEditor(state, page.lines));
     updateAllocation();
   };
-  const showPage = (index: number, rebuild = false) => {
+  const showPage = async (index: number, rebuild = false): Promise<boolean> => {
+    const request = ++discoveryRequest;
+    const selectedLineId = state.selectedLineId;
     const mode = status.value === "review" || status.value === "confirmed" ? status.value : "all";
-    page = projectLinePage(state.preview, search.value, mode, index);
-    previous.disabled = page.index === 0;
-    next.disabled = page.index === page.last;
-    count.value = page.count;
-    if (rebuild) renderEditor();
-    else {
-      const select = editor.querySelector<HTMLSelectElement>('[name="lineId"]');
-      if (select) {
-        const options = projectScheduleEditor(state, page.lines).lines;
-        select.innerHTML = `<option value="">Choose an Order Line</option>${renderOptions(options)}`;
+    try {
+      const result = await execute(SCHEDULE_DISCOVERY_CONTRACT, {
+        search: search.value,
+        status: mode,
+        page: index,
+        selectedLineId,
+      });
+      if (request !== discoveryRequest) return false;
+      const previousSelection = state.preview.lines.find(
+        (line) => line.lineId === state.selectedLineId,
+      );
+      const selected =
+        state.selectedLineId === selectedLineId && !dirty ? result.selected : previousSelection;
+      const lines =
+        selected && !result.lines.some((line) => line.lineId === selected.lineId)
+          ? [...result.lines, selected]
+          : result.lines;
+      state = { ...state, preview: { ...state.preview, customers: result.customers, lines } };
+      if (!dirty && rebuild) state = selectScheduleLine(state, state.selectedLineId ?? 0);
+      page = projectLinePage(result);
+      previous.disabled = page.index === 0;
+      next.disabled = page.index === page.last;
+      count.value = page.count;
+      if (!dirty && rebuild) renderEditor();
+      else {
+        const select = editor.querySelector<HTMLSelectElement>('[name="lineId"]');
+        if (select) {
+          const options = projectScheduleEditor(state, page.lines).lines;
+          select.innerHTML = `<option value="">Choose an Order Line</option>${renderOptions(options)}`;
+        }
       }
+      renderTables();
+      return true;
+    } catch {
+      if (request === discoveryRequest) count.value = "Could not find Order Lines. Try again.";
+      return false;
     }
-    tables.innerHTML = renderDemandTables(projectDemandTables(state.preview, page.lines));
   };
-  search.addEventListener("input", () => showPage(0));
-  status.addEventListener("change", () => showPage(0));
-  previous.addEventListener("click", () => showPage(page.index - 1));
-  next.addEventListener("click", () => showPage(page.index + 1));
-  showPage(0, true);
+  search.addEventListener("input", () => {
+    void showPage(0);
+  });
+  status.addEventListener("change", () => {
+    void showPage(0);
+  });
+  previous.addEventListener("click", () => {
+    void showPage(page.index - 1);
+  });
+  next.addEventListener("click", () => {
+    void showPage(page.index + 1);
+  });
+  renderEditor();
 
   const setBusy = (value: boolean) => {
     busy = value;
@@ -94,19 +134,17 @@ export async function mountServiceScheduling(
     }
   };
 
-  const load = async (range: DemandRange | null): Promise<boolean> => {
+  const loadDemand = async (range: DemandRange): Promise<boolean> => {
     try {
       const result = await execute(SERVICE_PREVIEW_CONTRACT, range);
       if (result.outcome === "rejected") {
         demandStatus.value = result.reason;
         return false;
       }
-      state = { ...state, preview: result.preview, range };
-      if (!dirty) {
-        state = selectScheduleLine(state, state.selectedLineId ?? 0);
-      }
-      showPage(page.index, !dirty);
-      demandStatus.value = range === null ? "" : "Preview updated.";
+      demand = result.preview;
+      state = { ...state, range };
+      renderTables();
+      demandStatus.value = "Preview updated.";
       return true;
     } catch {
       demandStatus.value = "Could not load Service Scheduling. Try Preview demand again.";
@@ -114,11 +152,13 @@ export async function mountServiceScheduling(
     }
   };
 
-  async function refresh(range = state.range): Promise<boolean> {
+  async function refresh(): Promise<boolean> {
     if (busy) return false;
     setBusy(true);
     try {
-      return await load(range);
+      const found = await showPage(page.index, true);
+      const loaded = state.range === null || (await loadDemand(state.range));
+      return found && loaded;
     } finally {
       setBusy(false);
     }
@@ -171,7 +211,8 @@ export async function mountServiceScheduling(
         onSaved(result.schedule.revision !== command.expectedRevision);
         state = acceptSchedule(state, result.schedule);
         dirty = false;
-        await load(state.range);
+        await showPage(page.index, true);
+        if (state.range !== null) await loadDemand(state.range);
         scheduleStatus.value = "Schedule saved.";
       } catch {
         scheduleStatus.value = "Could not save the schedule. Try again.";
@@ -182,8 +223,12 @@ export async function mountServiceScheduling(
   });
   filter.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (busy) return;
     const field = read(filter);
-    void refresh({ from: field("from"), through: field("through") });
+    setBusy(true);
+    void loadDemand({ from: field("from"), through: field("through") }).finally(() =>
+      setBusy(false),
+    );
   });
   await refresh();
   return { refresh, hasUnsaved: () => dirty || busy };

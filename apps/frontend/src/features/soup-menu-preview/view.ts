@@ -4,7 +4,7 @@ import type { projectSoupDraft, projectSoupOptions, projectSoupTotals } from "./
 
 type Options = ReturnType<typeof projectSoupOptions>;
 
-function options(items: Options["recipes"]): string {
+export function soupOptions(items: Options["recipes"]): string {
   return items
     .map(({ value, label }) => `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`)
     .join("");
@@ -22,10 +22,14 @@ export function renderSoupPreview(): string {
 function recipientInputs(lines: Options["lines"], field: "first" | "second"): string {
   const second = field === "second";
   return `
+    <label>${second ? "Find second menu Order Line" : "Find menu Order Line"}
+      <input type="search" data-soup-line-search="${field}">
+    </label>
+    <output data-soup-search-status="${field}" role="status"></output>
     <label><span id="soup-${field}-line-label">${second ? "Second Menu Order Line" : "Menu Order Line"}</span>
       <select name="${field}-lineId" aria-labelledby="soup-${field}-line-label" required>
         <option value="">Choose an Order Line</option>
-        ${options(lines)}
+        ${soupOptions(lines)}
       </select>
     </label>
     <label>${second ? "Second Week 2 start date" : "Week 2 start date"} <input type="date" name="${field}-weekTwoStart" aria-describedby="soup-week-help"></label>
@@ -34,11 +38,11 @@ function recipientInputs(lines: Options["lines"], field: "first" | "second"): st
 }
 
 export function renderSoupForm(model: Options): string {
-  const recipes = options(model.recipes);
+  const recipes = soupOptions(model.recipes);
   return `<form>
     <fieldset>
       <legend>Soup for one Service Date</legend>
-      <small>Only confirmed schedules appear here. Close and reopen this preview after saving a schedule.</small>
+      <small>Search confirmed schedules by Order number, line ID, SKU, or recipient.</small>
       <label>Menu Service Date <input type="date" name="date" required></label>
       ${recipientInputs(model.lines, "first")}
       <small id="soup-week-help">Enter the confirmed Week 2 start for the recipient. This date classifies their Week 2 start.</small>

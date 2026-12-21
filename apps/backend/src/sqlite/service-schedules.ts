@@ -6,7 +6,7 @@ import {
 } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
-type ScheduleRow = {
+export type ScheduleRow = {
   line_id: number;
   customer_id: string;
   first_service_date: string;
@@ -15,7 +15,7 @@ type ScheduleRow = {
   revision: number;
 };
 
-function mapSchedule(row: ScheduleRow): ServiceSchedule {
+export function mapSchedule(row: ScheduleRow): ServiceSchedule {
   const schedule = {
     lineId: row.line_id,
     customerId: row.customer_id,

@@ -1,6 +1,6 @@
 import {
-  findScheduleLines,
-  type ScheduleFilter,
+  SCHEDULE_PAGE_SIZE,
+  type ScheduleDiscoveryPage,
   type DemandRow,
   type ScheduleCustomer,
   type ScheduleLine,
@@ -26,25 +26,13 @@ const STATUS_LABEL: Readonly<Record<DemandRow["status"], string>> = {
   empty: "No demand",
 };
 
-export function projectLinePage(
-  preview: ServicePreview,
-  search: string,
-  status: ScheduleFilter,
-  page: number,
-) {
-  const matches = findScheduleLines(preview, search, status);
-  const size = 25;
-  const last = Math.max(0, Math.ceil(matches.length / size) - 1);
-  const index = Math.max(0, Math.min(last, page));
-  const start = index * size;
-  const lines = matches.slice(start, start + size);
+export function projectLinePage({ lines, page: index, total }: ScheduleDiscoveryPage) {
+  const start = index * SCHEDULE_PAGE_SIZE;
   return {
     lines,
     index,
-    last,
-    count: matches.length
-      ? `${start + 1}–${start + lines.length} of ${matches.length}`
-      : "No matching lines",
+    last: Math.max(0, Math.ceil(total / SCHEDULE_PAGE_SIZE) - 1),
+    count: total ? `${start + 1}–${start + lines.length} of ${total}` : "No matching lines",
   };
 }
 
@@ -55,7 +43,7 @@ export function projectScheduleEditor(state: SchedulingState, visible = state.pr
   const verified = purchase && "days" in purchase ? purchase.days : null;
   return {
     lines: [
-      ...(selected && !visible.includes(selected)
+      ...(selected && !visible.some((line) => line.lineId === selected.lineId)
         ? [
             {
               value: String(selected.lineId),

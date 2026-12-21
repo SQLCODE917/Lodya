@@ -152,10 +152,10 @@ export async function saveServiceSchedule(
     : reject(STALE_SCHEDULE);
 }
 
-function unresolvedLine(
+export function scheduleLineIssue(
   purchase: PurchasedDays,
   quantity: number,
-  schedule: ServiceSchedule | null,
+  schedule: Pick<ServiceSchedule, "deliveryAllowance"> | null,
 ): string | null {
   if (purchase.kind === "payment") return PAYMENT;
   if ("days" in purchase) {
@@ -228,90 +228,82 @@ function demandOn(day: number, lines: readonly ScheduleLine[]): readonly DemandR
   return rows.length === 0 ? [{ ...empty, status: "empty" }] : rows;
 }
 
-export async function previewServiceDemand(
-  range: DemandRange | null,
-  orders: OrderLedgerPort,
-  customers: Pick<CustomerDaysPort, "list">,
-  schedules: ServiceSchedulePort,
-): Promise<ServicePreviewResult> {
-  if (range !== null && (!validServiceDate(range.from) || !validServiceDate(range.through))) {
-    return { outcome: "rejected", reason: "Enter both dates for the demand preview." };
-  }
-  const days = range === null ? 0 : dateNumber(range.through) - dateNumber(range.from) + 1;
-  if (range !== null && (days < 1 || days > MAX_PREVIEW_DAYS)) {
-    return { outcome: "rejected", reason: "Choose an inclusive date range of 1 to 31 days." };
-  }
-  const [ledger, recipients] = await Promise.all([orders.list(), customers.list()]);
-  const rules = schedules.packageRules();
-  const byLine = new Map(schedules.list().map((schedule) => [schedule.lineId, schedule]));
-  const lines = ledger.flatMap(({ orderNumber, firstName, lastName, lines }) =>
-    lines.map(({ sourceRow: lineId, sku, productName, quantity, recurringCustomerName }) => {
-      const schedule = byLine.get(lineId) ?? null;
-      const purchase = resolvePurchasedDays(rules.get(lineId), quantity);
-      return {
-        lineId,
-        orderNumber,
-        orderName: [firstName, lastName, recurringCustomerName].filter(Boolean).join(" "),
-        sku,
-        productName,
-        quantity,
-        schedule,
-        purchase,
-        unresolved: unresolvedLine(purchase, quantity, schedule),
-      };
-    }),
-  );
-  lines.sort((a, b) => a.lineId - b.lineId);
-  const confirmed = lines.filter((line) => line.unresolved === null);
-  const demand =
-    range === null
-      ? []
-      : Array.from({ length: days }, (_, index) => dateNumber(range.from) + index).flatMap((day) =>
-          demandOn(day, confirmed),
-        );
+export type ScheduleFilter = "all" | "review" | "confirmed";
+export const SCHEDULE_PAGE_SIZE = 25;
+
+export type ScheduleDiscoveryQuery = Readonly<{
+  search: string;
+  status: ScheduleFilter;
+  page: number;
+  selectedLineId: number | null;
+}>;
+
+export type ScheduleDiscoveryPage = Readonly<{
+  lines: readonly ScheduleLine[];
+  total: number;
+  page: number;
+  selected: ScheduleLine | null;
+}>;
+
+export type ScheduleDiscovery = ScheduleDiscoveryPage &
+  Readonly<{
+    customers: readonly ScheduleCustomer[];
+  }>;
+
+export interface ScheduleReadPort {
+  discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage;
+  candidates(through: string): readonly ScheduleLine[];
+  exact(lineIds: readonly number[]): readonly ScheduleLine[];
+}
+
+export function projectScheduleLine(
+  line: Omit<ScheduleLine, "purchase" | "unresolved">,
+  rule: PackageRule | undefined,
+): ScheduleLine {
+  const purchase = resolvePurchasedDays(rule, line.quantity);
   return {
-    outcome: "ready",
-    preview: {
-      customers: [...recipients]
-        .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
-        .map(({ customerId, displayName }) => ({ customerId, displayName })),
-      lines,
-      demand,
-    },
+    ...line,
+    purchase,
+    unresolved: scheduleLineIssue(purchase, line.quantity, line.schedule),
   };
 }
 
-export type ScheduleFilter = "all" | "review" | "confirmed";
+async function scheduleCustomers(
+  port: Pick<CustomerDaysPort, "list">,
+): Promise<readonly ScheduleCustomer[]> {
+  return [...(await port.list())]
+    .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
+    .map(({ customerId, displayName }) => ({ customerId, displayName }));
+}
 
-export function findScheduleLines(
-  preview: ServicePreview,
-  search: string,
-  status: ScheduleFilter,
-): readonly ScheduleLine[] {
-  const query = search.trim().toLowerCase();
-  const names = new Map(
-    preview.customers.map((customer) => [customer.customerId, customer.displayName]),
+export async function discoverScheduleLines(
+  query: ScheduleDiscoveryQuery,
+  customers: Pick<CustomerDaysPort, "list">,
+  reads: Pick<ScheduleReadPort, "discover">,
+): Promise<ScheduleDiscovery> {
+  const found = reads.discover({ ...query, search: query.search.trim().toLowerCase() });
+  return { ...found, customers: await scheduleCustomers(customers) };
+}
+
+export async function previewServiceDemand(
+  range: DemandRange,
+  customers: Pick<CustomerDaysPort, "list">,
+  reads: Pick<ScheduleReadPort, "candidates">,
+): Promise<ServicePreviewResult> {
+  if (!validServiceDate(range.from) || !validServiceDate(range.through))
+    return { outcome: "rejected", reason: "Enter both dates for the demand preview." };
+  const from = dateNumber(range.from);
+  const days = dateNumber(range.through) - from + 1;
+  if (days < 1 || days > MAX_PREVIEW_DAYS)
+    return { outcome: "rejected", reason: "Choose an inclusive date range of 1 to 31 days." };
+
+  const lines = reads.candidates(range.through);
+  const confirmed = lines.filter((line) => line.unresolved === null);
+  const demand = Array.from({ length: days }, (_, index) => from + index).flatMap((day) =>
+    demandOn(day, confirmed),
   );
-  const matches = preview.lines.filter((line) => {
-    if (status === "review" && line.unresolved === null) return false;
-    if (status === "confirmed" && line.unresolved !== null) return false;
-    if (!query) return true;
-    const id = line.schedule?.customerId;
-    return [
-      line.orderNumber,
-      line.orderName,
-      line.sku,
-      line.productName,
-      String(line.lineId),
-      id,
-      id && names.get(id),
-    ].some((value) => value?.toLowerCase().includes(query));
-  });
-  if (!query) return matches;
-  function priority(line: ScheduleLine) {
-    if (line.orderNumber.toLowerCase() === query) return 0;
-    if (String(line.lineId) === query) return 1;
-    return 2;
-  }
-  return matches.sort((a, b) => priority(a) - priority(b));
+  return {
+    outcome: "ready",
+    preview: { customers: await scheduleCustomers(customers), lines, demand },
+  };
 }

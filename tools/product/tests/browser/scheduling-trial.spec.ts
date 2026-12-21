@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  SERVICE_PREVIEW_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   type ScheduleLine,
 } from "../../../../packages/core/dist/index.js";
 
@@ -28,66 +28,47 @@ function line(lineId: number, confirmed = false): ScheduleLine {
   };
 }
 async function showLines(page: Page, lines: ScheduleLine[]) {
-  await page.route(`**${SERVICE_PREVIEW_CONTRACT.path}`, (route) =>
-    route.fulfill(
-      SERVICE_PREVIEW_CONTRACT.encodeResponse({
-        outcome: "ready",
-        preview: {
-          lines,
-          demand: [],
-          customers: [
-            { customerId: "2", displayName: "River" },
-            { customerId: "3", displayName: "Lake" },
-          ],
-        },
+  await page.route(`**${SCHEDULE_DISCOVERY_CONTRACT.path}`, (route) => {
+    const query = route.request().postDataJSON();
+    const matches =
+      query.search === "missing"
+        ? []
+        : query.status === "confirmed"
+          ? lines.filter((line) => line.schedule !== null)
+          : lines;
+    return route.fulfill(
+      SCHEDULE_DISCOVERY_CONTRACT.encodeResponse({
+        lines: matches,
+        total: matches.length,
+        page: 0,
+        selected: lines.find((line) => line.lineId === query.selectedLineId) ?? null,
+        customers: [
+          { customerId: "2", displayName: "River" },
+          { customerId: "3", displayName: "Lake" },
+        ],
       }),
-    ),
-  );
+    );
+  });
   await page.goto("/#service-scheduling");
 }
 
-test("finds a last-page unknown package and a scheduled recipient across 5,302 lines", async ({
+test("retains an unsaved delivery allowance when the selected line is outside the filter", async ({
   page,
 }) => {
-  const lines = Array.from({ length: 5301 }, (_, i) => ({
-    ...line(i + 2, i === 0),
-    ...(i < 50 ? { sku: "BATCH-1234-TEST-5303" } : {}),
-  }));
-  lines.push({ ...line(5303), sku: "UNKNOWN-À", productName: "Unclassified package" });
-  await showLines(page, lines);
+  await showLines(page, [line(2), line(3, true)]);
   const search = page.getByRole("searchbox", { name: "Find orders" });
-  const filter = page.getByLabel("Schedule status");
   const select = page.getByLabel("Order Line", { exact: true });
-  const unresolved = page.getByRole("table", { name: "Unresolved Order Lines" });
-  await expect(page.getByText("1–25 of 5302")).toBeVisible();
-  await expect(select.locator("option")).toHaveCount(26);
-  await expect(unresolved.locator("tbody tr")).toHaveCount(24);
-  await page.getByRole("button", { name: "Next lines" }).click();
-  await expect(page.getByText("26–50 of 5302")).toBeVisible();
-  await filter.selectOption("review");
-  await search.fill("TEST-5303");
-  await expect(select.locator("option").nth(1)).toHaveAttribute("value", "5303");
-  await search.fill("1234");
-  await expect(select.locator("option").nth(1)).toHaveAttribute("value", "1234");
-  await search.fill(" unknown-à ");
-  await expect(unresolved).toContainText("Unclassified package");
-  await expect(select.locator("option")).toHaveCount(2);
-  await select.selectOption("5303");
-  await page.getByLabel("Confirmed deliveries").fill("7");
-  await search.fill("not-present");
-  await expect(page.getByText("No matching lines")).toBeVisible();
-  await expect(page.getByLabel("Confirmed deliveries")).toHaveValue("7");
-  await search.fill("TEST-5303");
-  await expect(unresolved).toContainText("UNKNOWN-À");
-  await search.fill("River");
-  await filter.selectOption("confirmed");
-  await expect(select.getByRole("option", { name: /TEST-2 ·/ })).toHaveCount(1);
+  const allowance = page.getByLabel("Confirmed deliveries");
   await select.selectOption("2");
-  await expect(page.getByLabel("Confirmed deliveries")).toHaveValue("3");
-  await page.getByText("Soup menu preview", { exact: true }).click();
-  await expect(page.getByLabel("Menu Order Line", { exact: true }).locator("option")).toHaveCount(
-    2,
-  );
+  await allowance.fill("7");
+  await search.fill("missing");
+  await expect(page.getByText("No matching lines")).toBeVisible();
+  await expect(select).toHaveValue("2");
+  await expect(allowance).toHaveValue("7");
+  await search.clear();
+  await page.getByLabel("Schedule status").selectOption("confirmed");
+  await select.selectOption("3");
+  await expect(allowance).toHaveValue("3");
 });
 
 test("uses verified package days without guessing ambiguous allocations or counting a payment", async ({

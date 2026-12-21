@@ -1,17 +1,15 @@
-import { findScheduleLines } from "@lodya/core";
-import type {
-  RecipeCatalogSnapshot,
-  ServicePreview,
-  SoupMenuDraft,
-  SoupMenuPair,
-} from "@lodya/core";
+import type { RecipeCatalogSnapshot, ScheduleLine, SoupMenuDraft, SoupMenuPair } from "@lodya/core";
 
-export function projectSoupOptions(service: ServicePreview, catalog: RecipeCatalogSnapshot) {
+export function projectSoupLines(lines: readonly ScheduleLine[]) {
+  return lines.map((line) => ({
+    value: String(line.lineId),
+    label: `${line.orderNumber} · ${line.sku} · line ${line.lineId}`,
+  }));
+}
+
+export function projectSoupOptions(lines: readonly ScheduleLine[], catalog: RecipeCatalogSnapshot) {
   return {
-    lines: findScheduleLines(service, "", "confirmed").map((line) => ({
-      value: String(line.lineId),
-      label: `${line.orderNumber} · ${line.sku} · line ${line.lineId}`,
-    })),
+    lines: projectSoupLines(lines),
     recipes: catalog.recipes.map((recipe) => ({
       value: recipe.sourceKey,
       label: `${recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey} (${recipe.sourceKey})`,

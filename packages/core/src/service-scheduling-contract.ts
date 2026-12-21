@@ -5,6 +5,9 @@ import {
   type DemandRow,
   type SaveServiceSchedule,
   type SaveServiceScheduleResult,
+  SCHEDULE_PAGE_SIZE,
+  type ScheduleDiscovery,
+  type ScheduleDiscoveryQuery,
   type ScheduleCustomer,
   type ScheduleLine,
   type ServicePreview,
@@ -68,8 +71,31 @@ export function isServiceSchedule(value: unknown): value is ServiceSchedule {
   });
 }
 
-function isDemandRange(value: unknown): value is DemandRange | null {
-  return value === null || fields(value, { from: text, through: text });
+function isDemandRange(value: unknown): value is DemandRange {
+  return fields(value, { from: text, through: text });
+}
+
+const nonnegative: Validator = (value) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function isDiscoveryQuery(value: unknown): value is ScheduleDiscoveryQuery {
+  return fields(value, {
+    search: text,
+    status: (status) => status === "all" || status === "review" || status === "confirmed",
+    page: nonnegative,
+    selectedLineId: optional(positiveInteger),
+  });
+}
+
+function isDiscovery(value: unknown): value is ScheduleDiscovery {
+  return fields(value, {
+    lines: (lines) =>
+      Array.isArray(lines) && lines.length <= SCHEDULE_PAGE_SIZE && lines.every(isScheduleLine),
+    page: nonnegative,
+    total: nonnegative,
+    selected: optional(isScheduleLine),
+    customers: list(isScheduleCustomer),
+  });
 }
 
 function isScheduleCustomer(value: unknown): value is ScheduleCustomer {
@@ -126,6 +152,14 @@ function isSaveResult(value: unknown): value is SaveServiceScheduleResult {
 function isPreviewResult(value: unknown): value is ServicePreviewResult {
   return fields(value, { outcome: literal("ready"), preview: isPreview }) || isRejection(value);
 }
+
+export const SCHEDULE_DISCOVERY_CONTRACT = jsonExchange(
+  "POST",
+  "/api/schedule-discovery",
+  "Schedule discovery",
+  isDiscoveryQuery,
+  isDiscovery,
+);
 
 export const SERVICE_PREVIEW_CONTRACT = jsonExchange(
   "POST",
