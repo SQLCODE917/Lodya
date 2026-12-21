@@ -20,6 +20,9 @@ It covers schedule changes across open tabs of one Local Runtime.
 The [protected freshness cases](../tools/product/tests/browser/soup-preview-freshness.spec.ts) use real schedule saves and delay an actual five-portion response.
 Commit `ad60f8f9f18db53e83610e6493739363178c4b09` records both cross-tab failures on the prior implementation.
 The freshness leaf protects cross-tab preview invalidation.
+Schedule Discovery now returns a bounded page and preserves exact Order Line lookup.
+Dated Demand and Soup resolve every candidate schedule independently of that page.
+The new leaf records the baseline and revised SQLite reads on the same synthetic fixture.
 
 ## Inline Editing Iteration
 
@@ -422,6 +425,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
 | [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
 | [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) | Same-origin schedule notices clear soup previews and discard older responses |
+| [Schedule Discovery and Dated Demand](2026-12-21-schedule-discovery.md) | Bounded Order Line discovery and schedule-first dated reads that preserve unselected overlaps |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 

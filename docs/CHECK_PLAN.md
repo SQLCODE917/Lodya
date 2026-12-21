@@ -70,7 +70,9 @@
 - Verify ordinary edits, pair toggles, and saves immediately clear soup previews in the same tab.
 - Verify a saved revision change clears another tab's preview and an old real response cannot restore it.
 - Verify unsaved edits and unchanged revisions preserve the other tab's preview.
-- Verify search, paging, unknown package review and saved recipient filters with over 5,000 lines.
+- Run `npx playwright test schedule-discovery.spec.ts` after building.
+- Verify bounded search and paging reach a historical unknown and an exact confirmed Soup line across 5,302 synthetic lines.
+- Verify discovery paging and unrelated unscheduled lines preserve demand, and an unselected overlapping schedule withholds soup totals.
 - Verify S2 shows separate totals for separate Recipes and withholds totals when a placement is incomplete.
 - Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.

@@ -36,8 +36,8 @@ export function projectLinePage({ lines, page: index, total }: ScheduleDiscovery
   };
 }
 
-export function projectScheduleEditor(state: SchedulingState, visible = state.preview.lines) {
-  const selected = state.preview.lines.find((line) => line.lineId === state.selectedLineId);
+export function projectScheduleEditor(state: SchedulingState, visible = state.lines) {
+  const selected = state.lines.find((line) => line.lineId === state.selectedLineId);
   const schedule = selected?.schedule;
   const purchase = selected?.purchase;
   const verified = purchase && "days" in purchase ? purchase.days : null;
@@ -58,7 +58,7 @@ export function projectScheduleEditor(state: SchedulingState, visible = state.pr
         selected: line.lineId === state.selectedLineId,
       })),
     ],
-    recipients: state.preview.customers.map((customer) => ({
+    recipients: state.customers.map((customer) => ({
       value: customer.customerId,
       label: customerLabel(customer),
       selected: customer.customerId === schedule?.customerId,

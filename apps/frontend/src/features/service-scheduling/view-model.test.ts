@@ -38,7 +38,12 @@ const preview = {
 
 it("projects the saved recipient by local ID and shows package and day together", () => {
   expect(
-    projectScheduleEditor({ preview, range: null, selectedLineId: 2, expectedRevision: 3 }),
+    projectScheduleEditor({
+      customers: preview.customers,
+      lines: preview.lines,
+      selectedLineId: 2,
+      expectedRevision: 3,
+    }),
   ).toMatchObject({
     recipients: [
       { label: "Recipient (recipient-a)", selected: false },
@@ -93,7 +98,12 @@ it("pages lines and maintains the selected schedule across filters", () => {
   expect(result.count).toEqual("No matching lines");
   expect(
     projectScheduleEditor(
-      { preview, range: null, selectedLineId: 2, expectedRevision: 3 },
+      {
+        customers: preview.customers,
+        lines: preview.lines,
+        selectedLineId: 2,
+        expectedRevision: 3,
+      },
       result.lines,
     ).lines[0],
   ).toMatchObject({ value: "2", selected: true });

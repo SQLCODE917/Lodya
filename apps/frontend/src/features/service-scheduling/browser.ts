@@ -3,6 +3,7 @@ import {
   SCHEDULE_DISCOVERY_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   type DemandRange,
+  type ServicePreview,
 } from "@lodya/core";
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
 import {
@@ -49,7 +50,8 @@ export async function mountServiceScheduling(
   let dirty = false;
   let busy = false;
   let page = projectLinePage({ lines: [], page: 0, total: 0, selected: null });
-  let demand = state.preview;
+  let demand: ServicePreview = { customers: [], lines: [], demand: [] };
+  let range: DemandRange | null = null;
   let discoveryRequest = 0;
   const renderTables = () => {
     tables.innerHTML = renderDemandTables(projectDemandTables(demand, page.lines));
@@ -81,16 +83,14 @@ export async function mountServiceScheduling(
         selectedLineId,
       });
       if (request !== discoveryRequest) return false;
-      const previousSelection = state.preview.lines.find(
-        (line) => line.lineId === state.selectedLineId,
-      );
+      const previousSelection = state.lines.find((line) => line.lineId === state.selectedLineId);
       const selected =
         state.selectedLineId === selectedLineId && !dirty ? result.selected : previousSelection;
       const lines =
         selected && !result.lines.some((line) => line.lineId === selected.lineId)
           ? [...result.lines, selected]
           : result.lines;
-      state = { ...state, preview: { ...state.preview, customers: result.customers, lines } };
+      state = { ...state, customers: result.customers, lines };
       if (!dirty && rebuild) state = selectScheduleLine(state, state.selectedLineId ?? 0);
       page = projectLinePage(result);
       previous.disabled = page.index === 0;
@@ -134,15 +134,15 @@ export async function mountServiceScheduling(
     }
   };
 
-  const loadDemand = async (range: DemandRange): Promise<boolean> => {
+  const loadDemand = async (requestedRange: DemandRange): Promise<boolean> => {
     try {
-      const result = await execute(SERVICE_PREVIEW_CONTRACT, range);
+      const result = await execute(SERVICE_PREVIEW_CONTRACT, requestedRange);
       if (result.outcome === "rejected") {
         demandStatus.value = result.reason;
         return false;
       }
       demand = result.preview;
-      state = { ...state, range };
+      range = requestedRange;
       renderTables();
       demandStatus.value = "Preview updated.";
       return true;
@@ -157,7 +157,7 @@ export async function mountServiceScheduling(
     setBusy(true);
     try {
       const found = await showPage(page.index, true);
-      const loaded = state.range === null || (await loadDemand(state.range));
+      const loaded = range === null || (await loadDemand(range));
       return found && loaded;
     } finally {
       setBusy(false);
@@ -212,7 +212,7 @@ export async function mountServiceScheduling(
         state = acceptSchedule(state, result.schedule);
         dirty = false;
         await showPage(page.index, true);
-        if (state.range !== null) await loadDemand(state.range);
+        if (range !== null) await loadDemand(range);
         scheduleStatus.value = "Schedule saved.";
       } catch {
         scheduleStatus.value = "Could not save the schedule. Try again.";

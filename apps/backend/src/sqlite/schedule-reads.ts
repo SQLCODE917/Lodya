@@ -100,13 +100,15 @@ export class SqliteScheduleReads implements ScheduleReadPort {
       total: number;
     };
     const page = Math.min(query.page, Math.max(0, Math.ceil(total / SCHEDULE_PAGE_SIZE) - 1));
+    const ranking =
+      query.search === ""
+        ? "l.source_row"
+        : `CASE
+          WHEN schedule_fold(l.order_number) = :search THEN 0
+          WHEN CAST(l.source_row AS TEXT) = :search THEN 1
+          ELSE 2 END, l.source_row`;
     const rows = this.database
-      .prepare(`${SELECT_LINE} ${filter}
-      ORDER BY CASE
-        WHEN schedule_fold(l.order_number) = :search THEN 0
-        WHEN CAST(l.source_row AS TEXT) = :search THEN 1
-        ELSE 2 END, l.source_row
-      LIMIT :limit OFFSET :offset`)
+      .prepare(`${SELECT_LINE} ${filter} ORDER BY ${ranking} LIMIT :limit OFFSET :offset`)
       .all({ ...bindings, limit: SCHEDULE_PAGE_SIZE, offset: page * SCHEDULE_PAGE_SIZE });
     const lines = (rows as unknown as ReadRow[]).map((row) => this.map(row));
     const selected =

@@ -1,26 +1,26 @@
 import type {
-  DemandRange,
   SaveServiceSchedule,
-  ServicePreview,
+  ScheduleCustomer,
+  ScheduleLine,
   ServiceSchedule,
 } from "@lodya/core";
 
 export type SchedulingState = Readonly<{
-  preview: ServicePreview;
-  range: DemandRange | null;
+  customers: readonly ScheduleCustomer[];
+  lines: readonly ScheduleLine[];
   selectedLineId: number | null;
   expectedRevision: number | null;
 }>;
 
 export const INITIAL_SCHEDULING_STATE: SchedulingState = {
-  preview: { customers: [], lines: [], demand: [] },
-  range: null,
+  customers: [],
+  lines: [],
   selectedLineId: null,
   expectedRevision: null,
 };
 
 export function selectScheduleLine(state: SchedulingState, lineId: number): SchedulingState {
-  const line = state.preview.lines.find((line) => line.lineId === lineId);
+  const line = state.lines.find((line) => line.lineId === lineId);
   return {
     ...state,
     selectedLineId: line?.lineId ?? null,

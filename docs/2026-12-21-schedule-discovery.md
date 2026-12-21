@@ -61,8 +61,8 @@ The split adds zero stored records.
 
 ## APIs / Interfaces
 
-Discovery returns a page, total match count, Customers, and the retained selection when requested.
-Dated Demand takes a date range and returns candidate line labels, Customers, and dated rows.
+POST `/api/schedule-discovery` returns a page, total match count, Customers, and the retained selection when requested.
+POST `/api/dated-demand` requires a date range and returns candidate line labels, Customers, and dated rows.
 Soup resolves demand using the same dated query.
 Soup uses exact lookups for selected lines absent from the candidates.
 
@@ -82,6 +82,28 @@ Soup uses exact lookups for selected lines absent from the candidates.
 - An unselected overlapping line blocks soup totals.
 - The measurement compares rows returned by SQLite and projected by the runtime on the same synthetic database.
 
+## Verification Evidence
+
+The [protected browser cases](../tools/product/tests/browser/schedule-discovery.spec.ts) use the built Frontend, disposable SQLite, and the Local Runtime.
+On the prior implementation at red commit `4019eb823ccefc8a678c03d34d017362111e2ed8`, historical review and the overlap case passed, and the exact Soup selection case failed at the missing “Find menu Order Line” search field.
+Both passed at green commit `32a8d4b8a700b0434e924bed10d5ff94dfbb16c7` with the same protected test blob `8dbcd9303daa9588b7a2795999161fc8a30e0aa5`.
+A deliberate selected-IDs-only Soup read made the overlap case fail again.
+Dated Demand still showed the overlapping third line while the faulty Soup preview showed five portions.
+
+The benchmark used the same 5,302 Order Line seed, 5,302 Orders, two Customers, and three schedules at both checkpoints.
+The runtime counted rows returned by SQLite statement executions and Order Line DTOs projected by the read path.
+The baseline sent its full discovery result once and searched it in the browser.
+
+| Read | SQLite rows before | SQLite rows after | Order Line DTOs before → after |
+| --- | ---: | ---: | ---: |
+| Initial discovery | 10,609 | 28 | 5,302 → 25 |
+| Exact late confirmed line or late unknown | Included in initial discovery | 4 per search | 5,302 in initial discovery → 1 per search |
+| Dated Demand for January 8 | 10,609 | 4 | 5,302 → 2 |
+| Soup preview for January 8 | 10,611 | 6 | 5,302 → 2 |
+
+Both dated reads found two deliveries before the third schedule was moved into the date.
+The final candidate query plan scans Service Schedules and looks up their Order Lines and Orders by key.
+
 ## Reference Implementations
 
 - [Service Scheduling](2026-12-21-service-scheduling.md) defines purchase and delivery rules.
@@ -89,6 +111,9 @@ Soup uses exact lookups for selected lines absent from the candidates.
 
 ## Constraints and Halt Conditions
 
-Substring matching and counting can scan the discovery candidates in SQLite.
+Discovery counts still scan Order Lines in SQLite.
+Nonempty searches can sort matches in a temporary B-tree, and status filters invoke the shared Core classification as a SQLite function.
 Started historical schedules can remain dated candidates because skipped dates affect expiry.
+The Customer list and eligible Soup Recipe catalog are still read in full.
+The separate Order Ledger view and schedule save still read the full ledger.
 The next leaf owns entitlement consolidation.

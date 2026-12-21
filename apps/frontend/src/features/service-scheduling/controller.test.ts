@@ -18,23 +18,19 @@ it("saves only the selected Order Line and keeps the accepted revision for retri
   const state = selectScheduleLine(
     {
       ...INITIAL_SCHEDULING_STATE,
-      preview: {
-        customers: [],
-        lines: [
-          {
-            lineId: 2,
-            orderNumber: "SYNTHETIC-2",
-            productName: "Meal Package",
-            sku: "PACKAGE",
-            quantity: 1,
-            purchase: { kind: "unknown" },
-            orderName: "Test Buyer",
-            schedule: null,
-            unresolved: "Unconfirmed",
-          },
-        ],
-        demand: [],
-      },
+      lines: [
+        {
+          lineId: 2,
+          orderNumber: "SYNTHETIC-2",
+          productName: "Meal Package",
+          sku: "PACKAGE",
+          quantity: 1,
+          purchase: { kind: "unknown" },
+          orderName: "Test Buyer",
+          schedule: null,
+          unresolved: "Unconfirmed",
+        },
+      ],
     },
     2,
   );
