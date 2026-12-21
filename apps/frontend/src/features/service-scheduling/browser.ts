@@ -34,16 +34,15 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
   };
   renderEditor();
 
-  function setBusy(value: boolean) {
+  const setBusy = (value: boolean) => {
     busy = value;
     for (const form of [editor, filter]) {
-      const fieldset = form?.querySelector("fieldset");
+      const fieldset = form.querySelector("fieldset");
       if (fieldset) fieldset.disabled = value;
     }
-  }
+  };
 
-  async function load(range: DemandRange | null): Promise<boolean> {
-    if (!demandStatus || !tables) return false;
+  const load = async (range: DemandRange | null): Promise<boolean> => {
     try {
       const result = await execute(SERVICE_PREVIEW_CONTRACT, range);
       if (result.outcome === "rejected") {
@@ -62,7 +61,7 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
       demandStatus.value = "Could not load Service Scheduling. Try Preview demand again.";
       return false;
     }
-  }
+  };
 
   async function refresh(range = state.range): Promise<boolean> {
     if (busy) return false;

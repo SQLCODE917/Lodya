@@ -187,6 +187,17 @@
   max-width: 32rem;
 }
 
+.application [data-schedule-editor] fieldset {
+  min-inline-size: 0;
+}
+
+.application [data-schedule-editor] select,
+.application [data-schedule-editor] textarea {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin-inline-start: 0;
+}
+
 .application [data-table-frame] {
   max-width: 100%;
   margin-inline: 0;

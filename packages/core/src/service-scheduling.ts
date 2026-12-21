@@ -73,9 +73,8 @@ export function validServiceDate(date: string): boolean {
   return !date.startsWith("0000") && validCalendarDate(date);
 }
 
-function sameSchedule(previous: ServiceSchedule | null, values: Omit<ServiceSchedule, "revision">) {
+function sameSchedule(previous: ServiceSchedule, values: Omit<ServiceSchedule, "revision">) {
   return (
-    previous !== null &&
     previous.customerId === values.customerId &&
     previous.firstServiceDate === values.firstServiceDate &&
     previous.deliveryAllowance === values.deliveryAllowance &&
@@ -137,7 +136,11 @@ function unresolvedLine(quantity: number, schedule: ServiceSchedule | null): str
   return schedule.deliveryAllowance === null ? "Delivery allowance unconfirmed" : null;
 }
 
-function scheduledDay(date: string, day: number, line: ScheduleLine): DemandRow | null {
+function scheduledDay(
+  date: string,
+  day: number,
+  line: ScheduleLine,
+): (DemandRow & { customerId: string }) | null {
   const schedule = line.schedule;
   if (schedule === null || schedule.deliveryAllowance === null || date < schedule.firstServiceDate)
     return null;
@@ -162,31 +165,30 @@ function demandOn(day: number, lines: readonly ScheduleLine[]): readonly DemandR
   const empty = { date, customerId: null, lineIds: [], mealPlanDay: null };
   if (weekday(day) === 0) return [{ ...empty, status: "sunday" }];
 
-  const deliveries = new Map<string, DemandRow[]>();
+  const deliveries = new Map<string, DemandRow>();
   const skipped: DemandRow[] = [];
   for (const line of lines) {
     const row = scheduledDay(date, day, line);
-    if (row === null || row.customerId === null) continue;
+    if (row === null) continue;
     if (row.status === "skipped") {
       skipped.push(row);
-    } else {
-      const group = deliveries.get(row.customerId) ?? [];
-      group.push(row);
-      deliveries.set(row.customerId, group);
+      continue;
     }
+    const earlier = deliveries.get(row.customerId);
+    deliveries.set(
+      row.customerId,
+      earlier === undefined
+        ? row
+        : {
+            ...row,
+            lineIds: [...earlier.lineIds, ...row.lineIds],
+            mealPlanDay: null,
+            status: "overlap",
+          },
+    );
   }
-  const rows = [...deliveries.values()].map(([first, ...others]) => {
-    if (first === undefined) throw new Error("Expected at least one delivery in the group.");
-    return others.length === 0
-      ? first
-      : {
-          ...first,
-          lineIds: [first, ...others].flatMap((row) => row.lineIds),
-          mealPlanDay: null,
-          status: "overlap" as const,
-        };
-  });
-  return rows.length || skipped.length ? [...rows, ...skipped] : [{ ...empty, status: "empty" }];
+  const rows = [...deliveries.values(), ...skipped];
+  return rows.length === 0 ? [{ ...empty, status: "empty" }] : rows;
 }
 
 export async function previewServiceDemand(
@@ -218,6 +220,7 @@ export async function previewServiceDemand(
       };
     }),
   );
+  lines.sort((a, b) => a.lineId - b.lineId);
   const confirmed = lines.filter((line) => line.unresolved === null);
   const demand =
     range === null
@@ -228,7 +231,9 @@ export async function previewServiceDemand(
   return {
     outcome: "ready",
     preview: {
-      customers: recipients.map(({ customerId, displayName }) => ({ customerId, displayName })),
+      customers: [...recipients]
+        .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
+        .map(({ customerId, displayName }) => ({ customerId, displayName })),
       lines,
       demand,
     },

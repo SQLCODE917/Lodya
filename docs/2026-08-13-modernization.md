@@ -411,6 +411,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Inline Customer Days](2026-10-14-inline-customer-days.md) | Whole-Customer saves through the shared editor |
 | [Inline Menu Assignments](2026-10-14-inline-menu-assignments.md) | Optional dishes and Display Groups through the shared editor |
 | [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
+| [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 
@@ -437,6 +438,7 @@ The team will not write later TDDs before the current slice produces evidence.
 Workbook Parity and all five inline-editing slices are complete.
 
 Service Scheduling and Dated Demand is the accepted first Order to Menu Planning leaf.
+The feature branch is ready for Ferro to verify against the reviewed design.
 
 ### Order to Menu Planning
 
@@ -524,6 +526,9 @@ Use its verified demand as the input for the generator's first leaf.
 
 ### Protected business acceptance scenarios
 
+A1 and A2 are the protected scenarios for the scheduling leaf.
+The generator and approval scenarios remain candidates.
+
 Use synthetic Customers, receipts, menus, and Recipes.
 Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
 Use the built manual importer for the purchase journey.
@@ -555,12 +560,10 @@ The thread requests shared menus for multiple postpartum weeks but does not defi
 Do not infer those rules from assistant-generated menus or impose a new restriction on within-rotation repeats without confirmation.
 The four-delivery mapping is synthetic. Confirm one real package source before choosing the production mapping.
 
-For the first red-green-refactor cycle, move A1 and A2 into the accepted scheduling leaf and automate them first.
-Keep potential generator scenarios out of that leaf.
-Check that the harness can import the receipt and that the base runtime passes its existing checks.
-Record the first failing assertion and show that it fails for missing dated scheduling behavior, not test setup.
-Implement the smallest visible scheduling workflow that satisfies the tests.
-Run the same tests after refactoring without changing their business assertions.
+The [protected browser tests](../tools/product/tests/browser/service-scheduling.spec.ts) exercise the manual importer and the built Local Runtime with disposable SQLite.
+The baseline shows one ledger receipt after two imports.
+Commit `e96e1e79920e0ba91f381aabfd073dea0805c487` records A1 and A2 failing at the absent Service Scheduling link.
+Both scenarios pass without assertion changes after implementation.
 For later leaves, prove that changing a business rule makes the expected scenario fail.
 Examples include advancing over the skipped day, comparing an unserved draft, or using calendar weekday for soup eligibility.
 
@@ -595,8 +598,11 @@ Neither view maps a postpartum purchase unit to the number of deliveries, covere
 Keep real unmapped packages unresolved until the Kitchen User confirms one representative package source.
 Use the synthetic mapping to verify that one purchased unit can grant four deliveries without assigning real entitlements.
 
-Packet 0B is ready without app writes.
-Packets 1A–1D belong to the [accepted scheduling leaf](2026-12-21-service-scheduling.md).
+The [scheduling leaf](2026-12-21-service-scheduling.md) includes the synthetic shadow roster for packet 0B.
+Packets 1A–1C pass with synthetic Orders and Customers.
+Packet 1D preserves the protected tests and awaits a private roster from the Kitchen User.
+Ferro reviews the feature branch before the team chooses a generator packet.
+The generator needs confirmed slot and portion coverage from a real package source.
 Accept the generator and approval leaves in order using evidence from the preceding leaf.
 Re-estimate or split any packet that no longer fits one clear outcome.
 Do not treat the estimates as an unattended duration or spend authorization.
