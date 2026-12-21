@@ -32,6 +32,11 @@ const workflows = createWorkflowRegistry({
   orders: ["healthy-meals", "free-tastings", "service-scheduling"],
 });
 const invalidateSoup = mountSoupMenuPreview(document, execute);
+const scheduleChanges =
+  typeof BroadcastChannel === "function"
+    ? new BroadcastChannel("lodya:service-schedule-changes")
+    : null;
+scheduleChanges?.addEventListener("message", () => invalidateSoup("remote-schedule"));
 const hooks = (source: string) => ({
   accepted: () => {
     if (["orders", "recipes", "customer-days"].includes(source)) invalidateSoup();
@@ -66,6 +71,7 @@ void mountHealthyMeals(document, execute).then((handle) =>
 void mountFreeTastings(document, execute).then((handle) =>
   workflows.register("free-tastings", handle),
 );
-void mountServiceScheduling(document, execute, invalidateSoup).then((handle) =>
-  workflows.register("service-scheduling", handle),
-);
+void mountServiceScheduling(document, execute, (revisionChanged) => {
+  invalidateSoup();
+  if (revisionChanged) scheduleChanges?.postMessage(null);
+}).then((handle) => workflows.register("service-scheduling", handle));

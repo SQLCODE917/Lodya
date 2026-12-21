@@ -132,8 +132,13 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
       if (request === revision) submit.disabled = false;
     }
   });
-  return () => {
-    if (formRegion.childElementCount) invalidate();
+  return (source: "local" | "remote-schedule" = "local") => {
+    if (!formRegion.childElementCount) return;
+    if (source === "remote-schedule" && !status.value) return;
+    invalidate();
+    if (source === "remote-schedule") {
+      status.value = "A schedule changed in another tab. Preview again.";
+    }
   };
 }
 /* v8 ignore stop */

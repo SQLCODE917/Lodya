@@ -22,7 +22,7 @@ import {
 export async function mountServiceScheduling(
   root: ParentNode,
   execute: NetworkExecutor,
-  onSaved: () => void,
+  onSaved: (revisionChanged: boolean) => void,
 ) {
   const container = root.querySelector<HTMLElement>("#service-scheduling-view");
   if (container === null) return null;
@@ -168,7 +168,7 @@ export async function mountServiceScheduling(
           scheduleStatus.value = result.reason;
           return;
         }
-        onSaved();
+        onSaved(result.schedule.revision !== command.expectedRevision);
         state = acceptSchedule(state, result.schedule);
         dirty = false;
         await load(state.range);
