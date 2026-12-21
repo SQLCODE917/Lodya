@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { expect, it } from "vitest";
 import { readPackageRules } from "./package-rules.js";
-import { SqliteServiceSchedules } from "./sqlite/service-schedules.js";
+import { SqliteScheduleReads } from "./sqlite/schedule-reads.js";
 import { openDatabase } from "./sqlite/open-database.js";
 
 it("matches private rules only to exact Squarespace SKUs and rejects ambiguous configuration", async () => {
@@ -34,8 +34,17 @@ it("matches private rules only to exact Squarespace SKUs and rejects ambiguous c
       INSERT INTO order_lines (source_row,order_number,quantity,product_name,sku)
       VALUES (2,'2',5,'Package','TRIAL'), (3,'manual:3',5,'Package','TRIAL'), (4,'2',5,'Package','trial');
    `);
-    const store = new SqliteServiceSchedules(db, await readPackageRules(file));
-    expect(store.packageRules()).toEqual(new Map([[2, entry.rule]]));
+    const reads = new SqliteScheduleReads(db, await readPackageRules(file));
+    expect(reads.exact([2, 3, 4]).map(({ entitlement }) => entitlement.evidence)).toEqual([
+      {
+        origin: "squarespace",
+        quantity: 5,
+        rule: entry.rule,
+        purchase: { kind: "quantity", days: 5 },
+      },
+      { origin: "manual", quantity: 5, rule: null, purchase: { kind: "unknown" } },
+      { origin: "squarespace", quantity: 5, rule: null, purchase: { kind: "unknown" } },
+    ]);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

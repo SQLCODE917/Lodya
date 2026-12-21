@@ -593,14 +593,16 @@ it("imports distinct purchases and payments and grants only verified service day
       return result.value;
     }
     const { lines } = await discover("");
-    expect(lines.map((l) => [l.sku, l.purchase])).toEqual([
+    expect(lines.map((l) => [l.sku, l.entitlement.evidence.purchase])).toEqual([
       ["RESERVE", { kind: "fixed", days: 30 }],
       ["BALANCE", { kind: "payment" }],
       ["DAY", { kind: "quantity", days: 7 }],
       ["UNVERIFIED", { kind: "unknown" }],
       ["UNVERIFIED", { kind: "ambiguous" }],
     ]);
-    expect(lines.every((l) => l.schedule === null && l.unresolved !== null)).toBe(true);
+    expect(lines.every((l) => l.schedule === null && l.entitlement.status !== "confirmed")).toBe(
+      true,
+    );
     const save = async (sku: string, customerId: string, deliveryAllowance: number) => {
       const line = lines.find((l) => l.sku === sku);
       if (!line) throw Error("Missing test purchase.");

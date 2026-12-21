@@ -245,7 +245,7 @@ export function createApiHandler(
         const result = parsed.ok
           ? SAVE_SERVICE_SCHEDULE_CONTRACT.encodeResponse(
               await writes.enqueue(() =>
-                saveServiceSchedule(parsed.value, orderLedger, customerDays, serviceSchedules),
+                saveServiceSchedule(parsed.value, scheduleReads, customerDays, serviceSchedules),
               ),
             )
           : diagnosticResponse(parsed.diagnostic, SAVE_SERVICE_SCHEDULE_CONTRACT.allowedMethods);

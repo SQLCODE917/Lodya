@@ -7,7 +7,13 @@ const line = {
   productName: "Meal Package",
   sku: "PACKAGE",
   quantity: 1,
-  purchase: { kind: "unknown" },
+  entitlement: {
+    evidence: { origin: "manual", quantity: 1, rule: null, purchase: { kind: "unknown" } },
+    requiresAllocation: false,
+    status: "confirmed",
+    days: 4,
+    reason: null,
+  },
   orderName: "Test Buyer",
   schedule: {
     lineId: 2,
@@ -17,7 +23,6 @@ const line = {
     skippedDates: ["2027-01-09"],
     revision: 3,
   },
-  unresolved: null,
 } as const;
 const preview = {
   customers: [
@@ -73,7 +78,17 @@ it("projects the saved recipient by local ID and shows package and day together"
 it("projects a conflict with its source lines and exposes unresolved quantities", () => {
   const tables = projectDemandTables({
     ...preview,
-    lines: [{ ...line, quantity: 2, unresolved: "Allocation required" }],
+    lines: [
+      {
+        ...line,
+        entitlement: {
+          ...line.entitlement,
+          status: "review",
+          days: null,
+          reason: "Allocation required",
+        },
+      },
+    ],
     demand: [
       {
         date: "2027-01-08",

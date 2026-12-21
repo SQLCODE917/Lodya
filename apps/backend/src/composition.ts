@@ -56,7 +56,7 @@ export async function openLodyaApplication(
       menuPositions,
       runtimeState,
       fetchPurchases,
-      new SqliteServiceSchedules(database, packageRules),
+      new SqliteServiceSchedules(database),
       new SqliteScheduleReads(database, packageRules),
       logger,
       writes,

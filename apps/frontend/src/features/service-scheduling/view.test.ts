@@ -11,7 +11,7 @@ it("renders explicit forms with accessible labels and escapes Order Line values"
     allowance: "",
     skips: "",
     selected: true,
-    multipleUnits: false,
+    confirmation: "",
     payment: false,
     verified: false,
     source: "",

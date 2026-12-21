@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { ORDER_INTAKE_SCHEMA_VERSION, runMigrations } from "./migrations.js";
 import { openDatabase } from "./open-database.js";
+import { SqliteScheduleReads } from "./schedule-reads.js";
 import { SqliteServiceSchedules } from "./service-schedules.js";
 
 const proposed: ServiceSchedule = {
@@ -33,20 +34,20 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
     `);
     runMigrations(database);
     const store = new SqliteServiceSchedules(database);
-    expect(store.list()).toEqual([]);
-    expect(store.find(2)).toBeNull();
+    const reads = new SqliteScheduleReads(database);
+    expect(reads.exact([2])[0]?.schedule).toBeNull();
     expect(() => store.save({ ...proposed, lineId: 9 }, null)).toThrow(/FOREIGN KEY/);
     expect(() => store.save({ ...proposed, customerId: "missing" }, null)).toThrow(/FOREIGN KEY/);
     expect(store.save(proposed, null)).toBe(true);
     expect(store.save({ ...proposed, deliveryAllowance: 9 }, null)).toBe(false);
-    expect(store.find(2)).toEqual(proposed);
+    expect(reads.exact([2])[0]?.schedule).toEqual(proposed);
 
     using reopened = await openDatabase(path);
     const secondStore = new SqliteServiceSchedules(reopened);
     const updated = { ...proposed, deliveryAllowance: 4, revision: 2 };
     expect(secondStore.save(updated, 1)).toBe(true);
     expect(store.save({ ...updated, deliveryAllowance: 9 }, 1)).toBe(false);
-    expect(store.list()).toEqual([updated]);
+    expect(reads.exact([2])[0]?.schedule).toEqual(updated);
     expect(
       reopened.prepare("SELECT friday FROM customers WHERE customer_id = 'recipient'").get(),
     ).toEqual({ friday: 8 });

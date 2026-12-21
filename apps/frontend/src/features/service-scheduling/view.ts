@@ -41,9 +41,9 @@ export function renderScheduleEditor(model: Editor): string {
       </label>
       <small id="delivery-allowance-help">${model.verified ? escapeHtml(model.source) : model.payment ? "" : "Confirm 1–40 delivery days for this recipient. Leave blank if unknown."}</small>
       ${
-        canSave && model.multipleUnits
+        canSave && model.confirmation
           ? `<label data-allocation hidden>
-        <input type="checkbox" name="allocationConfirmed"> I confirmed the total days for this recipient
+        <input type="checkbox" name="allocationConfirmed"> ${escapeHtml(model.confirmation)}
       </label>`
           : ""
       }

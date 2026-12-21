@@ -65,7 +65,7 @@ function prepareSoupDraft(
   const { demand, lines, customers: recipients } = preview;
   const line = lines.find((line) => line.lineId === query.lineId);
   if (line === undefined) return reject("Choose an existing Order Line.");
-  if (line.unresolved !== null) return reject(line.unresolved);
+  if (line.entitlement.reason !== null) return reject(line.entitlement.reason);
   const delivery = demand.find((row) => row.lineIds.includes(query.lineId));
   if (delivery?.status === "overlap")
     return reject("Overlapping schedules require review for this Service Date.");

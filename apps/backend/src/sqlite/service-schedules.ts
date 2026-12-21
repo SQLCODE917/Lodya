@@ -1,9 +1,4 @@
-import {
-  isServiceSchedule,
-  type PackageRule,
-  type ServiceSchedule,
-  type ServiceSchedulePort,
-} from "@lodya/core";
+import { isServiceSchedule, type ServiceSchedule, type ServiceSchedulePort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 export type ScheduleRow = {
@@ -29,38 +24,7 @@ export function mapSchedule(row: ScheduleRow): ServiceSchedule {
 }
 
 export class SqliteServiceSchedules implements ServiceSchedulePort {
-  constructor(
-    private readonly database: DatabaseSync,
-    private readonly rules: ReadonlyMap<string, PackageRule> = new Map(),
-  ) {}
-
-  packageRules(): ReadonlyMap<number, PackageRule> {
-    const byLine = new Map<number, PackageRule>();
-    if (!this.rules.size) return byLine;
-    const rows = this.database
-      .prepare(`
-      SELECT source_row, sku FROM order_lines JOIN orders USING (order_number)
-      WHERE origin = 'squarespace'
-    `)
-      .iterate();
-    for (const row of rows) {
-      const rule = this.rules.get(String(row.sku));
-      if (rule) byLine.set(Number(row.source_row), rule);
-    }
-    return byLine;
-  }
-
-  list(): readonly ServiceSchedule[] {
-    const rows = this.database.prepare("SELECT * FROM service_schedules ORDER BY line_id").all();
-    return (rows as unknown as ScheduleRow[]).map(mapSchedule);
-  }
-
-  find(lineId: number): ServiceSchedule | null {
-    const row = this.database
-      .prepare("SELECT * FROM service_schedules WHERE line_id = ?")
-      .get(lineId);
-    return row === undefined ? null : mapSchedule(row as ScheduleRow);
-  }
+  constructor(private readonly database: DatabaseSync) {}
 
   save(schedule: ServiceSchedule, expectedRevision: number | null): boolean {
     const values = [

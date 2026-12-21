@@ -1,4 +1,4 @@
-import { isPurchasedDays } from "./purchased-days.js";
+import { isPackageRule, isPurchasedDays, MAX_SERVICE_DAYS } from "./purchased-days.js";
 import { jsonExchange } from "./network-contract.js";
 import {
   type DemandRange,
@@ -102,6 +102,38 @@ function isScheduleCustomer(value: unknown): value is ScheduleCustomer {
   return fields(value, { customerId: text, displayName: text });
 }
 
+function isEntitlement(value: unknown): boolean {
+  if (typeof value !== "object" || value === null || !("status" in value)) return false;
+  const evidence: Validator = (candidate) =>
+    fields(candidate, {
+      origin: (origin) => origin === "workbook" || origin === "manual" || origin === "squarespace",
+      rule: optional(isPackageRule),
+      purchase: isPurchasedDays,
+      quantity: positiveInteger,
+    });
+  const shaped = { evidence, requiresAllocation: (flag: unknown) => typeof flag === "boolean" };
+  if (value.status === "confirmed")
+    return fields(value, {
+      ...shaped,
+      status: literal("confirmed"),
+      days: (days) => typeof days === "number" && positiveInteger(days) && days <= MAX_SERVICE_DAYS,
+      reason: (reason) => reason === null,
+    });
+  if (value.status === "payment")
+    return fields(value, {
+      ...shaped,
+      status: literal("payment"),
+      days: (days) => days === 0,
+      reason: text,
+    });
+  return fields(value, {
+    ...shaped,
+    status: (status) => status === "review" || status === "conflict" || status === "rejected",
+    days: (days) => days === null,
+    reason: text,
+  });
+}
+
 function isScheduleLine(value: unknown): value is ScheduleLine {
   return fields(value, {
     lineId: positiveInteger,
@@ -110,9 +142,8 @@ function isScheduleLine(value: unknown): value is ScheduleLine {
     sku: text,
     productName: text,
     quantity: positiveInteger,
-    purchase: isPurchasedDays,
+    entitlement: isEntitlement,
     schedule: optional(isServiceSchedule),
-    unresolved: optional(text),
   });
 }
 

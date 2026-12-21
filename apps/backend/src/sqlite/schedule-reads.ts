@@ -1,9 +1,9 @@
 import {
   type PackageRule,
-  projectScheduleLine,
-  resolvePurchasedDays,
+  decideScheduleEntitlement,
+  schedulePurchaseEvidence,
   SCHEDULE_PAGE_SIZE,
-  scheduleLineIssue,
+  type SchedulePurchaseOrigin,
   type ScheduleDiscoveryPage,
   type ScheduleDiscoveryQuery,
   type ScheduleLine,
@@ -32,7 +32,7 @@ type LedgerFields = Readonly<{
   sku: string;
   product_name: string;
   quantity: number;
-  origin: string;
+  origin: SchedulePurchaseOrigin;
 }>;
 
 type ReadRow = LedgerFields & (ScheduleRow | { readonly line_id: null });
@@ -64,33 +64,53 @@ export class SqliteScheduleReads implements ScheduleReadPort {
       "schedule_needs_review",
       { deterministic: true },
       (origin, sku, quantity, scheduleId, allowance) => {
-        const purchase = resolvePurchasedDays(this.rule(origin, sku), Number(quantity));
-        const schedule =
+        const decision = this.entitlement(
+          origin as SchedulePurchaseOrigin,
+          String(sku),
+          Number(quantity),
           scheduleId === null
-            ? null
-            : { deliveryAllowance: allowance === null ? null : Number(allowance) };
-        return Number(scheduleLineIssue(purchase, Number(quantity), schedule) !== null);
+            ? { kind: "unscheduled" }
+            : {
+                kind: "saved",
+                allowance: allowance === null ? null : Number(allowance),
+              },
+        );
+        return Number(decision.status !== "confirmed");
       },
     );
   }
 
-  private rule(origin: unknown, sku: unknown): PackageRule | undefined {
-    return origin === "squarespace" ? this.rules.get(String(sku)) : undefined;
+  private entitlement(
+    origin: SchedulePurchaseOrigin,
+    sku: string,
+    quantity: number,
+    input: Parameters<typeof decideScheduleEntitlement>[1],
+  ) {
+    return decideScheduleEntitlement(
+      schedulePurchaseEvidence(origin, sku, quantity, this.rules),
+      input,
+    );
   }
 
   private map(row: ReadRow): ScheduleLine {
-    return projectScheduleLine(
-      {
-        lineId: row.source_row,
-        orderNumber: row.order_number,
-        orderName: row.order_name,
-        sku: row.sku,
-        productName: row.product_name,
-        quantity: row.quantity,
-        schedule: row.line_id === null ? null : mapSchedule(row),
-      },
-      this.rule(row.origin, row.sku),
-    );
+    const schedule = row.line_id === null ? null : mapSchedule(row);
+    return {
+      lineId: row.source_row,
+      orderNumber: row.order_number,
+      orderName: row.order_name,
+      sku: row.sku,
+      productName: row.product_name,
+      quantity: row.quantity,
+      schedule,
+      entitlement: this.entitlement(
+        row.origin,
+        row.sku,
+        row.quantity,
+        schedule === null
+          ? { kind: "unscheduled" }
+          : { kind: "saved", allowance: schedule.deliveryAllowance },
+      ),
+    };
   }
 
   discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage {

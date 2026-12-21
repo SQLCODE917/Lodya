@@ -1,18 +1,21 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   SCHEDULE_DISCOVERY_CONTRACT,
+  decideScheduleEntitlement,
+  schedulePurchaseEvidence,
+  type PackageRule,
   type ScheduleLine,
 } from "../../../../packages/core/dist/index.js";
 
 const date = "2027-01-08";
-function line(lineId: number, confirmed = false): ScheduleLine {
+function line(lineId: number, confirmed = false, quantity = 1, rule?: PackageRule): ScheduleLine {
+  const sku = `SKU-${lineId}`;
   return {
     lineId,
+    sku,
+    quantity,
     orderNumber: `TEST-${lineId}`,
-    sku: `SKU-${lineId}`,
     productName: "Meal",
-    quantity: 1,
-    purchase: { kind: "unknown" },
     orderName: "Test Buyer",
     schedule: confirmed
       ? {
@@ -24,7 +27,10 @@ function line(lineId: number, confirmed = false): ScheduleLine {
           revision: 1,
         }
       : null,
-    unresolved: confirmed ? null : "Recipient and entitlement unconfirmed",
+    entitlement: decideScheduleEntitlement(
+      schedulePurchaseEvidence("squarespace", sku, quantity, new Map(rule ? [[sku, rule]] : [])),
+      confirmed ? { kind: "saved", allowance: 3 } : { kind: "unscheduled" },
+    ),
   };
 }
 async function showLines(page: Page, lines: ScheduleLine[]) {
@@ -34,7 +40,7 @@ async function showLines(page: Page, lines: ScheduleLine[]) {
       query.search === "missing"
         ? []
         : query.status === "confirmed"
-          ? lines.filter((line) => line.schedule !== null)
+          ? lines.filter((line) => line.entitlement.status === "confirmed")
           : lines;
     return route.fulfill(
       SCHEDULE_DISCOVERY_CONTRACT.encodeResponse({
@@ -75,15 +81,11 @@ test("uses verified package days without guessing ambiguous allocations or count
   page,
 }) => {
   await showLines(page, [
-    { ...line(2), purchase: { kind: "fixed", days: 30 } },
-    { ...line(3), quantity: 7, purchase: { kind: "quantity", days: 7 } },
-    { ...line(6), quantity: 7 },
-    { ...line(4), quantity: 10, purchase: { kind: "ambiguous" } },
-    {
-      ...line(5),
-      purchase: { kind: "payment" },
-      unresolved: "Balance payments grant no additional deliveries.",
-    },
+    line(2, false, 1, { kind: "fixed", days: 30 }),
+    line(3, false, 7, { kind: "quantity", min: 3, max: 10 }),
+    line(6, false, 7),
+    line(4, false, 10, { kind: "quantity", min: 3, max: 7 }),
+    line(5, false, 1, { kind: "payment" }),
   ]);
   const select = page.getByLabel("Order Line", { exact: true });
   const count = page.getByLabel("Confirmed deliveries");

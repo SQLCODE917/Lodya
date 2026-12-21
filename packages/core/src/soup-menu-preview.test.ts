@@ -2,7 +2,8 @@ import { expect, it, vi } from "vitest";
 import { buildCustomerSeed } from "./customer-days.js";
 import { buildOrderSeed } from "./order-ledger.js";
 import { buildRecipeSeed } from "./recipe-seed.js";
-import { projectScheduleLine, type ServiceSchedule } from "./service-scheduling.js";
+import { decideScheduleEntitlement, schedulePurchaseEvidence } from "./purchased-days.js";
+import type { ScheduleLine, ServiceSchedule } from "./service-scheduling.js";
 import {
   previewSoupMenu,
   type SoupMenuQuery,
@@ -97,22 +98,26 @@ function runPreview(
   subscribed: readonly ServiceSchedule[],
   readOrders = () => orders,
 ) {
-  const lines = () =>
+  const lines = (): ScheduleLine[] =>
     readOrders().flatMap((order) =>
-      order.lines.map((line) =>
-        projectScheduleLine(
-          {
-            lineId: line.sourceRow,
-            orderNumber: order.orderNumber,
-            orderName: order.firstName,
-            sku: line.sku,
-            productName: line.productName,
-            quantity: line.quantity,
-            schedule: subscribed.find((schedule) => schedule.lineId === line.sourceRow) ?? null,
-          },
-          undefined,
-        ),
-      ),
+      order.lines.map((line) => {
+        const schedule = subscribed.find((entry) => entry.lineId === line.sourceRow) ?? null;
+        return {
+          lineId: line.sourceRow,
+          orderNumber: order.orderNumber,
+          orderName: order.firstName,
+          sku: line.sku,
+          productName: line.productName,
+          quantity: line.quantity,
+          schedule,
+          entitlement: decideScheduleEntitlement(
+            schedulePurchaseEvidence("manual", line.sku, line.quantity, new Map()),
+            schedule === null
+              ? { kind: "unscheduled" }
+              : { kind: "saved", allowance: schedule.deliveryAllowance },
+          ),
+        };
+      }),
     );
   return previewSoupMenu(
     input,

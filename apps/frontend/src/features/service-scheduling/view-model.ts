@@ -39,7 +39,8 @@ export function projectLinePage({ lines, page: index, total }: ScheduleDiscovery
 export function projectScheduleEditor(state: SchedulingState, visible = state.lines) {
   const selected = state.lines.find((line) => line.lineId === state.selectedLineId);
   const schedule = selected?.schedule;
-  const purchase = selected?.purchase;
+  const entitlement = selected?.entitlement;
+  const purchase = entitlement?.evidence.purchase;
   const verified = purchase && "days" in purchase ? purchase.days : null;
   return {
     lines: [
@@ -64,13 +65,20 @@ export function projectScheduleEditor(state: SchedulingState, visible = state.li
       selected: customer.customerId === schedule?.customerId,
     })),
     product: selected?.productName ?? "",
-    unresolved: selected?.unresolved ?? "",
+    unresolved: entitlement?.reason ?? "",
     start: schedule?.firstServiceDate ?? "",
     allowance: String(verified ?? schedule?.deliveryAllowance ?? ""),
     skips: schedule?.skippedDates.join("\n") ?? "",
     selected: selected !== undefined,
-    multipleUnits: verified === null && selected !== undefined && selected.quantity !== 1,
-    payment: purchase?.kind === "payment",
+    confirmation:
+      entitlement?.status === "conflict"
+        ? schedule?.deliveryAllowance == null
+          ? `I reviewed the verified allowance of ${verified} deliveries`
+          : `I reviewed the change from ${schedule.deliveryAllowance} to ${verified} deliveries`
+        : entitlement?.requiresAllocation
+          ? "I confirmed the total days for this recipient"
+          : "",
+    payment: entitlement?.status === "payment",
     verified: verified !== null,
     source:
       purchase?.kind === "fixed" ? "Days included in this package." : "Purchased quantity in days.",
@@ -94,9 +102,9 @@ export function projectDemandTables(preview: ServicePreview, visible = preview.l
       warning: row.status === "overlap",
     })),
     unresolved: visible.flatMap((line) =>
-      line.unresolved === null
+      line.entitlement.reason === null
         ? []
-        : [{ cells: [lineLabel(line), line.productName, line.unresolved], warning: false }],
+        : [{ cells: [lineLabel(line), line.productName, line.entitlement.reason], warning: false }],
     ),
   };
 }

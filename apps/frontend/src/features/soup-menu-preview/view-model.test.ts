@@ -11,10 +11,15 @@ it("presents the catalog identity and keeps delivery day and Menu Week separate"
           sku: "SOUP",
           productName: "Synthetic",
           quantity: 1,
-          purchase: { kind: "unknown" },
+          entitlement: {
+            evidence: { origin: "manual", quantity: 1, rule: null, purchase: { kind: "unknown" } },
+            requiresAllocation: false,
+            status: "confirmed",
+            days: 1,
+            reason: null,
+          },
           orderName: "Test Buyer",
           schedule: null,
-          unresolved: null,
         },
       ],
       {
