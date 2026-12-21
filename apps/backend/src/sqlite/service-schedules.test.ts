@@ -23,6 +23,7 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
   try {
     using database = await openDatabase(path);
     database.exec(`
+      DROP TABLE approved_soup_placements;
       DROP TABLE service_schedules;
       DELETE FROM schema_migrations WHERE version > ${ORDER_INTAKE_SCHEMA_VERSION};
       INSERT INTO customers (customer_id, display_name, first_source_row, friday)

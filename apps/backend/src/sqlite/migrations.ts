@@ -13,6 +13,7 @@ export const CUSTOMER_SCHEMA_VERSION = 4;
 export const MENU_SCHEMA_VERSION = 5;
 export const ORDER_INTAKE_SCHEMA_VERSION = 6;
 export const SERVICE_SCHEDULE_SCHEMA_VERSION = 7;
+export const APPROVED_SOUP_SCHEMA_VERSION = 8;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -170,6 +171,27 @@ const MIGRATIONS: readonly Migration[] = [
         skipped_dates TEXT NOT NULL CHECK (json_valid(skipped_dates) AND json_type(skipped_dates) = 'array'),
         revision INTEGER NOT NULL CHECK (revision > 0)
       );
+    `,
+  },
+  {
+    version: APPROVED_SOUP_SCHEMA_VERSION,
+    name: "approved_soup_placements",
+    sql: `
+      CREATE TABLE approved_soup_placements (
+        service_date TEXT NOT NULL,
+        customer_id TEXT NOT NULL REFERENCES customers(customer_id),
+        slot TEXT NOT NULL CHECK (slot = 'Soup'),
+        recipe_key TEXT NOT NULL REFERENCES recipes(source_key),
+        recipe_name TEXT NOT NULL,
+        portions INTEGER NOT NULL CHECK (portions BETWEEN 1 AND 9007199254740991),
+        unit TEXT NOT NULL CHECK (unit = 'portion'),
+        order_line_id INTEGER NOT NULL REFERENCES order_lines(source_row),
+        schedule_revision INTEGER NOT NULL CHECK (schedule_revision > 0),
+        meal_plan_day INTEGER NOT NULL CHECK (meal_plan_day > 0),
+        menu_week INTEGER NOT NULL CHECK (menu_week IN (1, 2)),
+        review_basis TEXT NOT NULL CHECK (json_valid(review_basis)),
+        PRIMARY KEY (service_date, customer_id, slot)
+      ) STRICT;
     `,
   },
 ];

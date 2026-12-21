@@ -673,6 +673,7 @@ describe("Local Runtime", () => {
         )
         .all(),
     ).toEqual([
+      { name: "approved_soup_placements" },
       { name: "customers" },
       { name: "editable_settings" },
       { name: "menu_assignments" },

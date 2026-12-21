@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import {
+  APPROVED_SOUP_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
   SOUP_MENU_PREVIEW_CONTRACT,
@@ -82,6 +83,10 @@ try {
     { customers: [], lines: [], total: 0, page: 0, selected: null },
   );
   const date = "2027-01-08";
+  assert.deepEqual(await exchange(origin, APPROVED_SOUP_CONTRACT, date), {
+    placements: [],
+    prep: [],
+  });
   assert.deepEqual(
     await exchange(origin, SERVICE_PREVIEW_CONTRACT, { from: date, through: date }),
     {
@@ -119,6 +124,7 @@ try {
       .all()
       .map(({ name }) => name),
     [
+      "approved_soup_placements",
       "customers",
       "editable_settings",
       "menu_assignments",
@@ -143,6 +149,10 @@ try {
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM menu_positions").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM menu_assignments").get().count, 0);
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM service_schedules").get().count, 0);
+  assert.equal(
+    database.prepare("SELECT COUNT(*) AS count FROM approved_soup_placements").get().count,
+    0,
+  );
   database.close();
 } finally {
   if (child.exitCode === null) child.kill("SIGKILL");

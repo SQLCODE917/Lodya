@@ -46,6 +46,10 @@ function isQuery(value: unknown): value is SoupMenuQuery | SoupMenuPairQuery {
   );
 }
 
+export function isSoupMenuPairQuery(value: unknown): value is SoupMenuPairQuery {
+  return isQuery(value) && "first" in value;
+}
+
 function recipe(value: unknown): boolean {
   return (
     record(value) &&
@@ -83,7 +87,10 @@ function portionTotal(value: unknown): boolean {
 function isResult(value: unknown): value is SoupMenuResponse {
   if (record(value) && value.outcome === "pair") {
     return (
-      Object.keys(value).length === 3 &&
+      ((Object.keys(value).length === 3 && !Object.hasOwn(value, "approval")) ||
+        (Object.keys(value).length === 4 &&
+          typeof value.approval === "string" &&
+          value.approval.length > 0)) &&
       Array.isArray(value.drafts) &&
       value.drafts.length === 2 &&
       value.drafts.every(isDraft) &&

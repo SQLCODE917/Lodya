@@ -1,4 +1,5 @@
 import {
+  APPROVE_SOUP_CONTRACT,
   LIST_RECIPES_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
   SOUP_MENU_PREVIEW_CONTRACT,
@@ -12,6 +13,7 @@ import {
   projectSoupTotals,
 } from "./view-model.js";
 import {
+  renderSoupApproval,
   renderSoupDraft,
   renderSoupForm,
   renderSoupPreview,
@@ -20,7 +22,11 @@ import {
 } from "./view.js";
 
 /* v8 ignore start -- The protected Playwright test exercises this adapter in the Local Runtime. */
-export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor) {
+export function mountSoupMenuPreview(
+  root: ParentNode,
+  execute: NetworkExecutor,
+  onApproved: (date: string) => void,
+) {
   const container = root.querySelector<HTMLElement>("#soup-menu-preview-view");
   if (container === null) return () => {};
   container.innerHTML = renderSoupPreview();
@@ -160,12 +166,10 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
     resultRegion.replaceChildren();
     status.value = "Preparing soup menu preview…";
     try {
-      const result = await execute(
-        SOUP_MENU_PREVIEW_CONTRACT,
-        fields.has("second-lineId")
-          ? { ...policy, first, second: recipient("second") }
-          : { ...policy, ...first },
-      );
+      const pair = fields.has("second-lineId")
+        ? { ...policy, first, second: recipient("second") }
+        : null;
+      const result = await execute(SOUP_MENU_PREVIEW_CONTRACT, pair ?? { ...policy, ...first });
       if (request !== revision) return;
       if (result.outcome === "rejected") {
         status.value = result.reason;
@@ -181,6 +185,32 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
             : result.totals.length === 1
               ? "Shared soup."
               : "Separate soups required.";
+        const review = result.approval;
+        if (pair !== null && review !== undefined) {
+          resultRegion.insertAdjacentHTML("beforeend", renderSoupApproval());
+          const approve = resultRegion.querySelector<HTMLButtonElement>("[data-approve-soup]");
+          approve?.addEventListener("click", async () => {
+            if (request !== revision || approve.disabled) return;
+            approve.disabled = true;
+            status.value = "Approving Soup placements…";
+            try {
+              const saved = await execute(APPROVE_SOUP_CONTRACT, { query: pair, review });
+              if (saved.outcome !== "rejected") onApproved(pair.date);
+              if (request !== revision) return;
+              status.value =
+                saved.outcome === "rejected"
+                  ? saved.reason
+                  : saved.outcome === "approved"
+                    ? "Soup placements approved."
+                    : "Soup placements were already approved.";
+            } catch {
+              if (request === revision)
+                status.value = "Could not approve Soup placements. Try again.";
+            } finally {
+              approve.disabled = false;
+            }
+          });
+        }
         return;
       }
       resultRegion.innerHTML = renderSoupDraft(projectSoupDraft(result.draft));

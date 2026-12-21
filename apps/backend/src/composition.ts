@@ -1,11 +1,17 @@
 import type { RequestListener } from "node:http";
 
-import type { OrderFetchReport, PackageRule } from "@lodya/core";
+import {
+  approveSoupMenu,
+  listApprovedSoup,
+  type OrderFetchReport,
+  type PackageRule,
+} from "@lodya/core";
 import { fetchOrders, type SquarespaceOptions } from "./orders/squarespace.js";
 import { SqliteOrderIntake } from "./sqlite/order-intake.js";
 import { createApiHandler } from "./api-handler.js";
 import { openDatabase } from "./sqlite/open-database.js";
 import { SqliteEditableSettings } from "./sqlite/editable-settings.js";
+import { SqliteApprovedSoup } from "./sqlite/approved-soup.js";
 import { SqliteScheduleReads } from "./sqlite/schedule-reads.js";
 import { SqliteServiceSchedules } from "./sqlite/service-schedules.js";
 import { SqliteCustomerDays } from "./sqlite/customer-days.js";
@@ -26,6 +32,7 @@ export async function openLodyaApplication(
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   squarespace: SquarespaceOptions = { apiKey: "" },
   packageRules?: ReadonlyMap<string, PackageRule>,
+  soupApprovalEnabled = false,
 ): Promise<LodyaApplication> {
   const database = await openDatabase(databasePath);
   const writes = new WriteQueue(logger);
@@ -35,6 +42,8 @@ export async function openLodyaApplication(
   const customerDays = new SqliteCustomerDays(database);
   const menuPositions = new SqliteMenuPositions(database);
   const runtimeState = new SqliteRuntimeState(database);
+  const scheduleReads = new SqliteScheduleReads(database, packageRules);
+  const approvedSoup = new SqliteApprovedSoup(database);
 
   let activeFetch: Promise<OrderFetchReport> | undefined;
   function fetchPurchases() {
@@ -57,7 +66,22 @@ export async function openLodyaApplication(
       runtimeState,
       fetchPurchases,
       new SqliteServiceSchedules(database),
-      new SqliteScheduleReads(database, packageRules),
+      scheduleReads,
+      {
+        enabled: soupApprovalEnabled,
+        approve: (command) =>
+          approvedSoup.transaction(() =>
+            approveSoupMenu(
+              command,
+              soupApprovalEnabled,
+              customerDays,
+              scheduleReads,
+              recipeCatalog,
+              approvedSoup,
+            ),
+          ),
+        list: (date) => listApprovedSoup(date, approvedSoup),
+      },
       logger,
       writes,
     ),

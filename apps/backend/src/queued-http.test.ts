@@ -145,6 +145,11 @@ describe("Queued HTTP writes", () => {
         candidates: () => [],
         exact: () => [],
       },
+      {
+        enabled: false,
+        approve: async () => ({ outcome: "rejected", reason: "No Soup mapping." }),
+        list: () => ({ placements: [], prep: [] }),
+      },
       logger,
       writes,
     );

@@ -20,6 +20,11 @@ import {
   discoverScheduleLines,
   type ScheduleReadPort,
   SOUP_MENU_PREVIEW_CONTRACT,
+  APPROVE_SOUP_CONTRACT,
+  APPROVED_SOUP_CONTRACT,
+  type ApproveSoupQuery,
+  type ApproveSoupResult,
+  type listApprovedSoup,
   previewSoupMenu,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   previewServiceDemand,
@@ -129,6 +134,11 @@ export function createApiHandler(
   fetchPurchases: OrderFetchPort,
   serviceSchedules: ServiceSchedulePort,
   scheduleReads: ScheduleReadPort,
+  approvedSoup: Readonly<{
+    enabled: boolean;
+    approve: (command: ApproveSoupQuery) => Promise<ApproveSoupResult>;
+    list: (date: string) => ReturnType<typeof listApprovedSoup>;
+  }>,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
 ): RequestListener {
@@ -234,9 +244,33 @@ export function createApiHandler(
         const parsed = SOUP_MENU_PREVIEW_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? SOUP_MENU_PREVIEW_CONTRACT.encodeResponse(
-              await previewSoupMenu(parsed.value, customerDays, scheduleReads, recipeCatalog),
+              await previewSoupMenu(
+                parsed.value,
+                customerDays,
+                scheduleReads,
+                recipeCatalog,
+                approvedSoup.enabled,
+              ),
             )
           : diagnosticResponse(parsed.diagnostic, SOUP_MENU_PREVIEW_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === APPROVE_SOUP_CONTRACT.path) {
+        const parsed = APPROVE_SOUP_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? APPROVE_SOUP_CONTRACT.encodeResponse(
+              await writes.enqueue(() => approvedSoup.approve(parsed.value)),
+            )
+          : diagnosticResponse(parsed.diagnostic, APPROVE_SOUP_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === APPROVED_SOUP_CONTRACT.path) {
+        const parsed = APPROVED_SOUP_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? APPROVED_SOUP_CONTRACT.encodeResponse(approvedSoup.list(parsed.value))
+          : diagnosticResponse(parsed.diagnostic, APPROVED_SOUP_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

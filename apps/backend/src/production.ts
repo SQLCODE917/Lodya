@@ -10,6 +10,7 @@ async function main(): Promise<void> {
   const runtime = await startLodyaRuntime({
     ...lodyaRuntimeConfiguration(),
     squarespace: squarespaceConfiguration(process.env),
+    soupApprovalEnabled: process.env.LODYA_SOUP_APPROVAL_UNIT === "portion",
     packageRules: await readPackageRules(process.env.LODYA_PACKAGE_RULES_FILE),
     logger,
   });

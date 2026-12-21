@@ -2,6 +2,7 @@ import { RUNTIME_STATUS_CONTRACT } from "@lodya/core";
 
 import { createFetchExecutor } from "../adapters/http/fetch-executor.js";
 import { createWorkflowRegistry } from "../adapters/browser/workflow-registry.js";
+import { mountApprovedSoup } from "../features/approved-soup/browser.js";
 import { mountApplicationNavigation } from "../features/application-navigation/browser.js";
 import { mountCustomerDays } from "../features/customer-days/browser.js";
 import { mountCustomerMenus } from "../features/customer-menus/browser.js";
@@ -31,7 +32,8 @@ const workflows = createWorkflowRegistry({
   settings: ["healthy-meals", "free-tastings"],
   orders: ["healthy-meals", "free-tastings", "service-scheduling"],
 });
-const invalidateSoup = mountSoupMenuPreview(document, execute);
+const refreshApprovedSoup = mountApprovedSoup(document, execute);
+const invalidateSoup = mountSoupMenuPreview(document, execute, refreshApprovedSoup);
 const scheduleChanges =
   typeof BroadcastChannel === "function"
     ? new BroadcastChannel("lodya:service-schedule-changes")

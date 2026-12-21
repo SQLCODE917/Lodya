@@ -49,6 +49,7 @@ export type SoupMenuPair = Readonly<{
   outcome: "pair";
   drafts: readonly [SoupMenuDraft, SoupMenuDraft];
   totals: readonly Readonly<{ recipe: SoupRecipe; portions: number }>[];
+  approval?: string;
 }>;
 
 export type SoupMenuResponse = SoupMenuResult | SoupMenuPair;
@@ -164,6 +165,7 @@ export async function previewSoupMenu(
   customers: Pick<CustomerDaysPort, "list">,
   reads: Pick<ScheduleReadPort, "candidates" | "exact">,
   catalog: Pick<RecipeCatalogPort, "list">,
+  approvalEnabled = false,
 ): Promise<SoupMenuResponse> {
   const { first: firstInput, second: secondInput } =
     "first" in query ? query : { first: query, second: null };
@@ -206,6 +208,28 @@ export async function previewSoupMenu(
           name: recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey,
         }))
     : [];
-  if (second !== null) return pairedSoupDraft(first.draft, second.draft, approvals, recipes);
+  if (second !== null) {
+    const pair = pairedSoupDraft(first.draft, second.draft, approvals, recipes);
+    if (!approvalEnabled || pair.outcome !== "pair" || pair.totals.length !== 1) return pair;
+    const revisions = select.map(
+      (id) => preview.lines.find((line) => line.lineId === id)?.schedule?.revision,
+    );
+    if (revisions.some((revision) => revision === undefined)) return pair;
+    const inputs = [firstInput, secondInput].map((input) =>
+      input === null
+        ? null
+        : [input.lineId, input.weekOneConfirmed, input.weekTwoStart, input.portions],
+    );
+    const approval = JSON.stringify([
+      "soup-portion-v1",
+      query.date,
+      inputs,
+      revisions,
+      pair.drafts,
+      [...approvals[1]].sort(),
+      [...approvals[2]].sort(),
+    ]);
+    return { ...pair, approval };
+  }
   return { outcome: "ready", draft: finishSoupDraft(first.draft, approvals, recipes) };
 }

@@ -95,3 +95,7 @@ export function renderSoupTotals(totals: ReturnType<typeof projectSoupTotals>): 
     rows: totals.map((cells) => renderRow(cells)),
   });
 }
+
+export function renderSoupApproval(): string {
+  return '<button type="button" data-approve-soup>Approve Soup placements</button>';
+}

@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  APPROVED_SOUP_SCHEMA_VERSION,
   CUSTOMER_SCHEMA_VERSION,
   MENU_SCHEMA_VERSION,
   ORDER_INTAKE_SCHEMA_VERSION,
@@ -64,6 +65,7 @@ describe("Recipe migrations", () => {
       { version: MENU_SCHEMA_VERSION, name: "menu_assignments" },
       { version: ORDER_INTAKE_SCHEMA_VERSION, name: "order_intake" },
       { version: SERVICE_SCHEDULE_SCHEMA_VERSION, name: "service_schedules" },
+      { version: APPROVED_SOUP_SCHEMA_VERSION, name: "approved_soup_placements" },
     ]);
     expect(
       database
