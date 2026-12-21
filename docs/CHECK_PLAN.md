@@ -17,6 +17,7 @@
 - Run `npm run check` for the complete repeatable repository check.
 - Run `npm run test:fixtures` without credentials to check the [Squarespace response contract](2026-12-21-squarespace-response-contract.md) offline.
 - Verify [Order scenarios](2026-12-21-representative-order-fixtures.md) by provider ID, including reordered lines, historical labels, package rules and redacted failures.
+- Verify [catalog relationships](2026-12-21-catalog-and-inventory-fixtures.md) against Order Lines, including historical variants, stock flags and missing gift card inventory.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
 - Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.

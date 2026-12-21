@@ -1,6 +1,6 @@
 # A3 · Catalog and inventory fixtures
 
-**Draft for review · 3 points · Depends on [A1](2026-12-21-squarespace-response-contract.md) and [A2](2026-12-21-representative-order-fixtures.md)**
+**Implemented · 3 points · Depends on [A1](2026-12-21-squarespace-response-contract.md) and [A2](2026-12-21-representative-order-fixtures.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A3 contributes to package AC-01 and AC-02.
@@ -11,8 +11,8 @@ A Kitchen User needs purchased meals to remain identifiable when the store chang
 A contributor needs examples that distinguish an older purchase from a broken link in the current catalog.
 
 A1 checks each response separately.
-Its sample puts all three products on the Meal Order page.
-The sample lacks products for several A2 purchases.
+A page can pass A1 even when an inventory row names the wrong product variant.
+A3 checks relationships across the four operations.
 A2 preserves a discontinued SKU and another SKU that now identifies a different variant.
 The [store sample](2026-12-21-squarespace-order-fidelity.md#evidence-behind-the-design) contains both cases.
 
@@ -22,7 +22,7 @@ An **inventory row** reports stock for one variant.
 The **catalog** comprises the fictional store pages, products and inventory rows for one store.
 A **historical line** is one of the two A2 Order Lines with a retired variant ID.
 
-### Planned flow
+### Fixture checks
 
 1. A contributor runs the fixture suite.
 2. The runner checks each response against A1.
@@ -66,8 +66,8 @@ Contributor -> Fixture runner -> A1 contract
                      +--------> A2 Order pages and expectations
 ```
 
-Repository tooling owns the examples and the comparisons.
-The planned A4 transport will serve the same responses.
+Repository tooling owns the examples and the [catalog checks](../tools/product/tests/fixtures/check-catalog.mjs).
+The planned [A4 transport](2026-12-21-shared-squarespace-transport.md) will serve the same responses.
 A5 will exercise the production adapter and SQLite.
 Core retains ownership of Healthy Meal selection.
 A3 changes no application behavior.
@@ -93,10 +93,10 @@ Independent A1 and A2 tests remain available.
 
 ## Data Model
 
-Extend the [store pages](../tools/product/fixtures/squarespace/catalog/store-pages/sample.json),
+The fixtures store [store pages](../tools/product/fixtures/squarespace/catalog/store-pages/sample.json),
 [products](../tools/product/fixtures/squarespace/catalog/products/sample.json)
-and [inventory](../tools/product/fixtures/squarespace/catalog/inventory/sample.json) in place.
-Keep the A1 examples for all three product types.
+and [inventory](../tools/product/fixtures/squarespace/catalog/inventory/sample.json) in separate responses.
+The catalog covers all three product types from A1.
 The existing [Order pages](../tools/product/fixtures/squarespace/orders/) own the purchase records.
 The [A2 expectations](../tools/product/tests/fixtures/order-scenarios.mjs) identify the two historical lines.
 Keep all test expectations outside the provider responses.

@@ -32,18 +32,24 @@ const history = "history.json";
 
 export const historicalLines = {
   discontinued: {
-    id: "line-502-a",
-    lineItemType: "PHYSICAL_PRODUCT",
-    productId: "p-retired",
-    variantId: "v-retired",
-    sku: "PAST-BOWL",
+    orderId: "order-502",
+    line: {
+      id: "line-502-a",
+      lineItemType: "PHYSICAL_PRODUCT",
+      productId: "p-retired",
+      variantId: "v-retired",
+      sku: "PAST-BOWL",
+    },
   },
   reusedSku: {
-    id: "line-503-a",
-    lineItemType: "PHYSICAL_PRODUCT",
-    productId: "p-former",
-    variantId: "v-former",
-    sku: bowl.sku,
+    orderId: "order-503",
+    line: {
+      id: "line-503-a",
+      lineItemType: "PHYSICAL_PRODUCT",
+      productId: "p-former",
+      variantId: "v-former",
+      sku: bowl.sku,
+    },
   },
 };
 
@@ -350,17 +356,17 @@ export const scenarios = [
     file: history,
     orders: [
       {
-        id: "order-502",
+        id: historicalLines.discontinued.orderId,
         paymentState: "REFUNDED",
         fulfillmentStatus: "FULFILLED",
         formSubmission: { [day]: "Monday 1/13" },
-        lineItems: [historicalLines.discontinued],
+        lineItems: [historicalLines.discontinued.line],
       },
       {
-        id: "order-503",
+        id: historicalLines.reusedSku.orderId,
         paymentState: "REFUNDED",
         fulfillmentStatus: "CANCELED",
-        lineItems: [historicalLines.reusedSku],
+        lineItems: [historicalLines.reusedSku.line],
       },
     ],
   },

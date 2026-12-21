@@ -5,7 +5,7 @@
       "type": "PHYSICAL",
       "name": "Rice bowl",
       "description": "Rice bowl",
-      "isVisible": true,
+      "isVisible": false,
       "storePageId": "page-1",
       "url": "https://store.example.test/meal-order/physical",
       "urlSlug": "physical",
@@ -26,7 +26,7 @@
       "seoOptions": null,
       "createdOn": "2026-02-02T14:00:00.000Z",
       "modifiedOn": "2026-02-02T14:00:00.000Z",
-      "variantAttributes": [],
+      "variantAttributes": ["Size"],
       "variants": [
         {
           "id": "v-physical",
@@ -47,7 +47,46 @@
             "quantity": 0,
             "unlimited": false
           },
-          "attributes": {},
+          "attributes": {
+            "Size": "Regular"
+          },
+          "gtin": null,
+          "mpn": null,
+          "shippingMeasurements": {
+            "dimensions": {
+              "width": 6,
+              "height": 2,
+              "length": 6,
+              "unit": "INCH"
+            },
+            "weight": {
+              "value": 1,
+              "unit": "POUND"
+            }
+          }
+        },
+        {
+          "id": "v-large",
+          "sku": "PHYSICAL-2",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "12.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {
+            "Size": "Large"
+          },
           "gtin": null,
           "mpn": null,
           "shippingMeasurements": {
@@ -71,8 +110,8 @@
       "name": "Delivery service",
       "description": "Delivery service",
       "isVisible": true,
-      "storePageId": "page-1",
-      "url": "https://store.example.test/meal-order/service",
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/service",
       "urlSlug": "service",
       "images": [],
       "tags": [],
@@ -110,8 +149,8 @@
       "name": "Gift card",
       "description": "Gift card",
       "isVisible": true,
-      "storePageId": "page-1",
-      "url": "https://store.example.test/meal-order/gift_card",
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/gift_card",
       "urlSlug": "gift_card",
       "images": [],
       "tags": [],
@@ -127,6 +166,282 @@
             "basePrice": {
               "currency": "USD",
               "value": "50.00"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-free",
+      "type": "SERVICE",
+      "name": "Free tasting",
+      "description": "Free tasting",
+      "isVisible": true,
+      "storePageId": "page-2",
+      "url": "https://store.example.test/tastings/free",
+      "urlSlug": "free",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2024-01-10T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-free",
+          "sku": "TASTE-FREE",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "p-day",
+      "type": "SERVICE",
+      "name": "One-day tasting",
+      "description": "One-day tasting",
+      "isVisible": true,
+      "storePageId": "page-2",
+      "url": "https://store.example.test/tastings/day",
+      "urlSlug": "day",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-day",
+          "sku": "TASTE-DAY",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "35.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "p-reserve",
+      "type": "SERVICE",
+      "name": "Postpartum 30 days reservation",
+      "description": "Postpartum 30 days reservation",
+      "isVisible": true,
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/reserve",
+      "urlSlug": "reserve",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-reserve",
+          "sku": "PLAN-RESERVE",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "100.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "p-balance",
+      "type": "PHYSICAL",
+      "name": "Postpartum 30 days balance",
+      "description": "Postpartum 30 days balance",
+      "isVisible": true,
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/balance",
+      "urlSlug": "balance",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-balance",
+          "sku": "PLAN-BALANCE",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "800.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {},
+          "gtin": null,
+          "mpn": null,
+          "shippingMeasurements": {
+            "dimensions": {
+              "width": 6,
+              "height": 2,
+              "length": 6,
+              "unit": "INCH"
+            },
+            "weight": {
+              "value": 1,
+              "unit": "POUND"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-daily",
+      "type": "PHYSICAL",
+      "name": "Postpartum 3-10 days",
+      "description": "Postpartum 3-10 days",
+      "isVisible": true,
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/daily",
+      "urlSlug": "daily",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-daily",
+          "sku": "PLAN-DAILY",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "40.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {},
+          "gtin": null,
+          "mpn": null,
+          "shippingMeasurements": {
+            "dimensions": {
+              "width": 6,
+              "height": 2,
+              "length": 6,
+              "unit": "INCH"
+            },
+            "weight": {
+              "value": 1,
+              "unit": "POUND"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-review",
+      "type": "PHYSICAL",
+      "name": "Postpartum 3-10 days family",
+      "description": "Postpartum 3-10 days family",
+      "isVisible": true,
+      "storePageId": "page-3",
+      "url": "https://store.example.test/other-purchases/review",
+      "urlSlug": "review",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-review",
+          "sku": "PLAN-REVIEW",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "60.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {},
+          "gtin": null,
+          "mpn": null,
+          "shippingMeasurements": {
+            "dimensions": {
+              "width": 6,
+              "height": 2,
+              "length": 6,
+              "unit": "INCH"
+            },
+            "weight": {
+              "value": 1,
+              "unit": "POUND"
             }
           }
         }

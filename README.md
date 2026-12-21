@@ -32,7 +32,7 @@ The root owns the only JavaScript lockfile.
 | `npm run lint` | Lint the repository. |
 | `npm run typecheck` | Typecheck all three Workspaces. |
 | `npm test` | Run fixture checks, Workspace coverage, architecture tests, and browser workflows. |
-| `npm run test:fixtures` | Check the [Squarespace contract](docs/2026-12-21-squarespace-response-contract.md) and [Order scenarios](docs/2026-12-21-representative-order-fixtures.md) offline. |
+| `npm run test:fixtures` | Check the [Squarespace contract](docs/2026-12-21-squarespace-response-contract.md), [Order scenarios](docs/2026-12-21-representative-order-fixtures.md) and [catalog relationships](docs/2026-12-21-catalog-and-inventory-fixtures.md) offline. |
 | `npm run test:browser` | Build and run rendered Frontend workflows in Chromium. |
 | `npm run test:browser:workbook` | Run private browser conformance from the ignored Workbook. |
 | `npm run test:browser:install` | Install the Chromium binary used by browser tests. |

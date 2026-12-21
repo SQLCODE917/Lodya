@@ -3,7 +3,7 @@
     {
       "variantId": "v-physical",
       "sku": "PHYSICAL-1",
-      "descriptor": "Rice bowl",
+      "descriptor": "Rice bowl - Regular",
       "quantity": 0,
       "isUnlimited": false
     },
@@ -11,6 +11,55 @@
       "variantId": "v-service",
       "sku": "SERVICE-1",
       "descriptor": "Delivery service",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-large",
+      "sku": "PHYSICAL-2",
+      "descriptor": "Rice bowl - Large",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-free",
+      "sku": "TASTE-FREE",
+      "descriptor": "Free tasting",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-day",
+      "sku": "TASTE-DAY",
+      "descriptor": "One-day tasting",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-reserve",
+      "sku": "PLAN-RESERVE",
+      "descriptor": "Postpartum 30 days reservation",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-balance",
+      "sku": "PLAN-BALANCE",
+      "descriptor": "Postpartum 30 days balance",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-daily",
+      "sku": "PLAN-DAILY",
+      "descriptor": "Postpartum 3-10 days",
+      "quantity": 0,
+      "isUnlimited": true
+    },
+    {
+      "variantId": "v-review",
+      "sku": "PLAN-REVIEW",
+      "descriptor": "Postpartum 3-10 days family",
       "quantity": 0,
       "isUnlimited": true
     }

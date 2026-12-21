@@ -5,6 +5,18 @@
       "title": "Meal Order",
       "urlSlug": "meal-order",
       "isEnabled": true
+    },
+    {
+      "id": "page-2",
+      "title": "Tastings",
+      "urlSlug": "tastings",
+      "isEnabled": true
+    },
+    {
+      "id": "page-3",
+      "title": "Other purchases",
+      "urlSlug": "other-purchases",
+      "isEnabled": true
     }
   ],
   "pagination": {
