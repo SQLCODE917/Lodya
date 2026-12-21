@@ -127,8 +127,6 @@ function pairedSoupDraft(
   approvals: Readonly<Record<1 | 2, ReadonlySet<string>>>,
   recipes: readonly SoupRecipe[],
 ): SoupMenuResponse {
-  if (first.customerId === second.customerId)
-    return reject("Choose deliveries for two distinct recipients.");
   if (first.week !== null && first.week === second.week)
     return reject("Confirm different Menu Weeks for the two recipients.");
 
@@ -136,22 +134,27 @@ function pairedSoupDraft(
     first.issue === null && second.issue === null
       ? recipes.find(({ key }) => approvals[1].has(key) && approvals[2].has(key))
       : undefined;
-  const a = finishSoupDraft(first, approvals, recipes, shared);
-  const b = finishSoupDraft(second, approvals, recipes, shared);
-  const drafts = [a, b] as const;
-  if (a.recipe === null || b.recipe === null || a.portions === null || b.portions === null)
+  const firstPlacement = finishSoupDraft(first, approvals, recipes, shared);
+  const secondPlacement = finishSoupDraft(second, approvals, recipes, shared);
+  const drafts = [firstPlacement, secondPlacement] as const;
+  if (
+    firstPlacement.recipe === null ||
+    secondPlacement.recipe === null ||
+    firstPlacement.portions === null ||
+    secondPlacement.portions === null
+  )
     return { outcome: "pair", drafts, totals: [] };
   if (shared === undefined) {
     return {
       outcome: "pair",
       drafts,
       totals: [
-        { recipe: a.recipe, portions: a.portions },
-        { recipe: b.recipe, portions: b.portions },
+        { recipe: firstPlacement.recipe, portions: firstPlacement.portions },
+        { recipe: secondPlacement.recipe, portions: secondPlacement.portions },
       ],
     };
   }
-  const portions = a.portions + b.portions;
+  const portions = firstPlacement.portions + secondPlacement.portions;
   if (!Number.isSafeInteger(portions))
     return reject("The shared soup portion total exceeds the supported whole number range.");
   return { outcome: "pair", drafts, totals: [{ recipe: shared, portions }] };
@@ -164,8 +167,8 @@ export async function previewSoupMenu(
   schedules: ServiceSchedulePort,
   catalog: Pick<RecipeCatalogPort, "list">,
 ): Promise<SoupMenuResponse> {
-  const firstInput = "first" in query ? query.first : query;
-  const secondInput = "second" in query ? query.second : null;
+  const { first: firstInput, second: secondInput } =
+    "first" in query ? query : { first: query, second: null };
   if (firstInput.lineId === secondInput?.lineId) return reject("Choose two different Order Lines.");
   if (
     [firstInput, secondInput].some(

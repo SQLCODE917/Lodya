@@ -413,6 +413,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
 | [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
 | [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
+| [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 
@@ -685,6 +686,11 @@ Commit `e18427e103204fe1b36f3e88c92e2a65e35d5ab6` records the missing Soup menu 
 A temporary Day 1 substitution produced a Week 1 draft and failed the Week 2 assertion.
 Ferro independently verified the Week 2 preview at `469361794b05dcc2a720d24c0adff175549fdf94`.
 The same-date leaf uses that verified preview as its base.
+The [S2 browser test](../tools/product/tests/browser/same-date-soup-preview.spec.ts) proves two deliveries and the existing one-recipient preview before testing the pair.
+Commit `f041f365a6976919530b5d88d93d70bc35291ee6` records the missing pair control.
+S2 passes with a joint total of five portions and with separate totals of two and three.
+Temporary faults proved S2 rejects a one-sided shared approval and Week 1 eligibility leaking into Week 2.
+Ferro reviews the same-date branch before the team starts another leaf.
 Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
 Keep private order and workbook values out of repository fixtures.
 

@@ -62,6 +62,9 @@
 - Run `npx playwright test week-two-menu-preview.spec.ts` after `npm run build`.
 - Verify W2 uses the explicit Menu Week while Dated Demand supplies Meal Plan Day 1.
 - Verify the soup preview reports missing eligibility and portions and writes zero Menu Assignments.
+- Run `npx playwright test same-date-soup-preview.spec.ts` after `npm run build`.
+- Verify S2 shares a Recipe only when both Menu Weeks approve its identity.
+- Verify S2 shows separate totals for separate Recipes and withholds totals when a placement is incomplete.
 - Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.
