@@ -2,7 +2,15 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { FETCH_ORDERS_CONTRACT, ORDER_LEDGER_CONTRACT } from "@lodya/core";
+import {
+  FETCH_ORDERS_CONTRACT,
+  ORDER_LEDGER_CONTRACT,
+  SAVE_SERVICE_SCHEDULE_CONTRACT,
+  SERVICE_PREVIEW_CONTRACT,
+  type DemandRange,
+  type ServicePreviewResult,
+} from "@lodya/core";
+import { readPackageRules } from "./package-rules.js";
 import { runOrderImport } from "./import-orders.js";
 import { startLodyaRuntime } from "./local-runtime.js";
 import { openDatabase } from "./sqlite/open-database.js";
@@ -518,6 +526,105 @@ it("keeps the app usable without Squarespace configuration", async () => {
       added: 0,
     });
     expect(await (await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path)).json()).toEqual([]);
+  } finally {
+    await runtime.close();
+  }
+});
+
+it("imports distinct purchases and payments and grants only verified service days from the chosen start", async () => {
+  const receipt = (number: number, sku: string, quantity: number) => ({
+    ...remote(number),
+    lineItems: [{ sku, quantity, productName: "Meal package" }],
+  });
+  const result = [
+    receipt(20, "RESERVE", 1),
+    receipt(21, "BALANCE", 1),
+    receipt(22, "DAY", 7),
+    receipt(23, "UNVERIFIED", 7),
+    receipt(24, "UNVERIFIED", 1),
+  ];
+  expect(
+    await run(["squarespace"], async () =>
+      Response.json({ result, pagination: { hasNextPage: false } }),
+    ),
+  ).toBe(0);
+  const rules = join(dir, "rules.json");
+  await writeFile(
+    rules,
+    JSON.stringify([
+      { sku: "RESERVE", rule: { kind: "fixed", days: 30 } },
+      { sku: "BALANCE", rule: { kind: "payment" } },
+      { sku: "DAY", rule: { kind: "quantity", min: 3, max: 10 } },
+      { sku: "UNVERIFIED", rule: { kind: "review", min: 3, max: 10 } },
+    ]),
+  );
+  using db = await openDatabase(dbPath);
+  db.exec(`INSERT INTO customers (customer_id,display_name,first_source_row)
+    VALUES ('a','River',2), ('b','Lake',3)`);
+  const runtime = await startLodyaRuntime({
+    databasePath: dbPath,
+    port: 0,
+    webRoot: dir,
+    packageRules: await readPackageRules(rules),
+  });
+  try {
+    async function preview(range: DemandRange | null) {
+      const request = SERVICE_PREVIEW_CONTRACT.encodeRequest(range);
+      const response = await fetch(runtime.origin + request.path, request);
+      const result: ServicePreviewResult = await response.json();
+      if (result.outcome !== "ready") throw Error(result.reason);
+      return result.preview;
+    }
+    const { lines } = await preview(null);
+    expect(lines.map((l) => [l.sku, l.purchase])).toEqual([
+      ["RESERVE", { kind: "fixed", days: 30 }],
+      ["BALANCE", { kind: "payment" }],
+      ["DAY", { kind: "quantity", days: 7 }],
+      ["UNVERIFIED", { kind: "unknown" }],
+      ["UNVERIFIED", { kind: "ambiguous" }],
+    ]);
+    expect(lines.every((l) => l.schedule === null && l.unresolved !== null)).toBe(true);
+    const save = async (sku: string, customerId: string, deliveryAllowance: number) => {
+      const line = lines.find((l) => l.sku === sku);
+      if (!line) throw Error("Missing test purchase.");
+      const request = SAVE_SERVICE_SCHEDULE_CONTRACT.encodeRequest({
+        lineId: line.lineId,
+        customerId,
+        deliveryAllowance,
+        firstServiceDate: "2027-01-04",
+        skippedDates: [],
+        expectedRevision: null,
+      });
+      return (await fetch(runtime.origin + request.path, request)).json();
+    };
+    expect(await save("BALANCE", "a", 30)).toEqual({
+      outcome: "rejected",
+      reason: "Balance payments grant no additional deliveries.",
+    });
+    expect(await save("UNVERIFIED", "b", 7)).toEqual({
+      outcome: "rejected",
+      reason: "Quantity allocation required for multiple purchased units",
+    });
+    expect(await save("RESERVE", "a", 30)).toMatchObject({ outcome: "saved" });
+    expect(await save("DAY", "b", 7)).toMatchObject({ outcome: "saved" });
+    const january = await preview({ from: "2027-01-01", through: "2027-01-31" });
+    const february = await preview({ from: "2027-02-01", through: "2027-02-10" });
+    const deliveries = [...january.demand, ...february.demand].filter(
+      (d) => d.status === "delivery",
+    );
+    expect(deliveries).toHaveLength(37);
+    for (const [id, count, end] of [
+      ["a", 30, "2027-02-06"],
+      ["b", 7, "2027-01-11"],
+    ] as const) {
+      const rows = deliveries.filter((row) => row.customerId === id);
+      expect(rows[0]?.date).toBe("2027-01-04");
+      expect(rows.at(-1)?.date).toBe(end);
+      expect(rows.map((row) => row.mealPlanDay)).toEqual(
+        Array.from({ length: count }, (_, i) => i + 1),
+      );
+    }
+    expect(february.lines.filter((l) => l.schedule).map((l) => l.sku)).toEqual(["RESERVE", "DAY"]);
   } finally {
     await runtime.close();
   }

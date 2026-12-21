@@ -3,6 +3,7 @@ import {
   buildRecipeSeed,
   LIST_RECIPES_CONTRACT,
   recipeWarnings,
+  SAVE_SERVICE_SCHEDULE_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   SOUP_MENU_PREVIEW_CONTRACT,
   type ScheduleLine,
@@ -50,9 +51,7 @@ async function showLines(page: Page, lines: ScheduleLine[]) {
   await page.goto("/#service-scheduling");
 }
 
-test("discards soup totals on edits and ignores responses for previous inputs", async ({
-  page,
-}) => {
+async function preparePair(page: Page) {
   const recipes = buildRecipeSeed([
     {
       sourceRow: 2,
@@ -94,7 +93,8 @@ test("discards soup totals on edits and ignores responses for previous inputs", 
       }),
     );
   });
-  await showLines(page, [line(2, true), line(3, true)]);
+  const lines = [line(2, true), line(3, true)];
+  await showLines(page, lines);
   const field = (name: string) => page.getByLabel(name, { exact: true });
   await page.getByText("Soup menu preview", { exact: true }).click();
   await field("Menu Service Date").fill(date);
@@ -116,6 +116,34 @@ test("discards soup totals on edits and ignores responses for previous inputs", 
     await submit.click();
     await expect(totals.getByRole("cell", { name: "5", exact: true })).toBeVisible();
   };
+  async function delayPreview() {
+    delayed = true;
+    const sent = page.waitForRequest((r) => r.url().endsWith(SOUP_MENU_PREVIEW_CONTRACT.path));
+    await submit.click();
+    await sent;
+  }
+  async function releaseAndCheck() {
+    const received = page.waitForResponse((r) => r.url().endsWith(SOUP_MENU_PREVIEW_CONTRACT.path));
+    release();
+    await (await received).finished();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await expect(page.locator("[data-soup-result]")).toBeEmpty();
+    await expect(page.locator("[data-soup-status]")).toBeEmpty();
+    await expect(submit).toBeEnabled();
+  }
+  return { lines, five, approvals, recipe, totals, portions, pair, delayPreview, releaseAndCheck };
+}
+
+test("discards soup totals on edits and ignores responses for previous inputs", async ({
+  page,
+}) => {
+  const { five, approvals, recipe, totals, portions, pair, delayPreview, releaseAndCheck } =
+    await preparePair(page);
   await five();
   await approvals.selectOption([]);
   await expect(totals).toHaveCount(0);
@@ -129,23 +157,38 @@ test("discards soup totals on edits and ignores responses for previous inputs", 
   await pair.click();
   await expect(totals).toHaveCount(0);
   await pair.click();
-  delayed = true;
-  const sent = page.waitForRequest((r) => r.url().endsWith(SOUP_MENU_PREVIEW_CONTRACT.path));
-  await submit.click();
-  await sent;
+  await delayPreview();
   await portions.fill("");
-  const received = page.waitForResponse((r) => r.url().endsWith(SOUP_MENU_PREVIEW_CONTRACT.path));
-  release();
-  await (await received).finished();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
-  await expect(page.locator("[data-soup-result]")).toBeEmpty();
-  await expect(page.locator("[data-soup-status]")).toBeEmpty();
-  await expect(submit).toBeEnabled();
+  await releaseAndCheck();
+});
+
+test("a five-portion response arriving after a schedule save cannot restore the draft", async ({
+  page,
+}) => {
+  const { lines, five, delayPreview, releaseAndCheck } = await preparePair(page);
+  const nextStart = "2027-01-11";
+  await page.route(`**${SAVE_SERVICE_SCHEDULE_CONTRACT.path}`, async (route) => {
+    const first = lines[0];
+    if (!first?.schedule) throw Error("Missing first schedule.");
+    const schedule = { ...first.schedule, firstServiceDate: nextStart, revision: 2 };
+    expect(route.request().postDataJSON()).toMatchObject({
+      lineId: first.lineId,
+      firstServiceDate: nextStart,
+      expectedRevision: 1,
+    });
+    lines[0] = { ...first, schedule };
+    await route.fulfill(
+      SAVE_SERVICE_SCHEDULE_CONTRACT.encodeResponse({ outcome: "saved", schedule }),
+    );
+  });
+  await five();
+  await page.getByLabel("Order Line", { exact: true }).selectOption("2");
+  await page.getByLabel("First Service Date").fill(nextStart);
+  await delayPreview();
+  await page.getByRole("button", { name: "Save schedule" }).click();
+  await expect(page.locator("[data-schedule-status]")).toHaveText("Schedule saved.");
+  await expect(page.getByLabel("First Service Date")).toHaveValue(nextStart);
+  await releaseAndCheck();
 });
 
 test("finds a last-page unknown package and a scheduled recipient across 5,302 lines", async ({
