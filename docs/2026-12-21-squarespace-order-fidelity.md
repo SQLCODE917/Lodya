@@ -1,10 +1,10 @@
 # Agile package · Squarespace order fidelity
 
-**Planning status** — A1 is drafted for review.
+**Status** — A1 is implemented.
+[A2 · Representative Order fixtures](2026-12-21-representative-order-fixtures.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
-The package has ten proposed TDDs and an initial estimate of **42 story points**.
-The backlog records planning scope only.
-The next TDD to draft is A2 after review of A1.
+The package plans ten TDDs with an initial estimate of **42 story points**.
+Review and implement one TDD at a time.
 
 ## Kitchen outcome
 
@@ -70,11 +70,11 @@ and the [Orders](https://developers.squarespace.com/commerce-apis/orders),
 [Products](https://developers.squarespace.com/commerce-apis/products) and
 [Inventory](https://developers.squarespace.com/commerce-apis/inventory) references.
 The download URL tracks the latest release.
-A1 must identify a reproducible revision and record its digest for offline checks.
+The [manifest](../tools/product/fixtures/squarespace/snapshot/manifest.json) pins the revision for offline checks.
 
 The published schema describes the provider's fields.
 The archive establishes the shapes and checkout labels observed in this store.
-A1 must distinguish documented variants from observed exceptions.
+A1 distinguishes documented variants from observed exceptions.
 For example, every archived live Order used a string for `grandTotal.value` where the schema describes a number.
 The archive also contained 662 explicit null values for `shippingAddress` and 4,136 for line `customizations`.
 Test null, absent and empty values separately.
@@ -89,7 +89,7 @@ Fictional Squarespace responses -> Mock HTTP transport
 Manual receipt -> Manual adapter ------> Core Order -> SQLite -> Lodya HTTP -> Browser
 ```
 
-The proposed location for shared test examples is `tools/product/fixtures/squarespace/`.
+The repository keeps shared test examples under `tools/product/fixtures/squarespace/`.
 Keep representative responses under `orders/` and `catalog/`.
 Small deterministic builders vary identities, dates, quantities and page boundaries.
 A shared transport serves Orders, store pages, products and inventory.
@@ -180,7 +180,6 @@ Repeated sync and restart must leave the same result without an operator recover
 
 ## TDD backlog
 
-Plan one TDD at a time in the order below, starting with **A1**.
 Use the [TDD authoring guide](agent/writing-tdds.md) and add a link here when each file exists.
 Each row defines one TDD and its planned proof.
 The estimates use Fibonacci points and include verification.
@@ -194,7 +193,7 @@ The main risks are privacy, consistent references and schema drift.
 | ID | TDD | Points | Depends on | Planned proof |
 | --- | --- | ---: | --- | --- |
 | A1 | [Squarespace response contract](2026-12-21-squarespace-response-contract.md) | 3 | None | Check a pinned schema offline, explain observed exceptions and reject unrelated malformed values. |
-| A2 | Representative Order fixtures | 5 | A1 | Validate fictional examples for all Order scenarios, including line identity and historical labels. |
+| A2 | [Representative Order fixtures](2026-12-21-representative-order-fixtures.md) | 5 | A1 | Validate fictional examples for all Order scenarios, including line identity and historical labels. |
 | A3 | Catalog and inventory fixtures | 3 | A1 | Verify page, product, variant and inventory relationships, including legitimate missing stock. |
 | A4 | Shared Squarespace transport | 3 | A2, A3 | Exercise full and incremental requests, overlap, cursors, failures and checkpoint retention. |
 | A5 | Production intake in integration and browser tests | 5 | A4 | Import through real adapters into disposable SQLite and remove fabricated Squarespace origins and empty archives from success cases. |
@@ -209,8 +208,6 @@ Keep tests that specifically verify [Workbook imports](2026-09-28-workbook-order
 
 The first 11 points establish the contract and examples.
 The remaining 10 points connect them to tests and the demo.
-A1's first design question is how to accept an observed provider variation while detecting a malformed neighboring field.
-Use a fictional response with a null shipping address and string monetary value as the first example.
 A5 must expose existing mapping gaps without treating them as correct business outcomes.
 
 ### Epic B · Accurate kitchen records · 21 points

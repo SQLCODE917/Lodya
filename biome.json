@@ -4,6 +4,7 @@
     "includes": [
       "**",
       "!!src",
+      "!!tools/product/fixtures/squarespace/snapshot/commerce.json",
       "!!public",
       "!!tools/architecture/tests/acceptance",
       "!!node_modules",

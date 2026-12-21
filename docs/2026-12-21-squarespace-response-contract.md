@@ -1,6 +1,6 @@
 # A1 · Squarespace response contract
 
-**Draft for review · 3 points · No prerequisites**
+**Implemented · 3 points · No prerequisites**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A1 contributes to package AC-01 and AC-02.
@@ -15,7 +15,7 @@ A **fixture** is a fictional Squarespace response that a test or demo uses.
 The **snapshot** is an exact local copy of the published Commerce API schema.
 The **manifest** records the snapshot's source, versions and digest.
 The **fixture contract** combines the snapshot with explicit completeness rules and observed exceptions.
-A1 proposes an offline check for successful list responses.
+Run `npm run test:fixtures` to check successful list responses offline.
 
 1. A contributor supplies the operation name and a fictional response page.
 2. The check verifies the snapshot and selects the operation's response schema.
@@ -54,7 +54,7 @@ A1 proposes an offline check for successful list responses.
 ### Test runner
 
 - RUN-01. The root `npm run check` must run these checks offline.
-  A1 will supply small fictional examples for the four operations.
+  A1 supplies small fictional examples for the four operations.
   A2 and A3 add the [scenario collection](2026-12-21-squarespace-order-fidelity.md#minimum-scenario-collection).
 - RUN-02. The runner must report a stable failure code and a JSON Pointer for a rejected fixture.
   It must omit raw values, bodies, authorization headers, URLs and cursor values.
@@ -71,9 +71,9 @@ Contributor -> Test runner -> Fixture contract -> Schema snapshot
 ```
 
 Repository test tooling owns the check under `tools/product/fixtures/squarespace/`.
-Use a test-only JSON Schema validator with Draft 2020-12 semantics and local references.
+The [contract](../tools/product/fixtures/squarespace/contract.mjs) uses Ajv with Draft 2020-12 semantics and local references.
 The snapshot owns published property definitions.
-A separate set of rules owns fixture completeness and observed exceptions.
+The [fixture rules](../tools/product/fixtures/squarespace/rules.mjs) own fixture completeness and observed exceptions.
 Product packages remain independent of repository tooling.
 
 [Backend](../apps/backend/src/orders/squarespace.ts) continues to accept and archive production responses.
@@ -104,15 +104,8 @@ A fixture failure leaves other independent cases available for diagnosis.
 The [published download](https://developers.squarespace.com/commerce-apis/latest/schema-processor-version-version-latest.json)
 identifies Commerce API version `2` and OpenAPI `3.1.1`.
 The download URL changes over time.
-The proposed initial snapshot contains 346,054 bytes after HTTP decompression.
-Its SHA-256 digest covers the exact bytes before parsing or reformatting.
-
-```text
-5dd4b1b7cd387d7db65f2f25418dac62c822ded5d90f4d41bba152fa305db368
-```
-
-During implementation, store the snapshot and one manifest with its source URL, versions and digest.
-The manifest owns the executable pin.
+The [manifest](../tools/product/fixtures/squarespace/snapshot/manifest.json) records the source URL, versions and SHA-256 digest.
+The digest covers the exact [snapshot](../tools/product/fixtures/squarespace/snapshot/commerce.json) bytes after HTTP decompression.
 A newer download with a different digest requires review under PIN-03.
 The check must never refresh the snapshot automatically.
 Keep the external schema separate from the fictional store examples.

@@ -1,0 +1,141 @@
+{
+  "products": [
+    {
+      "id": "p-physical",
+      "type": "PHYSICAL",
+      "name": "Rice bowl",
+      "description": "Rice bowl",
+      "isVisible": true,
+      "storePageId": "page-1",
+      "url": "https://store.example.test/meal-order/physical",
+      "urlSlug": "physical",
+      "images": [
+        {
+          "id": "image-1",
+          "url": "https://store.example.test/bowl.jpg",
+          "altText": null,
+          "orderIndex": 0,
+          "availableFormats": ["300w"],
+          "originalSize": {
+            "width": 300,
+            "height": 300
+          }
+        }
+      ],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-physical",
+          "sku": "PHYSICAL-1",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "8.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": false
+          },
+          "attributes": {},
+          "gtin": null,
+          "mpn": null,
+          "shippingMeasurements": {
+            "dimensions": {
+              "width": 6,
+              "height": 2,
+              "length": 6,
+              "unit": "INCH"
+            },
+            "weight": {
+              "value": 1,
+              "unit": "POUND"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "p-service",
+      "type": "SERVICE",
+      "name": "Delivery service",
+      "description": "Delivery service",
+      "isVisible": true,
+      "storePageId": "page-1",
+      "url": "https://store.example.test/meal-order/service",
+      "urlSlug": "service",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variantAttributes": [],
+      "variants": [
+        {
+          "id": "v-service",
+          "sku": "SERVICE-1",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "12.00"
+            },
+            "onSale": false,
+            "salePrice": {
+              "currency": "USD",
+              "value": "0.00"
+            }
+          },
+          "stock": {
+            "quantity": 0,
+            "unlimited": true
+          },
+          "attributes": {}
+        }
+      ]
+    },
+    {
+      "id": "p-gift_card",
+      "type": "GIFT_CARD",
+      "name": "Gift card",
+      "description": "Gift card",
+      "isVisible": true,
+      "storePageId": "page-1",
+      "url": "https://store.example.test/meal-order/gift_card",
+      "urlSlug": "gift_card",
+      "images": [],
+      "tags": [],
+      "seoOptions": null,
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "variants": [
+        {
+          "id": "v-gift_card",
+          "sku": "GIFT_CARD-1",
+          "image": null,
+          "pricing": {
+            "basePrice": {
+              "currency": "USD",
+              "value": "50.00"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}

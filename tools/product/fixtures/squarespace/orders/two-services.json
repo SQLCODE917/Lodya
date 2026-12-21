@@ -1,0 +1,110 @@
+{
+  "result": [
+    {
+      "id": "order-100",
+      "orderNumber": "100",
+      "createdOn": "2026-02-02T14:00:00.000Z",
+      "modifiedOn": "2026-02-02T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-1",
+      "customerEmail": "purchaser@example.test",
+      "billingAddress": {
+        "firstName": "Sam",
+        "lastName": "Reed",
+        "address1": "1 Example Street",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0101"
+      },
+      "shippingAddress": null,
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [],
+      "shippingOptionName": null,
+      "shippingOptionServiceType": null,
+      "discountLines": [],
+      "formSubmission": null,
+      "lineItems": [
+        {
+          "id": "line-1",
+          "variantId": "v-service",
+          "productId": "p-service",
+          "productName": "Delivery service",
+          "sku": "SERVICE-1",
+          "lineItemType": "SERVICE",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "12.00"
+          },
+          "variantOptions": [],
+          "customizations": null,
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        },
+        {
+          "id": "line-2",
+          "variantId": "v-service",
+          "productId": "p-service",
+          "productName": "Delivery service",
+          "sku": "SERVICE-1",
+          "lineItemType": "SERVICE",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "12.00"
+          },
+          "variantOptions": [],
+          "customizations": [],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "24.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "24.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}

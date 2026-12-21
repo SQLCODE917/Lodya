@@ -15,6 +15,7 @@
 - Run formatting, lint, strict typecheck, unit tests, integration tests, and architecture tests.
 - Run `npm run build` and verify all three Workspaces and Frontend assets build.
 - Run `npm run check` for the complete repeatable repository check.
+- Run `npm run test:fixtures` without credentials to check the [Squarespace response contract](2026-12-21-squarespace-response-contract.md) offline.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
 - Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.

@@ -1,0 +1,23 @@
+{
+  "inventory": [
+    {
+      "variantId": "v-physical",
+      "sku": "PHYSICAL-1",
+      "descriptor": "Rice bowl",
+      "quantity": 0,
+      "isUnlimited": false
+    },
+    {
+      "variantId": "v-service",
+      "sku": "SERVICE-1",
+      "descriptor": "Delivery service",
+      "quantity": 0,
+      "isUnlimited": true
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}

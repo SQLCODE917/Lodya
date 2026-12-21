@@ -1,0 +1,15 @@
+{
+  "storePages": [
+    {
+      "id": "page-1",
+      "title": "Meal Order",
+      "urlSlug": "meal-order",
+      "isEnabled": true
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}

@@ -15,8 +15,8 @@
     "preinstall": "node tools/architecture/check-node-version.mjs",
     "start": "node --env-file-if-exists=.local/squarespace.env apps/backend/dist/production.js",
     "build": "npm run check:boundaries && tsc -b tsconfig.workspaces.json && npm run build:browser --workspace @lodya/frontend",
-    "format": "biome format --write apps packages docs README.md AGENTS.md biome.json package.json package-lock.json playwright.config.ts tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/browser tools/product/tests/smoke",
-    "format:check": "biome format apps packages docs README.md AGENTS.md biome.json package.json package-lock.json playwright.config.ts tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/tests/acceptance tools/product/tests/browser tools/product/tests/smoke",
+    "format": "biome format --write apps packages docs README.md AGENTS.md biome.json package.json package-lock.json playwright.config.ts tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/fixtures tools/product/tests/fixtures tools/product/tests/acceptance tools/product/tests/browser tools/product/tests/smoke",
+    "format:check": "biome format apps packages docs README.md AGENTS.md biome.json package.json package-lock.json playwright.config.ts tsconfig.base.json tsconfig.workspaces.json vitest.config.mts tools/architecture/src tools/architecture/tests/unit tools/architecture/check-boundaries.mjs tools/architecture/check-node-version.mjs tools/product/fixtures tools/product/tests/fixtures tools/product/tests/acceptance tools/product/tests/browser tools/product/tests/smoke",
     "lint": "biome lint .",
     "typecheck": "tsc -b tsconfig.workspaces.json --pretty false",
     "check:boundaries": "node tools/architecture/check-boundaries.mjs",
@@ -25,7 +25,8 @@
     "orders:fetch": "npm run build && node --env-file-if-exists=.local/squarespace.env apps/backend/dist/import-orders.js squarespace",
     "orders:manual": "npm run build && node apps/backend/dist/import-orders.js manual",
     "seed:workbook": "npm run build && npm run seed:workbook --workspace @lodya/backend --",
-    "test": "npm run test:workspaces && npm run test:architecture && npm run test:browser",
+    "test": "npm run test:fixtures && npm run test:workspaces && npm run test:architecture && npm run test:browser",
+    "test:fixtures": "node --test tools/product/tests/fixtures/*.test.mjs",
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
     "test:browser": "npm run build && playwright test",
@@ -53,6 +54,7 @@
     "@playwright/test": "1.63.0",
     "@types/node": "24.13.3",
     "@vitest/coverage-v8": "4.1.11",
+    "ajv": "8.20.0",
     "typescript": "5.9.3",
     "vitest": "4.1.11"
   }
