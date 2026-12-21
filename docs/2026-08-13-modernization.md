@@ -12,7 +12,7 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-The [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) TDD is the active implementation leaf.
+The [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) TDD is the active implementation leaf.
 
 ## Inline Editing Iteration
 
@@ -528,7 +528,8 @@ Use its verified demand as the input for the generator's first leaf.
 ### Protected business acceptance scenarios
 
 A1 and A2 are the protected scenarios for the scheduling leaf.
-W2 is the protected scenario for the first generator leaf.
+W2 protects the single-recipient preview.
+S2 protects sharing and separation in the same-date preview.
 The six-day, history, and approval scenarios remain candidates.
 
 Use synthetic Customers, receipts, menus, and Recipes.
@@ -586,6 +587,7 @@ Points count implementation uncertainty and verification effort, not hours.
 | 1C | Count deliveries across skips and expiry | 3 | Dated demand advances on deliveries only. A2 passes for Friday Day 3, Saturday skip, Monday Day 4, and exhausted Tuesday. |
 | 1D | Refactor scheduling and reconcile real demand | 2 | A1 and A2 stay unchanged and green. Compare the private shadow roster at the first handoff if it is available. Record each unexplained difference and its owner. |
 | 2A | Preview one soup for an explicitly classified menu week | 2 | W2 proves that Delivery Day 1 can require Week 2. Explicit Recipe eligibility and confirmed portions produce one read-only placement or an explained shortage. |
+| 2A.1 | Preview soup for two recipients on one date | 2 | S2 shares a Recipe only with approval for both Menu Weeks. Separate approvals produce separate placements. Missing evidence leaves the preview incomplete. |
 | 2B | Generate one six-day full-package draft | 3 | G1 passes with real resolver output, eleven slots, same-day rice, and safe repetition. Show the draft without writing assignments. |
 | 2C | Exclude repeats from selected served history | 3 | G2 distinguishes served menus from abandoned drafts and demonstrates independent soup and protein controls. |
 | 2D | Apply recipient-day eligibility and explain shortages | 3 | G3 distinguishes Day 3 and Day 4 on one calendar date. Keep hard rules intact when the catalog cannot fill a slot. |
@@ -681,7 +683,8 @@ The first generator leaf proves week-specific and shared eligibility for one sou
 The [W2 browser test](../tools/product/tests/browser/week-two-menu-preview.spec.ts) verifies Meal Plan Day 1 on the explicit Week 2 start date.
 Commit `e18427e103204fe1b36f3e88c92e2a65e35d5ab6` records the missing Soup menu preview control after the fixture baseline passes.
 A temporary Day 1 substitution produced a Week 1 draft and failed the Week 2 assertion.
-The verified candidate is ready for Ferro's independent review.
+Ferro independently verified the Week 2 preview at `469361794b05dcc2a720d24c0adff175549fdf94`.
+The same-date leaf uses that verified preview as its base.
 Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
 Keep private order and workbook values out of repository fixtures.
 
