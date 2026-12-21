@@ -13,6 +13,7 @@ describe("Application Navigation Controller", () => {
       { id: "recipes", label: "Recipes" },
       { id: "settings", label: "Settings" },
       { id: "orders", label: "Orders" },
+      { id: "service-scheduling", label: "Service Scheduling" },
       { id: "customer-days", label: "Customer Days" },
       { id: "menu-assignments", label: "Menu Assignments" },
       { id: "customer-menus", label: "Customer Menus" },

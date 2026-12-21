@@ -25,7 +25,7 @@
 - Verify Core imports no outward product, database, HTTP, or browser module.
 - Verify Frontend imports no Backend, Node, SQLite, or server module.
 - Verify React, component frameworks, client state frameworks, and global CSS files remain absent.
-- Verify Planner, schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
+- Verify the retired Planner, prototype schedule, prototype Recipe, prototype Customer, and compatibility code remain absent.
 - Verify SQLite applies all versioned canonical schemas once and preserves empty canonical tables.
 - Run Core Runtime Status contract tests.
 - Run Core Recipe Seed grouping, validation, ordering, and diagnostic tests.
@@ -56,6 +56,10 @@
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.
 - Verify that credentials and raw fields stay outside logs and the Order Ledger response.
 - Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
+- Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.
+- Verify A1 and A2 through the built manual importer and Local Runtime with disposable SQLite.
+- Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.
+- Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.
 - Run Menu Position validation, Input mapping, Recipe-link, SQLite, HTTP, matrix, and private conformance checks.

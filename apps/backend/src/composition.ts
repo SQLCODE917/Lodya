@@ -6,6 +6,7 @@ import { SqliteOrderIntake } from "./sqlite/order-intake.js";
 import { createApiHandler } from "./api-handler.js";
 import { openDatabase } from "./sqlite/open-database.js";
 import { SqliteEditableSettings } from "./sqlite/editable-settings.js";
+import { SqliteServiceSchedules } from "./sqlite/service-schedules.js";
 import { SqliteCustomerDays } from "./sqlite/customer-days.js";
 import { SqliteOrderLedger } from "./sqlite/order-ledger.js";
 import { SqliteMenuPositions } from "./sqlite/menu-assignments.js";
@@ -53,6 +54,7 @@ export async function openLodyaApplication(
       menuPositions,
       runtimeState,
       fetchPurchases,
+      new SqliteServiceSchedules(database),
       logger,
       writes,
     ),

@@ -181,3 +181,5 @@ export {
   type OrderFetchReport,
   type OrderFetchPort,
 } from "./order-fetch.js";
+export * from "./service-scheduling.js";
+export * from "./service-scheduling-contract.js";

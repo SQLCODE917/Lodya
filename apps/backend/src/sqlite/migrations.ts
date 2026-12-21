@@ -12,6 +12,7 @@ export const ORDER_SCHEMA_VERSION = 3;
 export const CUSTOMER_SCHEMA_VERSION = 4;
 export const MENU_SCHEMA_VERSION = 5;
 export const ORDER_INTAKE_SCHEMA_VERSION = 6;
+export const SERVICE_SCHEDULE_SCHEMA_VERSION = 7;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -155,6 +156,20 @@ const MIGRATIONS: readonly Migration[] = [
         CHECK ((origin = 'squarespace' AND response_id IS NOT NULL AND squarespace_id IS NOT NULL)
             OR (origin <> 'squarespace' AND response_id IS NULL AND squarespace_id IS NULL));
       CREATE UNIQUE INDEX orders_squarespace_id ON orders(squarespace_id);
+    `,
+  },
+  {
+    version: SERVICE_SCHEDULE_SCHEMA_VERSION,
+    name: "service_schedules",
+    sql: `
+      CREATE TABLE service_schedules (
+        line_id INTEGER PRIMARY KEY REFERENCES order_lines(source_row),
+        customer_id TEXT NOT NULL REFERENCES customers(customer_id),
+        first_service_date TEXT NOT NULL,
+        delivery_allowance INTEGER CHECK (delivery_allowance > 0),
+        skipped_dates TEXT NOT NULL CHECK (json_valid(skipped_dates) AND json_type(skipped_dates) = 'array'),
+        revision INTEGER NOT NULL CHECK (revision > 0)
+      );
     `,
   },
 ];

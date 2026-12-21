@@ -15,6 +15,11 @@ import {
   LOAD_SETTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   FETCH_ORDERS_CONTRACT,
+  SERVICE_PREVIEW_CONTRACT,
+  SAVE_SERVICE_SCHEDULE_CONTRACT,
+  previewServiceDemand,
+  saveServiceSchedule,
+  type ServiceSchedulePort,
   type OrderFetchPort,
   loadEditableSettings,
   listOrderLedger,
@@ -117,6 +122,7 @@ export function createApiHandler(
   menuPositions: MenuPositionPort,
   runtimeState: RuntimeStatePort,
   fetchPurchases: OrderFetchPort,
+  serviceSchedules: ServiceSchedulePort,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
 ): RequestListener {
@@ -195,6 +201,28 @@ export function createApiHandler(
         const result = parsed.ok
           ? ORDER_LEDGER_CONTRACT.encodeResponse(await listOrderLedger(orderLedger))
           : diagnosticResponse(parsed.diagnostic, ORDER_LEDGER_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === SERVICE_PREVIEW_CONTRACT.path) {
+        const parsed = SERVICE_PREVIEW_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? SERVICE_PREVIEW_CONTRACT.encodeResponse(
+              await previewServiceDemand(parsed.value, orderLedger, customerDays, serviceSchedules),
+            )
+          : diagnosticResponse(parsed.diagnostic, SERVICE_PREVIEW_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === SAVE_SERVICE_SCHEDULE_CONTRACT.path) {
+        const parsed = SAVE_SERVICE_SCHEDULE_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? SAVE_SERVICE_SCHEDULE_CONTRACT.encodeResponse(
+              await writes.enqueue(() =>
+                saveServiceSchedule(parsed.value, orderLedger, customerDays, serviceSchedules),
+              ),
+            )
+          : diagnosticResponse(parsed.diagnostic, SAVE_SERVICE_SCHEDULE_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

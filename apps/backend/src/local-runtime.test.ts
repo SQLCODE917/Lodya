@@ -682,6 +682,7 @@ describe("Local Runtime", () => {
       { name: "recipe_components" },
       { name: "recipes" },
       { name: "schema_migrations" },
+      { name: "service_schedules" },
       { name: "setting_skus" },
       { name: "squarespace_responses" },
     ]);

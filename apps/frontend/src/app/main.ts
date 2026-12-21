@@ -13,6 +13,7 @@ import { mountOrderLedger } from "../features/order-ledger/browser.js";
 import { mountProductionList } from "../features/production-list/browser.js";
 import { mountRecipeCatalog } from "../features/recipe-catalog/browser.js";
 import { mountRuntimeStatus } from "../features/runtime-status/browser.js";
+import { mountServiceScheduling } from "../features/service-scheduling/browser.js";
 import styles from "./app.module.css";
 
 const applicationClass = styles.application;
@@ -24,10 +25,10 @@ const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) =
 });
 const workflows = createWorkflowRegistry({
   recipes: ["menu-assignments", "production-list"],
-  "customer-days": ["menu-assignments", "customer-menus"],
+  "customer-days": ["menu-assignments", "customer-menus", "service-scheduling"],
   "menu-assignments": ["customer-menus", "production-list"],
   settings: ["healthy-meals", "free-tastings"],
-  orders: ["healthy-meals", "free-tastings"],
+  orders: ["healthy-meals", "free-tastings", "service-scheduling"],
 });
 const hooks = (source: string) => ({
   accepted: () => workflows.accepted(source),
@@ -59,4 +60,7 @@ void mountHealthyMeals(document, execute).then((handle) =>
 );
 void mountFreeTastings(document, execute).then((handle) =>
   workflows.register("free-tastings", handle),
+);
+void mountServiceScheduling(document, execute).then((handle) =>
+  workflows.register("service-scheduling", handle),
 );

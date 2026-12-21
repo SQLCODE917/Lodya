@@ -1,0 +1,85 @@
+import { expect, it } from "vitest";
+import { projectDemandTables, projectScheduleEditor } from "./view-model.js";
+
+const line = {
+  lineId: 2,
+  orderNumber: "SYNTHETIC-2",
+  productName: "Meal Package",
+  sku: "PACKAGE",
+  quantity: 1,
+  schedule: {
+    lineId: 2,
+    customerId: "recipient-b",
+    firstServiceDate: "2027-01-08",
+    deliveryAllowance: 4,
+    skippedDates: ["2027-01-09"],
+    revision: 3,
+  },
+  unresolved: null,
+} as const;
+const preview = {
+  customers: [
+    { customerId: "recipient-a", displayName: "Recipient" },
+    { customerId: "recipient-b", displayName: "Recipient" },
+  ],
+  lines: [line],
+  demand: [
+    {
+      date: "2027-01-08",
+      customerId: "recipient-b",
+      lineIds: [2],
+      mealPlanDay: 1,
+      status: "delivery",
+    },
+  ],
+} as const;
+
+it("projects the saved recipient by local ID and shows package and day together", () => {
+  expect(
+    projectScheduleEditor({ preview, range: null, selectedLineId: 2, expectedRevision: 3 }),
+  ).toMatchObject({
+    recipients: [
+      { label: "Recipient (recipient-a)", selected: false },
+      { label: "Recipient (recipient-b)", selected: true },
+    ],
+    start: "2027-01-08",
+    allowance: "4",
+    skips: "2027-01-09",
+  });
+  expect(projectDemandTables(preview)).toEqual({
+    demand: [
+      {
+        cells: [
+          "2027-01-08",
+          "Recipient (recipient-b)",
+          "Day 1",
+          "SYNTHETIC-2 · PACKAGE · quantity 1 · line 2",
+          "Planned",
+        ],
+        warning: false,
+      },
+    ],
+    unresolved: [],
+  });
+});
+
+it("projects a conflict with its source lines and exposes unresolved quantities", () => {
+  const tables = projectDemandTables({
+    ...preview,
+    lines: [{ ...line, quantity: 2, unresolved: "Allocation required" }],
+    demand: [
+      {
+        date: "2027-01-08",
+        customerId: "recipient-b",
+        lineIds: [2],
+        mealPlanDay: null,
+        status: "overlap",
+      },
+    ],
+  });
+  expect(tables.demand[0]).toMatchObject({
+    cells: expect.arrayContaining(["Overlapping schedules. Review these Order Lines."]),
+    warning: true,
+  });
+  expect(tables.unresolved[0]?.cells).toContain("Allocation required");
+});
