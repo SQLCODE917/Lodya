@@ -4,8 +4,8 @@
 
 A Service Schedule stores a Delivery Allowance for one Order Line and one Customer.
 A later package rule can make that saved allowance conflict with the verified purchase.
-The current editor fills in the new count as soon as it opens the saved schedule.
-The Kitchen User can save the new count without explicitly reviewing the change.
+The previous editor filled in the new count as soon as it opened the saved schedule.
+The previous editor accepted the new count without an acknowledgment.
 
 1. The Kitchen User saves a Service Schedule.
 2. The Local Runtime restarts with an updated exact SKU rule.
@@ -81,7 +81,27 @@ The allowance confirmation field carries the acknowledgment for a saved conflict
 - AC-DB-01. The protected restart test finds the same line under Needs review and sees it leave Confirmed.
 - AC-UI-01. The editor presents both counts and accepts the repair after the Kitchen User acknowledges it.
 
+## Verification Evidence
+
+The [protected browser case](../tools/product/tests/browser/schedule-entitlements.spec.ts) restarts the built Local Runtime with the same disposable SQLite database and a changed local synthetic rule.
+It saves seven days before restart and verifies that discovery records the conflict after restart.
+It verifies that Dated Demand and Soup withhold the schedule.
+The rejected saves preserve the seven-day allowance and revision.
+The acknowledged repair stores 30 days and keeps January 8 as Day 1.
+
+Red commit `4988f00bd63ebba56675193d16e60e1a36e20bb8` failed on the missing acknowledgment.
+Green commit `81c14ef691f5eca743b2ea14aa02d04f45ba352b` passed with the same protected test blob `a5d25ce34114fb4aa5e1422fefe09727b0b5f192`.
+A deliberate change that made Dated Demand rely on the saved allowance reproduced a delivery for line 2 while discovery showed the conflict.
+The unchanged protected test failed at the demand assertion.
+
 ## Reference Implementations
 
 - [Service Scheduling](2026-12-21-service-scheduling.md) defines Order Lines and Service Schedules.
 - [Schedule Discovery](2026-12-21-schedule-discovery.md) defines the bounded finder and schedule-based demand.
+
+## Constraints and Halt Conditions
+
+The editor and Soup still maintain separate bounded search requests.
+The editor has paging, a status filter, and an unsaved selection.
+Soup searches confirmed lines independently for each recipient.
+The two browser adapters own separate response freshness and selection handling.

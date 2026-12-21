@@ -36,10 +36,10 @@ export function renderScheduleEditor(model: Editor): string {
         <input type="date" name="start" required value="${escapeHtml(model.start)}"${canSave ? "" : " disabled"}>
       </label>
       <label>Confirmed deliveries
-        <input type="number" min="1" max="40" step="1" name="allowance" value="${escapeHtml(model.allowance)}"
+        <input type="number" min="1" max="${model.maxDeliveries}" step="1" name="allowance" value="${escapeHtml(model.allowance)}"
           aria-describedby="delivery-allowance-help"${model.verified ? " readonly" : ""}${canSave ? "" : " disabled"}>
       </label>
-      <small id="delivery-allowance-help">${model.verified ? escapeHtml(model.source) : model.payment ? "" : "Confirm 1–40 delivery days for this recipient. Leave blank if unknown."}</small>
+      <small id="delivery-allowance-help">${model.verified ? escapeHtml(model.source) : model.payment ? "" : `Confirm 1–${model.maxDeliveries} delivery days for this recipient. Leave blank if unknown.`}</small>
       ${
         canSave && model.confirmation
           ? `<label data-allocation hidden>

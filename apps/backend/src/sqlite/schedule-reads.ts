@@ -68,12 +68,7 @@ export class SqliteScheduleReads implements ScheduleReadPort {
           origin as SchedulePurchaseOrigin,
           String(sku),
           Number(quantity),
-          scheduleId === null
-            ? { kind: "unscheduled" }
-            : {
-                kind: "saved",
-                allowance: allowance === null ? null : Number(allowance),
-              },
+          scheduleId === null ? undefined : allowance === null ? null : Number(allowance),
         );
         return Number(decision.status !== "confirmed");
       },
@@ -84,11 +79,11 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     origin: SchedulePurchaseOrigin,
     sku: string,
     quantity: number,
-    input: Parameters<typeof decideScheduleEntitlement>[1],
+    allowance: number | null | undefined,
   ) {
     return decideScheduleEntitlement(
       schedulePurchaseEvidence(origin, sku, quantity, this.rules),
-      input,
+      allowance === undefined ? { kind: "unscheduled" } : { kind: "saved", allowance },
     );
   }
 
@@ -102,14 +97,7 @@ export class SqliteScheduleReads implements ScheduleReadPort {
       productName: row.product_name,
       quantity: row.quantity,
       schedule,
-      entitlement: this.entitlement(
-        row.origin,
-        row.sku,
-        row.quantity,
-        schedule === null
-          ? { kind: "unscheduled" }
-          : { kind: "saved", allowance: schedule.deliveryAllowance },
-      ),
+      entitlement: this.entitlement(row.origin, row.sku, row.quantity, schedule?.deliveryAllowance),
     };
   }
 

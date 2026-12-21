@@ -1,13 +1,15 @@
 import type { RecipeCatalogSnapshot, ScheduleLine, SoupMenuDraft, SoupMenuPair } from "@lodya/core";
 
-export function projectSoupLines(lines: readonly ScheduleLine[]) {
+type SoupLine = Pick<ScheduleLine, "lineId" | "orderNumber" | "sku">;
+
+export function projectSoupLines(lines: readonly SoupLine[]) {
   return lines.map((line) => ({
     value: String(line.lineId),
     label: `${line.orderNumber} · ${line.sku} · line ${line.lineId}`,
   }));
 }
 
-export function projectSoupOptions(lines: readonly ScheduleLine[], catalog: RecipeCatalogSnapshot) {
+export function projectSoupOptions(lines: readonly SoupLine[], catalog: RecipeCatalogSnapshot) {
   return {
     lines: projectSoupLines(lines),
     recipes: catalog.recipes.map((recipe) => ({

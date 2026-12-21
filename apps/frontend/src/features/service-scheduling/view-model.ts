@@ -1,4 +1,5 @@
 import {
+  MAX_SERVICE_DAYS,
   SCHEDULE_PAGE_SIZE,
   type ScheduleDiscoveryPage,
   type DemandRow,
@@ -68,6 +69,7 @@ export function projectScheduleEditor(state: SchedulingState, visible = state.li
     unresolved: entitlement?.reason ?? "",
     start: schedule?.firstServiceDate ?? "",
     allowance: String(verified ?? schedule?.deliveryAllowance ?? ""),
+    maxDeliveries: MAX_SERVICE_DAYS,
     skips: schedule?.skippedDates.join("\n") ?? "",
     selected: selected !== undefined,
     confirmation:

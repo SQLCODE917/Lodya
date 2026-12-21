@@ -23,7 +23,9 @@ Commit `ad60f8f9f18db53e83610e6493739363178c4b09` records both cross-tab failure
 The freshness leaf protects cross-tab preview invalidation.
 Schedule Discovery now returns a bounded page and preserves exact Order Line lookup.
 Dated Demand and Soup resolve every candidate schedule independently of that page.
-The new leaf records the baseline and revised SQLite reads on the same synthetic fixture.
+The discovery leaf records the baseline and revised SQLite reads on the same synthetic fixture.
+The entitlement leaf uses one Core decision for a saved or proposed allowance.
+A change to the verified count needs explicit acknowledgment before the saved schedule supplies demand again.
 
 ## Inline Editing Iteration
 
@@ -427,6 +429,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
 | [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) | Same-origin schedule notices clear soup previews and discard older responses |
 | [Schedule Discovery and Dated Demand](2026-12-21-schedule-discovery.md) | Bounded Order Line discovery and schedule-first dated reads that preserve unselected overlaps |
+| [Service Schedule Entitlement](2026-12-21-schedule-entitlements.md) | One decision for exact purchase evidence and explicit review of a conflicting saved allowance |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 

@@ -43,10 +43,7 @@ export function isPurchasedDays(value: unknown): value is PurchasedDays {
   );
 }
 
-export function resolvePurchasedDays(
-  rule: PackageRule | undefined,
-  quantity: number,
-): PurchasedDays {
+function resolvePurchasedDays(rule: PackageRule | undefined, quantity: number): PurchasedDays {
   if (!rule) return { kind: "unknown" };
   if (rule.kind === "payment") return rule;
   if (rule.kind === "fixed" && quantity === 1) return rule;
@@ -115,6 +112,14 @@ export function decideScheduleEntitlement(
     reason: string,
   ): EntitlementDecision => ({ ...details, status, days: null, reason });
 
+  const invalidAllowance =
+    allowance === null || validDays(allowance)
+      ? null
+      : Number.isSafeInteger(allowance) && allowance > MAX_SERVICE_DAYS
+        ? "Confirm at most 40 deliveries."
+        : "Enter a positive whole number of confirmed deliveries or leave it blank.";
+  if (input.kind === "proposed" && invalidAllowance !== null)
+    return pending("rejected", invalidAllowance);
   if (purchase.kind === "payment")
     return {
       ...details,
@@ -122,13 +127,6 @@ export function decideScheduleEntitlement(
       days: 0,
       reason: "Balance payments grant no additional deliveries.",
     };
-  if (allowance !== null && !validDays(allowance)) {
-    const reason =
-      Number.isSafeInteger(allowance) && allowance > MAX_SERVICE_DAYS
-        ? "Confirm at most 40 deliveries."
-        : "Enter a positive whole number of confirmed deliveries or leave it blank.";
-    return pending(input.kind === "proposed" ? "rejected" : "review", reason);
-  }
   if ("days" in purchase) {
     if (input.kind === "unscheduled")
       return pending("review", "Choose a recipient and first Service Date.");
@@ -147,6 +145,7 @@ export function decideScheduleEntitlement(
       );
     return { ...details, status: "confirmed", days: purchase.days, reason: null };
   }
+  if (invalidAllowance !== null) return pending("review", invalidAllowance);
   if (allowance !== null) {
     return input.kind === "proposed" && requiresAllocation && !input.confirmed
       ? pending("rejected", MULTIPLE_UNITS)

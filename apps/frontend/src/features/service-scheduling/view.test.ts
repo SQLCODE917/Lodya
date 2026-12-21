@@ -9,6 +9,7 @@ it("renders explicit forms with accessible labels and escapes Order Line values"
     unresolved: "Unconfirmed",
     start: "2027-01-08",
     allowance: "",
+    maxDeliveries: 40,
     skips: "",
     selected: true,
     confirmation: "",

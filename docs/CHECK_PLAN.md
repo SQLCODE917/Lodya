@@ -60,6 +60,8 @@
 - Verify A1 and A2 through the built manual importer and Local Runtime with disposable SQLite.
 - Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.
 - Verify exact SKU matches, fixed and ranged day counts, manual allocation, balance payments and the 40-day limit.
+- Run `npx playwright test schedule-entitlements.spec.ts` after building.
+- Restart with a changed synthetic package rule and verify review, withheld demand, rejected Soup and save responses, and explicit repair.
 - Run `npx playwright test week-two-menu-preview.spec.ts` after `npm run build`.
 - Verify W2 uses the explicit Menu Week while Dated Demand supplies Meal Plan Day 1.
 - Verify the soup preview reports missing eligibility and portions and writes zero Menu Assignments.

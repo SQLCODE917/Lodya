@@ -9,17 +9,6 @@ it("presents the catalog identity and keeps delivery day and Menu Week separate"
           lineId: 2,
           orderNumber: "TEST",
           sku: "SOUP",
-          productName: "Synthetic",
-          quantity: 1,
-          entitlement: {
-            evidence: { origin: "manual", quantity: 1, rule: null, purchase: { kind: "unknown" } },
-            requiresAllocation: false,
-            status: "confirmed",
-            days: 1,
-            reason: null,
-          },
-          orderName: "Test Buyer",
-          schedule: null,
         },
       ],
       {
