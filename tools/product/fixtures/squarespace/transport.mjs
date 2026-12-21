@@ -1,3 +1,4 @@
+import { checkedOrders } from "./variations.mjs";
 import { loadContract } from "./contract.mjs";
 import { operations } from "./operations.mjs";
 import { pageFiles, readPage } from "./pages.mjs";
@@ -26,9 +27,13 @@ function query(operation, params) {
   return modifiedAfter < modifiedBefore ? { kind: "window", modifiedAfter, modifiedBefore } : null;
 }
 
-function readStore(orderPages) {
+function readStore(orderPages, orders) {
   const records = new Map();
   for (const [operation, { field }] of operations) {
+    if (operation === "getOrders" && orders !== undefined) {
+      records.set(operation, checkedOrders(structuredClone(orders)));
+      continue;
+    }
     const files = operation === "getOrders" ? orderPages : pageFiles(operation);
     const rows = files.flatMap((file) => {
       const page = readPage(operation, file);
@@ -72,22 +77,27 @@ function select(rows, operation, selection, through) {
   });
 }
 
+/** @param {{orderPages?:string[], orders?:unknown[], pageSize?:number, through?:number, repeatBoundary?:boolean}} options */
 export function createSquarespaceTransport({
-  orderPages = pageFiles("getOrders"),
+  orders,
+  orderPages = orders === undefined ? pageFiles("getOrders") : [],
   pageSize = 50,
+  repeatBoundary = false,
   through = Infinity,
 } = {}) {
   const available = pageFiles("getOrders");
   if (
     !Number.isSafeInteger(pageSize) ||
     pageSize < 1 ||
+    typeof repeatBoundary !== "boolean" ||
     !Array.isArray(orderPages) ||
+    (orders !== undefined && orderPages.length > 0) ||
     orderPages.some((file) => !available.includes(file)) ||
     new Set(orderPages).size !== orderPages.length ||
     (through !== Infinity && !Number.isSafeInteger(through))
   )
     throw new Error("INVALID_SCENARIO");
-  const store = readStore(orderPages);
+  const store = readStore(orderPages, orders);
   const scenario = ++nextScenario;
   const apiKey = `fictional-squarespace-key-${scenario}`;
   const requests = [];
@@ -96,6 +106,7 @@ export function createSquarespaceTransport({
   let failure;
   let unexpected;
 
+  /** @returns {never} */
   function reject(operation, code, page = 1) {
     const diagnostic = { operation, page, code };
     requests.push({ operation, kind: "rejected", page, outcome: code });
@@ -123,8 +134,9 @@ export function createSquarespaceTransport({
     const nextPageUrl = hasNextPage
       ? `${origin}${path}?${new URLSearchParams({ cursor: nextPageCursor })}`
       : null;
+    const overlap = repeatBoundary && page > 1 && operation === "getOrders" ? 1 : 0;
     const body = {
-      [field]: rows.slice(end - pageSize, end),
+      [field]: rows.slice(end - pageSize - overlap, end),
       pagination: { hasNextPage, nextPageCursor, nextPageUrl },
     };
     const error = validate(operation, body);
@@ -138,6 +150,7 @@ export function createSquarespaceTransport({
     return Response.json(body);
   }
 
+  /** @type {typeof fetch} */
   async function request(input, init) {
     let incoming;
     try {

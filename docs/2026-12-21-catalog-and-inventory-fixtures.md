@@ -68,7 +68,7 @@ Contributor -> Fixture runner -> A1 contract
 
 Repository tooling owns the examples and the [catalog checks](../tools/product/tests/fixtures/check-catalog.mjs).
 The planned [A4 transport](2026-12-21-shared-squarespace-transport.md) will serve the same responses.
-A5 will exercise the production adapter and SQLite.
+A5 exercises the production adapter and SQLite.
 Core retains ownership of Healthy Meal selection.
 A3 changes no application behavior.
 
@@ -198,4 +198,4 @@ A2 independently checks that line's original identity.
 - [Order tests](../tools/product/tests/fixtures/orders.test.mjs) show how to isolate each change and check its diagnostic.
 - [Catalog adapter](../apps/backend/src/orders/catalog.ts) defines the current provider joins.
 - [Core catalog](../packages/core/src/catalog.ts) defines the Meal Order page and Healthy Meal membership.
-- [Catalog tests](../apps/backend/src/orders/catalog.test.ts) cover replacement and retention of the previous snapshot.
+- [Catalog tests](../tools/product/tests/integration/catalog.test.mts) cover replacement and retention of the previous snapshot.

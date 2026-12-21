@@ -1,3 +1,4 @@
+import { checkCurrentLine } from "../../fixtures/squarespace/order-links.mjs";
 import { historicalLines, scenarios } from "./order-scenarios.mjs";
 
 function failure(operation, pointer, code = "SCENARIO_MISMATCH", fixture = "sample.json") {
@@ -55,16 +56,7 @@ const history = Object.values(historicalLines);
 
 function checkLine(line, historical, variants, mismatch) {
   const current = variants.get(line.variantId);
-  if (!historical) {
-    if (!current) return mismatch("variantId", "UNKNOWN_REFERENCE");
-    const { product, variant } = current;
-    if (line.productId !== product.id) return mismatch("productId");
-    if (line.sku !== variant.sku) return mismatch("sku");
-    const type = product.type === "PHYSICAL" ? "PHYSICAL_PRODUCT" : product.type;
-    if (line.lineItemType !== type) return mismatch("lineItemType");
-    return null;
-  }
-
+  if (!historical) return checkCurrentLine(line, current, mismatch);
   for (const key of ["variantId", "productId", "sku", "lineItemType"]) {
     if (line[key] !== historical.line[key]) return mismatch(key);
   }

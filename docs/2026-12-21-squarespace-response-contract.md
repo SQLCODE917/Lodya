@@ -8,7 +8,7 @@ A1 contributes to package AC-01 and AC-02.
 ## Context & Problem
 
 The Kitchen User needs a demo that distinguishes missing delivery details from incomplete test examples.
-Today the demo and the [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) supply partial responses.
+The [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) needs complete provider responses.
 A successful import can hide a missing field because the adapter supplies an empty value.
 
 A **fixture** is a fictional Squarespace response that a test or demo uses.

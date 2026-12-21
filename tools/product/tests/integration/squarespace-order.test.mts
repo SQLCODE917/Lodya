@@ -1,5 +1,7 @@
+import { checkedOrders, exampleOrder } from "../../fixtures/squarespace/variations.mjs";
+
 import { expect, it } from "vitest";
-import { squarespaceOrder } from "./squarespace-order.js";
+import { squarespaceOrder } from "../../../../apps/backend/src/orders/squarespace-order.js";
 
 const calendar = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
@@ -7,66 +9,48 @@ const calendar = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
   day: "2-digit",
 });
-const item = { sku: "FOOD", quantity: 2, productName: "Meal" };
-const raw = {
-  id: "id",
-  orderNumber: "121",
-  testmode: false,
-  createdOn: "2026-03-09T01:00:00Z",
-  customerEmail: "example@example.test",
-  billingAddress: {
-    address1: "1 Lane",
-    address2: "Apt 2",
-    city: "Town",
-    state: "NY",
-    postalCode: "10000",
-    firstName: "Bill",
-    lastName: "B",
-    phone: "111",
-  },
-  shippingAddress: { firstName: "Ship", lastName: "S", phone: "222" },
-  formSubmission: [
-    { label: "Delivery Day Next Week", value: "Monday" },
-    { label: "Note", value: "Handle with care" },
-  ],
-  lineItems: [item],
-};
+function mappedOrder(order: ReturnType<typeof exampleOrder>) {
+  checkedOrders([order]);
+  return squarespaceOrder(order, calendar)?.order;
+}
+const raw = exampleOrder(203);
+raw.createdOn = raw.modifiedOn = "2026-03-09T01:00:00Z";
+raw.shippingAddress.firstName = "Ship";
+raw.shippingAddress.phone = "222";
+const item = raw.lineItems[0];
+checkedOrders([raw]);
 
 it("maps multiline purchases and uses the kitchen calendar after a DST change", () => {
-  const mapped = squarespaceOrder(
-    {
-      ...raw,
-      lineItems: [
-        item,
-        {
-          ...item,
-          customizations: [
-            { label: "姓名 Name", value: "Sam O'Neil Jr" },
-            { label: "电话 Phone", value: "333" },
-            { label: "地址 Address", value: "Office" },
-            { label: "其他备注 Additional Notes", value: "Cold" },
-            { label: "送餐日期 Meal Delivery Date", value: "Saturday June 8, 2024" },
-          ],
-        },
-      ],
-    },
-    calendar,
-  );
+  const input = exampleOrder(301);
+  input.createdOn = input.modifiedOn = raw.createdOn;
+  input.billingAddress.address2 = "Apt 2";
+  input.formSubmission = [...raw.formSubmission, { label: "Note", value: "Handle with care" }];
+  input.lineItems[1].customizations = [
+    { label: "姓名 Name", value: "Sam O'Neil Jr" },
+    { label: "电话 Phone", value: "333" },
+    { label: "地址 Address", value: "Office" },
+    { label: "其他备注 Additional Notes", value: "Cold" },
+    { label: "送餐日期 Meal Delivery Date", value: "Saturday June 8, 2024" },
+  ];
+  checkedOrders([input]);
+  const mapped = squarespaceOrder(input, calendar);
   expect(mapped).toEqual({
-    externalId: "id",
+    externalId: "order-301",
     warnings: [],
     order: {
-      orderNumber: "121",
+      orderNumber: "301",
       createdOn: raw.createdOn,
-      customerEmail: raw.customerEmail,
+      customerEmail: "buyer4@example.test",
       firstName: "Sam",
       lastName: "O'Neil Jr",
-      billingAddress: "1 Lane Apt 2, Town, NY 10000",
-      shippingAddress: null,
+      billingAddress: "4 Sample Lane Apt 2, Sampleton, NY 10001",
+      shippingAddress: "4 Sample Lane, Sampleton, NY 10001",
       phone: "333",
       lines: [
         {
-          ...item,
+          sku: "PHYSICAL-1",
+          productName: "Rice bowl",
+          quantity: 1,
           freeTastingDeliveryDate: null,
           deliveryDayNextWeek: "Monday",
           healthyMealsDeliveryDate: "2026-03-09",
@@ -76,7 +60,9 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
           freeTastingDueDate: null,
         },
         {
-          ...item,
+          sku: "TASTE-FREE",
+          productName: "Free tasting",
+          quantity: 1,
           freeTastingDeliveryDate: "2024-06-08",
           deliveryDayNextWeek: "Monday",
           healthyMealsDeliveryDate: "2026-03-09",
@@ -92,30 +78,26 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
 
 it("uses the following week for Monday purchases and falls back to shipping then billing", () => {
   expect(
-    squarespaceOrder(
-      {
-        ...raw,
-        createdOn: "2026-03-09T16:00:00Z",
-        formSubmission: [{ label: "Delivery Day Next Week", value: "Sunday" }],
-      },
-      calendar,
-    )?.order,
+    mappedOrder({
+      ...raw,
+      createdOn: "2026-03-09T16:00:00Z",
+      modifiedOn: "2026-03-09T16:00:00Z",
+      formSubmission: [{ label: "Delivery Day Next Week", value: "Sunday" }],
+    }),
   ).toMatchObject({
     firstName: "Ship",
     phone: "222",
     lines: [{ healthyMealsDeliveryDate: "2026-03-22" }],
   });
-  expect(
-    squarespaceOrder(
-      { ...raw, shippingAddress: null, formSubmission: null, orderNumber: 123 },
-      calendar,
-    )?.order,
-  ).toMatchObject({
-    firstName: "Bill",
-    phone: "111",
-    orderNumber: "123",
+  expect(mappedOrder({ ...raw, shippingAddress: null, formSubmission: null })).toMatchObject({
+    firstName: "Ari",
+    phone: "+1 212 555 0102",
     lines: [{ healthyMealsDeliveryDate: null, healthyMealsNote: null }],
   });
+});
+
+it("tolerates a legacy numeric identifier outside the provider contract", () => {
+  expect(squarespaceOrder({ ...raw, orderNumber: 123 }, calendar)?.order.orderNumber).toBe("123");
 });
 
 it.each([
@@ -142,7 +124,7 @@ it.each([
 
 function deliveryFields(value: string, createdOn = "2026-03-09T01:00:00Z") {
   const line = { ...item, customizations: [{ label: "送餐日期 Meal Delivery Date", value }] };
-  return squarespaceOrder({ ...raw, createdOn, lineItems: [line] }, calendar)?.order.lines[0];
+  return mappedOrder({ ...raw, createdOn, modifiedOn: createdOn, lineItems: [line] })?.lines[0];
 }
 
 it.each([
@@ -182,10 +164,10 @@ it.each([
 it.each(["N/A - This is a Postpartum Meal order", "Thursday 7/17", "Tuesday 7/22"])(
   "retains %s without inventing a next-week date",
   (value) => {
-    const order = squarespaceOrder(
-      { ...raw, formSubmission: [{ label: "Delivery Day Next Week", value }] },
-      calendar,
-    )?.order;
+    const order = mappedOrder({
+      ...raw,
+      formSubmission: [{ label: "Delivery Day Next Week", value }],
+    });
     expect(order?.lines[0]).toMatchObject({
       deliveryDayNextWeek: value,
       healthyMealsDeliveryDate: null,

@@ -8,46 +8,42 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, test, type Page } from "@playwright/test";
 
 const date = "2027-01-08";
-const sku = "SYNTHETIC-ENTITLEMENT";
+const sku = "PLAN-RESERVE";
 
-async function prepare(directory: string) {
+function prepare(directory: string) {
   const databasePath = join(directory, "entitlement.sqlite");
-  const receipt = join(directory, "receipt.json");
   const rulesPath = join(directory, "rules.json");
-  await writeFile(
-    receipt,
-    JSON.stringify({
-      orderNumber: "ENTITLEMENT-RESTART",
-      firstName: "Synthetic Buyer",
-      createdOn: "2026-12-21T12:00:00.000Z",
-      lines: [{ sku, productName: "Synthetic package", quantity: 1 }],
-    }),
+  execFileSync(
+    process.execPath,
+    ["tools/product/tests/browser/intake-runtime.mjs", "reservation", directory],
+    { env: {} },
   );
+  using db = new DatabaseSync(databasePath, { readOnly: true });
+  const purchase = db
+    .prepare(`
+    SELECT l.source_row, l.sku, l.quantity, o.squarespace_id,
+      json_extract(r.body,'$.result[0].lineItems[0].id') AS provider_line
+    FROM orders o JOIN order_lines l USING(order_number)
+    JOIN squarespace_responses r ON r.id=o.response_id
+    WHERE o.order_number='401' AND o.origin='squarespace'`)
+    .get();
+  expect(purchase).toMatchObject({
+    sku,
+    quantity: 1,
+    squarespace_id: "order-401",
+    provider_line: "line-401-a",
+  });
+  const lineId = Number(purchase?.source_row);
   const env = {
-    ...process.env,
     LODYA_DATABASE_PATH: databasePath,
     LODYA_PACKAGE_RULES_FILE: rulesPath,
     LODYA_HOST: "127.0.0.1",
     LODYA_PORT: "0",
   };
-  delete env.SQUARESPACE_API_KEY;
-  execFileSync(process.execPath, ["apps/backend/dist/import-orders.js", "manual", receipt], {
-    env,
-    stdio: "pipe",
-  });
-  using database = new DatabaseSync(databasePath);
-  database.exec(`
-    INSERT INTO squarespace_responses (id, body) VALUES (1, '{"result":[]}');
-    UPDATE orders SET origin = 'squarespace', squarespace_id = 'synthetic-restart', response_id = 1
-    WHERE order_number = 'manual:ENTITLEMENT-RESTART';
-    INSERT INTO customers (customer_id,display_name,first_source_row)
-    VALUES ('recipient','Synthetic Recipient',2);
-  `);
-  expect(database.prepare("SELECT origin FROM orders").get()).toEqual({ origin: "squarespace" });
-  return { databasePath, rulesPath, env };
+  return { databasePath, rulesPath, env, lineId, customerId: `order-line:${lineId}` };
 }
 
-type Run = Awaited<ReturnType<typeof prepare>>;
+type Run = ReturnType<typeof prepare>;
 async function withRuntime(
   page: Page,
   run: Run,
@@ -55,10 +51,18 @@ async function withRuntime(
   act: (origin: string) => Promise<void>,
 ) {
   await writeFile(run.rulesPath, JSON.stringify([{ sku, rule: { kind: "fixed", days } }]));
-  const child = spawn(process.execPath, ["apps/backend/dist/production.js"], {
-    env: run.env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const child = spawn(
+    process.execPath,
+    [
+      "--import",
+      "./tools/product/tests/browser/entitlement-clock.mjs",
+      "apps/backend/dist/production.js",
+    ],
+    {
+      env: run.env,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
   const exited = once(child, "exit");
   let stderr = "";
   child.stderr.setEncoding("utf8").on("data", (chunk) => {
@@ -76,6 +80,9 @@ async function withRuntime(
     }
     expect(origin, stderr).not.toBe("");
     await page.goto(`${origin}/#week`);
+    await expect(page.locator("#week [data-week-range]")).toHaveText(
+      "January 4 – January 11, 2027",
+    );
     await act(origin);
   } finally {
     try {
@@ -101,8 +108,9 @@ test("a changed verified rule requires review throughout the runtime before repa
 }) => {
   const directory = await mkdtemp(join(tmpdir(), "lodya-entitlement-restart-"));
   try {
-    const run = await prepare(directory);
-    const line = page.locator('[data-line="2"]');
+    await page.clock.setFixedTime(new Date("2027-01-06T12:00:00Z"));
+    const run = prepare(directory);
+    const line = page.locator(`[data-line="${run.lineId}"]`);
     const status = page.getByLabel("Schedule status");
     const save = page.getByRole("button", { name: "Save schedule" });
 
@@ -110,12 +118,12 @@ test("a changed verified rule requires review throughout the runtime before repa
       await page.getByRole("searchbox").fill(sku);
       await line.click();
       await expect(page.getByText("7 deliveries", { exact: true })).toBeVisible();
-      await page.getByLabel("Customer name").selectOption("recipient");
+      await page.getByLabel("Customer name").selectOption({ label: "Vale Birch" });
       await page.getByLabel("First delivery").fill(date);
       await page.getByRole("button", { name: "Add to schedule" }).click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
       expect(await previewDemand(page)).toMatchObject([
-        { status: "delivery", mealPlanDay: 1, lineIds: [2] },
+        { status: "delivery", mealPlanDay: 1, lineIds: [run.lineId] },
       ]);
     });
 
@@ -133,8 +141,8 @@ test("a changed verified rule requires review throughout the runtime before repa
       const submit = (deliveryAllowance: number) =>
         page.request.put(`${origin}/api/service-schedules`, {
           data: {
-            lineId: 2,
-            customerId: "recipient",
+            lineId: run.lineId,
+            customerId: run.customerId,
             firstServiceDate: date,
             deliveryAllowance,
             skippedDates: [],
@@ -167,7 +175,7 @@ test("a changed verified rule requires review throughout the runtime before repa
       await save.click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
       expect(await previewDemand(page)).toMatchObject([
-        { status: "delivery", mealPlanDay: 1, lineIds: [2] },
+        { status: "delivery", mealPlanDay: 1, lineIds: [run.lineId] },
       ]);
       await status.selectOption("confirmed");
       await expect(line).toBeVisible();
@@ -176,9 +184,14 @@ test("a changed verified rule requires review throughout the runtime before repa
     using database = new DatabaseSync(run.databasePath, { readOnly: true });
     expect(
       database
-        .prepare("SELECT first_service_date, delivery_allowance, revision FROM service_schedules")
+        .prepare(
+          "SELECT line_id, customer_id, display_name, first_service_date, delivery_allowance, revision FROM service_schedules JOIN customers USING(customer_id)",
+        )
         .get(),
     ).toEqual({
+      line_id: run.lineId,
+      customer_id: run.customerId,
+      display_name: "Vale Birch",
       first_service_date: date,
       delivery_allowance: 30,
       revision: 2,

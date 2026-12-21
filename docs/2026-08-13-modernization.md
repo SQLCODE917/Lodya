@@ -100,7 +100,8 @@ The [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.m
 [A2 · Representative Order fixtures](2026-12-21-representative-order-fixtures.md) defines fictional purchases and checks their source fields offline.
 [A3 · Catalog and inventory fixtures](2026-12-21-catalog-and-inventory-fixtures.md) defines checks across catalog records and historical purchases.
 [A4 · Shared Squarespace transport](2026-12-21-shared-squarespace-transport.md) defines offline provider requests for tests and the planned demo.
-[A5 · Production intake in integration and browser tests](2026-12-21-production-intake-integration-and-browser-tests.md) proposes a shared path through production intake.
+[A5 · Production intake in integration and browser tests](2026-12-21-production-intake-integration-and-browser-tests.md) defines how tests exercise production intake.
+[A6 · Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) proposes an isolated offline session for kitchen practice.
 The current intake and scheduling contracts remain in force during design review.
 
 ## Future planning inputs

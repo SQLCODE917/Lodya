@@ -10,9 +10,9 @@ A4 contributes to package AC-01, AC-02 and AC-03.
 A Kitchen User expects a later sync to recover purchases after a page fails.
 The kitchen must keep purchases that Lodya already saved.
 
-The [Order tests](../apps/backend/src/import-orders.test.ts) supply replies in request order.
-The [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) supplies its own provider.
-A test can receive the expected purchase even when the request selects the wrong dates.
+A sequence of canned replies can hide a request that selects the wrong dates.
+The [Order tests](../tools/product/tests/integration/import-orders.test.mts) and
+[weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) use A4.
 A4 serves A2 and A3 examples through the existing Backend request boundary.
 
 The **transport** is an offline replacement for the outgoing Squarespace request function.
@@ -78,7 +78,7 @@ SQLite owns purchase identity, response retention and catalog replacement.
 The transport has no access to SQLite.
 
 A4 adds one focused proof per adapter.
-[A5](2026-12-21-production-intake-integration-and-browser-tests.md) will replace the remaining shortcuts in integration and browser tests.
+[A5](2026-12-21-production-intake-integration-and-browser-tests.md) uses the transport in integration and browser tests.
 A6 will connect the local demo.
 Production startup continues to use its existing provider connection.
 
@@ -130,6 +130,8 @@ The [adapter tests](../tools/product/tests/fixtures/transport-adapters.test.mjs)
 | Scenario interface | Contract |
 | --- | --- |
 | `orderPages`, `pageSize`, `through` | Choose filenames from the Order directory, a positive integer and an inclusive limit in UTC milliseconds. |
+| `orders` | Supply A5 variations in place of named Order pages. Validate the copy before selection. |
+| `repeatBoundary` | Repeat the previous page's last Order on each continuation to exercise duplicate intake. The default is false. |
 | `advanceTo(time)` | Move a finite limit forward between attempts. |
 | `failOnce(operation, page)` | Return HTTP 503 once at the given operation and one-based page. |
 | `requests` | Read a copy of the request evidence. |

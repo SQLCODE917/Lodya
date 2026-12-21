@@ -1,6 +1,6 @@
 # A5 · Production intake in integration and browser tests
 
-**Draft for review · 5 points · Depends on [A4](2026-12-21-shared-squarespace-transport.md)**
+**Implemented · 5 points · Depends on [A4](2026-12-21-shared-squarespace-transport.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A5 contributes to package AC-01, AC-02 and AC-03.
@@ -10,18 +10,16 @@ A5 contributes to package AC-01, AC-02 and AC-03.
 A Kitchen User finds a purchase by name and schedules the intended recipient.
 After a restart, the kitchen needs to know whether the purchase still supports the saved allowance.
 
-The [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) serves partial Orders and catalog records.
-It puts the same tasting SKU in both reports.
-The [entitlement test](../tools/product/tests/browser/schedule-entitlements.spec.ts) relabels a manual receipt in SQLite.
-Its archived response contains no purchase.
-Both tests can pass when production intake would lose the facts that the kitchen needs.
+A partial provider response can hide differences between the Healthy Meals and Free Tastings reports.
+A manual receipt cannot prove that a Squarespace reservation supports a saved schedule.
+A5 exercises both workflows through the production adapters.
 
 **Production intake** means the existing Squarespace adapters, Core purchase checks and SQLite writes.
 The **transport** is the [A4 offline provider](2026-12-21-shared-squarespace-transport.md).
 A **variation** changes specific fields on a fresh copy of an A2 or A3 example for one test.
 A **mapping gap** is a source fact that the current mapper loses or assigns to the wrong record.
 
-### Planned flow
+### Flow
 
 1. A contributor starts the built Local Runtime with the transport and an empty disposable database.
 2. The browser opens Weekly schedule and triggers the normal application sync.
@@ -79,9 +77,9 @@ Core owns entitlement, scheduling and report selection.
 The browser uses the existing Lodya HTTP contracts.
 Production packages remain independent of repository tooling.
 
-The planned change replaces test inputs and exercises existing behavior.
+A5 replaces test inputs and exercises existing behavior.
 B1 and B2 own changes to contact roles and delivery decisions.
-A6 owns the interactive demo.
+[A6](2026-12-21-realistic-local-kitchen-demo.md) covers the planned interactive demo.
 
 ## Key Interactions
 
@@ -125,7 +123,7 @@ A5 needs no schema change.
 ## APIs / Interfaces
 
 Use the [A4 request boundary](2026-12-21-shared-squarespace-transport.md#apis--interfaces).
-Allow a scenario to supply validated variations before A4 selects records.
+The [variation checks](../tools/product/fixtures/squarespace/variations.mjs) validate records before A4 selects them.
 Keep date filtering, page boundaries, cursors and planned failures in A4.
 Keep the default fictional store unchanged.
 
@@ -145,19 +143,21 @@ Workbook conformance continues to use the Workbook Seed path.
 
 ### Migration scope
 
-| Existing test | Required replacement or retained proof |
+| Test | Regression coverage |
 | --- | --- |
-| [Order mapper](../apps/backend/src/orders/squarespace-order.test.ts) | Start from complete examples. Keep kitchen timezone, weekday, year rollover, historical warnings and exact invalid-date cases. |
-| [Order import](../apps/backend/src/import-orders.test.ts) | Keep the 20–40 then 25–45 overlap, manual number collision, changed content, partial import, rollback, retry, coalescing and confidential error cases. Reuse A4 for window and restart coverage. |
-| [Catalog](../apps/backend/src/orders/catalog.test.ts) | Use A3 for complete snapshots. Keep malformed references, missing pages, failed publication and prior snapshot retention. |
-| [Local Runtime](../apps/backend/src/local-runtime.test.ts) | Replace the miniature catalog. Retain HTTP, configuration override and restart assertions. |
-| [SQLite discovery](../apps/backend/src/sqlite/service-schedules.test.ts) | Use complete archive evidence for the successful name lookup. Keep Workbook matches, manual isolation, notes, test Orders and damaged archive cases distinct. |
+| [Order mapper](../tools/product/tests/integration/squarespace-order.test.mts) | Start from complete examples. Keep kitchen timezone, weekday, year rollover, historical warnings and exact invalid-date cases. |
+| [Order import](../tools/product/tests/integration/import-orders.test.mts) | Keep the 20–40 then 25–45 overlap, manual number collision, changed content, partial import, rollback, retry, coalescing and confidential error cases. Reuse A4 for window and restart coverage. |
+| [Catalog](../tools/product/tests/integration/catalog.test.mts) | Use A3 for complete snapshots. Keep malformed references, missing pages, failed publication and prior snapshot retention. |
+| [Local Runtime](../tools/product/tests/integration/catalog.test.mts) | Replace the miniature catalog. Retain HTTP, configuration override and restart assertions. |
+| [SQLite discovery](../tools/product/tests/integration/discovery.test.mts) | Use complete archive evidence for the successful name lookup. Keep Workbook matches, manual isolation, notes, test Orders and damaged archive cases distinct. |
 | [Weekly schedule](../tools/product/tests/browser/weekly-schedule.spec.ts) | Replace the embedded provider with A4. Retain editing, pending saves, both tabs, history, navigation and planning checks. |
 | [Entitlement restart](../tools/product/tests/browser/schedule-entitlements.spec.ts) | Replace the manual receipt, empty archive and origin update with a genuine imported reservation. Keep the production entry point for restart. |
 
 Keep Workspace tests inside the product dependency rules.
-Repository integration tests that need A4 can run from tooling against the built adapters.
-Retain Workspace coverage thresholds and narrow tests for distinct adapter branches.
+Vitest runs the integration tests against Backend source under the existing coverage thresholds.
+The [browser launcher](../tools/product/tests/browser/intake-runtime.mjs) runs built adapters in a separate Node process.
+The [store replay](../tools/product/tests/fixtures/store-replay.test.mjs) also uses built adapters.
+Keep narrow tests for distinct adapter branches.
 An isolated negative example starts from a passing response and changes one condition.
 Inject malformed data at the boundary under test so A1 cannot hide a production rejection.
 

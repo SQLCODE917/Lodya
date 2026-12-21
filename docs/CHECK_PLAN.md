@@ -55,7 +55,9 @@
 - Verify failure and retry preserve saved orders and prevent duplicate requests.
 - Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
-- Run `npx vitest run packages/core/src/order-intake.test.ts apps/backend/src/import-orders.test.ts apps/backend/src/orders/squarespace-order.test.ts`.
+- Run `npx vitest run packages/core/src/order-intake.test.ts tools/product/tests/integration`.
+- Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Inspect the fixed mapping diagnostics.
+- Run `npx playwright test --workers=1 application-navigation.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
 - Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.

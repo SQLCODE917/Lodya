@@ -1,7 +1,7 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — A1 through A4 are implemented.
-[A5 · Production intake in integration and browser tests](2026-12-21-production-intake-integration-and-browser-tests.md) is ready for review.
+**Status** — A1 through A5 are implemented.
+[A6 · Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
 The package plans ten TDDs with an initial estimate of **42 story points**.
 Review and implement one TDD at a time.
@@ -199,18 +199,13 @@ The main risks are privacy, consistent references and schema drift.
 | A3 | [Catalog and inventory fixtures](2026-12-21-catalog-and-inventory-fixtures.md) | 3 | A1, A2 | Verify catalog relationships, missing gift card stock and historical purchases with discontinued or reused SKUs. |
 | A4 | [Shared Squarespace transport](2026-12-21-shared-squarespace-transport.md) | 3 | A2, A3 | Exercise full and incremental requests, overlap, cursors, failures and checkpoint retention. |
 | A5 | [Production intake in integration and browser tests](2026-12-21-production-intake-integration-and-browser-tests.md) | 5 | A4 | Import through real adapters into disposable SQLite and remove fabricated Squarespace origins and empty archives from success cases. |
-| A6 | Realistic local kitchen demo | 2 | A5 | Run the shared fixtures offline and let the Kitchen User inspect purchases, find recipients and schedule deliveries. |
+| A6 | [Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) | 2 | A5 | Run the shared fixtures offline and let the Kitchen User inspect purchases, find recipients and schedule deliveries. |
 
-A5 starts with the [mapper tests](../apps/backend/src/orders/squarespace-order.test.ts),
-[import tests](../apps/backend/src/import-orders.test.ts) and [catalog tests](../apps/backend/src/orders/catalog.test.ts).
-The [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) embeds a miniature provider.
-The [entitlement browser test](../tools/product/tests/browser/schedule-entitlements.spec.ts) changes a manual Order's origin in SQLite.
-Replace these shortcuts with the same provider responses used by the demo.
-Keep tests that specifically verify [Workbook imports](2026-09-28-workbook-order-ledger.md).
-
-The first 11 points establish the contract and examples.
-The remaining 10 points connect them to tests and the demo.
-A5 must expose existing mapping gaps without treating them as correct business outcomes.
+The [integration tests](../tools/product/tests/integration/) exercise the production adapters.
+The [browser workflows](2026-12-21-production-intake-integration-and-browser-tests.md#migration-scope) use imported purchases.
+The [store replay](../tools/product/tests/fixtures/store-replay.test.mjs) reports unresolved contact and delivery fields.
+B1 and B2 own the corresponding kitchen decisions.
+[Workbook imports](2026-09-28-workbook-order-ledger.md) retain separate conformance tests.
 
 ### Epic B · Accurate kitchen records · 21 points
 
@@ -235,7 +230,7 @@ B3 must define how to match older lines without provider IDs, including repeated
 | ID | Required evidence | TDDs |
 | --- | --- | --- |
 | AC-01 | The ordinary suite and demo run offline without credentials, private records or live requests. | A1–A6 |
-| AC-02 | Every successful Squarespace example satisfies the documented contract or a named observed exception. | A1–A4 |
+| AC-02 | Every successful Squarespace example satisfies the documented contract or a named observed exception. | A1–A5 |
 | AC-03 | Production intake preserves each purchase once, skips test Orders and retains unknown response fields privately. | A4, A5, B3 |
 | AC-04 | The kitchen can find every recorded name and distinguish purchaser, shipping contact and recipient without changing the confirmed Customer. | A6, B1, B4 |
 | AC-05 | Tests recover line-specific delivery answers and historical label variants and expose conflicts without guessing a date. | A2, B2, B4 |

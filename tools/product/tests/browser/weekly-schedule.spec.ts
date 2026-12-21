@@ -1,9 +1,10 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 
 test("schedules an order by alternate name, edits one shared Monday and preserves the purchased count", async ({
   page,
@@ -11,45 +12,24 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
   const dir = await mkdtemp(join(tmpdir(), "lodya-week-"));
   const child = spawn(
     process.execPath,
-    [
-      "--input-type=module",
-      "-e",
-      `
-    import {startLodyaRuntime} from "./apps/backend/dist/local-runtime.js";
-  const runtime=await startLodyaRuntime({
-    databasePath:process.argv[1],port:0,today:()=>"2026-12-16",
-    packageRules:new Map([["PLAN",{kind:"fixed",days:8}]]),
-    squarespace:{apiKey:"simulated",request:async(input)=>{
-      const key=String(input).split("/").at(-1);
-      if(key!=="orders"){
-       const data=key==="store_pages"?{storePages:[{id:"p",urlSlug:"meal-order",isEnabled:true}]}:key==="products"?{products:[{id:"a",name:"Meal",isVisible:false,storePageId:"p",variants:[{id:"v",sku:"SQ6072850"}]}]}:{inventory:[{variantId:"v",sku:"SQ6072850",quantity:0,isUnlimited:false}]};
-       return Response.json({...data,pagination:{hasNextPage:false}});
-      }
-      return Response.json({
-      result:[{id:"sample",orderNumber:"1001",createdOn:"2026-12-14T12:00:00Z",
-        billingAddress:{firstName:"Jamie",lastName:"Buyer"},shippingAddress:{firstName:"Sky",lastName:"Reed"},
-        lineItems:[{sku:"PLAN",quantity:1,productName:"Meal plan",customizations:[{label:"姓名 Name",value:"Max Helper"}]}]},
-      ...["2026-12-18","2026-12-24"].map((date,index)=>({id:"tasting-"+index,orderNumber:"90"+index,createdOn:date+"T12:00:00Z",billingAddress:{firstName:"Guest"+index,lastName:"Test"},lineItems:[{sku:"SQ6072850",quantity:1,productName:"Tasting",customizations:[{label:"送餐日期 Meal Delivery Date",value:date}]}]}))],
-      pagination:{hasNextPage:false}})}}
-  });
-
-    console.log(runtime.origin);
-    process.on("SIGTERM",async()=>{await runtime.close();process.exit(0);});
-  `,
-      join(dir, "week.sqlite"),
-    ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    ["tools/product/tests/browser/intake-runtime.mjs", "week", dir],
+    { env: {}, stdio: ["pipe", "pipe", "inherit"] },
   );
+  const exit = once(child, "exit");
   try {
+    const lines = createInterface({ input: child.stdout });
+    const { value: origin } = await lines[Symbol.asyncIterator]().next();
+    expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
     await page.clock.setFixedTime(new Date("2026-12-16T12:00:00Z"));
-    await page.goto(String((await once(child.stdout, "data"))[0]).trim());
+    await page.goto(origin);
     const week = page.locator("#week");
     await expect(week.locator("[data-week-range]")).toHaveText("December 14 – December 21, 2026");
     await expect(page.locator("#order-fetch-progress")).toBeHidden();
-    await expect(page.locator("#order-fetch-status")).toContainText("1 product");
-    await week.getByRole("searchbox").fill("jamie");
-    await week.getByRole("button", { name: /Sky Reed/ }).click();
-    await week.getByLabel("Customer name").selectOption({ label: "Sky Reed" });
+    await expect(page.locator("#order-fetch-status")).toContainText("9 products");
+    await week.getByRole("searchbox").fill("Indigo Moss");
+    await expect(week.getByRole("button", { name: /#403.*PLAN-REVIEW/ })).toBeVisible();
+    await week.getByRole("button", { name: /#403.*PLAN-DAILY/ }).click();
+    await week.getByLabel("Customer name").selectOption({ label: "Nova Fern" });
     await expect(week.getByText("8 deliveries")).toBeVisible();
     const plan = week.locator("[data-plan]");
     await expect(plan).toBeDisabled();
@@ -65,7 +45,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await expect(week.locator("[data-week-message]")).toHaveText("Saving schedule…");
     await expect(plan).toBeDisabled();
     release();
-    const row = week.getByRole("row", { name: /Sky Reed/ });
+    const row = week.getByRole("row", { name: /Nova Fern/ });
     const cell = (date: string) => row.locator(`[data-field-key="${date}"]`);
     const value = (date: string) => cell(date).locator("[data-cell-value]");
     const edit = async (date: string, day: string) => {
@@ -102,6 +82,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await week.getByRole("button", { name: "Previous week" }).click();
     await expect(value("2026-12-21")).toHaveText("6");
     await page.reload();
+    await expect(row).toContainText("#403 · 8 days");
     await expect(value("2026-12-15")).toBeEmpty();
     await expect(value("2026-12-21")).toHaveText("6");
     await edit("2026-12-14", "");
@@ -134,21 +115,24 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await open("Healthy Meals");
     const planning = page.locator("#healthy-meals [data-planning-week]");
     await expect(planning).toHaveText("December 14 – December 21, 2026");
-    for (const name of ["Free Tastings", "Healthy Meals"]) {
-      await open(name);
-      await expect(page.getByRole("row", { name: /Guest0/ })).toBeVisible();
-      await expect(page.getByRole("row", { name: /Guest1/ })).toHaveCount(0);
-    }
+    const reports = async (weekIndex: 0 | 1) => {
+      const names = { "Free Tastings": ["Tulip", "Iris"], "Healthy Meals": ["Maple", "Juniper"] };
+      for (const [report, guests] of Object.entries(names)) {
+        await open(report);
+        for (const name of Object.values(names).flat()) {
+          const row = page.getByRole("row", { name: new RegExp(name) });
+          if (name === guests[weekIndex]) await expect(row).toBeVisible();
+          else await expect(row).toHaveCount(0);
+        }
+      }
+    };
+    await reports(0);
     await open("Weekly schedule");
     await week.getByRole("button", { name: "Today" }).click();
     await week.getByRole("button", { name: "Next week" }).click();
     await open("Healthy Meals");
     await expect(planning).toHaveText("December 21 – December 28, 2026");
-    for (const name of ["Free Tastings", "Healthy Meals"]) {
-      await open(name);
-      await expect(page.getByRole("row", { name: /Guest1/ })).toBeVisible();
-      await expect(page.getByRole("row", { name: /Guest0/ })).toHaveCount(0);
-    }
+    await reports(1);
     await open("Weekly schedule");
     await week.getByRole("button", { name: "Plan", exact: true }).click();
     await expect(page).toHaveURL(/#customer-menus$/);
@@ -169,11 +153,11 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await page.reload();
     await expect(planning).toHaveText("December 14 – December 21, 2026");
   } finally {
-    if (child.exitCode === null) {
-      const closed = once(child, "exit");
-      child.kill();
-      await closed;
+    try {
+      child.stdin.end();
+      expect((await exit)[0]).toBe(0);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
     }
-    await rm(dir, { recursive: true, force: true });
   }
 });

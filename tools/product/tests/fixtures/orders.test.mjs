@@ -3,7 +3,8 @@ import { test } from "node:test";
 import rules from "../../fixtures/package-rules.json" with { type: "json" };
 import { loadContract } from "../../fixtures/squarespace/contract.mjs";
 import { pageFiles, readPage } from "../../fixtures/squarespace/pages.mjs";
-import { checkCollection, checkScenario } from "./check-orders.mjs";
+import { checkCollection } from "../../fixtures/squarespace/order-links.mjs";
+import { checkScenario } from "./check-orders.mjs";
 import { scenarios } from "./order-scenarios.mjs";
 
 const validate = loadContract();

@@ -76,7 +76,7 @@ Contributor -> Test runner -> A1 contract
 Repository test tooling owns all four inputs.
 The test runner checks facts that the published schema cannot express.
 The planned transport in A4 will read the same pages.
-A5 will exercise the production adapter.
+A5 exercises the production adapter.
 B1 and B2 will determine how the kitchen sees each contact and delivery choice.
 A2 leaves the application, database and demo unchanged.
 
