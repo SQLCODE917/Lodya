@@ -12,7 +12,7 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-The [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) TDD is the active implementation leaf.
+The [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) TDD is the active implementation leaf.
 
 ## Inline Editing Iteration
 
@@ -438,7 +438,7 @@ The team will not write later TDDs before the current slice produces evidence.
 Workbook Parity and all five inline-editing slices are complete.
 
 Service Scheduling and Dated Demand is the accepted first Order to Menu Planning leaf.
-The feature branch is ready for Ferro to verify against the reviewed design.
+The verified scheduling leaf supplies Dated Demand to the [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md).
 
 ### Order to Menu Planning
 
@@ -527,7 +527,8 @@ Use its verified demand as the input for the generator's first leaf.
 ### Protected business acceptance scenarios
 
 A1 and A2 are the protected scenarios for the scheduling leaf.
-The generator and approval scenarios remain candidates.
+W2 is the protected scenario for the first generator leaf.
+The six-day, history, and approval scenarios remain candidates.
 
 Use synthetic Customers, receipts, menus, and Recipes.
 Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
@@ -583,7 +584,7 @@ Points count implementation uncertainty and verification effort, not hours.
 | 1B | Confirm recipient and first service date | 3 | Persist one confirmed schedule linked to its Order Line and exact Customer identity. Reload the dated preview. A1 passes and no existing view changes. |
 | 1C | Count deliveries across skips and expiry | 3 | Dated demand advances on deliveries only. A2 passes for Friday Day 3, Saturday skip, Monday Day 4, and exhausted Tuesday. |
 | 1D | Refactor scheduling and reconcile real demand | 2 | A1 and A2 stay unchanged and green. Compare the private shadow roster at the first handoff if it is available. Record each unexplained difference and its owner. |
-| 2A | Specify the first generator profile and G1 red | 2 | Freeze a fixture with enough eligible Recipes to fill six days. Confirm the required classifications and distinguish hard rules from preferences. |
+| 2A | Preview one soup for an explicitly classified menu week | 2 | W2 proves that Delivery Day 1 can require Week 2. Explicit Recipe eligibility and confirmed portions produce one read-only placement or an explained shortage. |
 | 2B | Generate one six-day full-package draft | 3 | G1 passes with real resolver output, eleven slots, same-day rice, and safe repetition. Show the draft without writing assignments. |
 | 2C | Exclude repeats from selected served history | 3 | G2 distinguishes served menus from abandoned drafts and demonstrates independent soup and protein controls. |
 | 2D | Apply recipient-day eligibility and explain shortages | 3 | G3 distinguishes Day 3 and Day 4 on one calendar date. Keep hard rules intact when the catalog cannot fill a slot. |
@@ -675,7 +676,7 @@ The existing [Squarespace response archive](../apps/backend/src/orders/squarespa
 Keep the original receipt and buyer details local; retain only the verified field and its units in the mapping decision.
 
 Do not change the verified scheduling branch until the receipt representation is understood.
-The next generator leaf can prove week-specific and shared eligibility with synthetic policies.
+The first generator leaf proves week-specific and shared eligibility for one soup placement with explicit preview inputs.
 Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
 Keep private order and workbook values out of repository fixtures.
 
