@@ -185,3 +185,4 @@ export * from "./service-scheduling.js";
 export * from "./service-scheduling-contract.js";
 export * from "./soup-menu-preview.js";
 export * from "./soup-menu-contract.js";
+export * from "./purchased-days.js";

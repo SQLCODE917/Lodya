@@ -1,3 +1,9 @@
+import {
+  MAX_SERVICE_DAYS,
+  resolvePurchasedDays,
+  type PackageRule,
+  type PurchasedDays,
+} from "./purchased-days.js";
 import { validCalendarDate } from "./calendar-date.js";
 import type { CustomerDaysPort } from "./customer-days.js";
 import type { OrderLedgerPort } from "./order-ledger.js";
@@ -12,7 +18,7 @@ export type ServiceSchedule = Readonly<{
 }>;
 
 export type SaveServiceSchedule = Omit<ServiceSchedule, "revision"> &
-  Readonly<{ expectedRevision: number | null }>;
+  Readonly<{ expectedRevision: number | null; allocationConfirmed?: true }>;
 
 export type SaveServiceScheduleResult =
   | Readonly<{ outcome: "saved"; schedule: ServiceSchedule }>
@@ -25,9 +31,11 @@ export type ScheduleCustomer = Readonly<{ customerId: string; displayName: strin
 export type ScheduleLine = Readonly<{
   lineId: number;
   orderNumber: string;
+  orderName: string;
   sku: string;
   productName: string;
   quantity: number;
+  purchase: PurchasedDays;
   schedule: ServiceSchedule | null;
   unresolved: string | null;
 }>;
@@ -51,6 +59,7 @@ export type ServicePreviewResult =
   | Readonly<{ outcome: "rejected"; reason: string }>;
 
 export interface ServiceSchedulePort {
+  packageRules(): ReadonlyMap<number, PackageRule>;
   list(): readonly ServiceSchedule[];
   find(lineId: number): ServiceSchedule | null;
   save(schedule: ServiceSchedule, expectedRevision: number | null): boolean;
@@ -59,6 +68,7 @@ export interface ServiceSchedulePort {
 const DAY_MS = 86_400_000;
 const STALE_SCHEDULE = "This schedule changed. Reload it before saving.";
 const MULTIPLE_UNITS = "Quantity allocation required for multiple purchased units";
+const PAYMENT = "Balance payments grant no additional deliveries.";
 const MAX_PREVIEW_DAYS = 31;
 
 function dateNumber(date: string): number {
@@ -89,7 +99,7 @@ export async function saveServiceSchedule(
   customers: Pick<CustomerDaysPort, "find">,
   schedules: ServiceSchedulePort,
 ): Promise<SaveServiceScheduleResult> {
-  const { expectedRevision, ...values } = command;
+  const { expectedRevision, allocationConfirmed, ...values } = command;
   const { lineId, customerId, firstServiceDate, deliveryAllowance, skippedDates } = values;
   const reject = (reason: string): SaveServiceScheduleResult => ({ outcome: "rejected", reason });
   if (!validServiceDate(firstServiceDate) || weekday(dateNumber(firstServiceDate)) === 0) {
@@ -111,11 +121,23 @@ export async function saveServiceSchedule(
   ) {
     return reject("Enter a positive whole number of confirmed deliveries or leave it blank.");
   }
+  if (deliveryAllowance !== null && deliveryAllowance > MAX_SERVICE_DAYS)
+    return reject("Confirm at most 40 deliveries.");
   const line = (await orders.list())
     .flatMap((order) => order.lines)
     .find((line) => line.sourceRow === lineId);
   if (line === undefined) return reject("Choose an existing Order Line.");
-  if (line.quantity !== 1 && deliveryAllowance !== null) return reject(MULTIPLE_UNITS);
+  const purchase = resolvePurchasedDays(schedules.packageRules().get(lineId), line.quantity);
+  if (purchase.kind === "payment") return reject(PAYMENT);
+  if ("days" in purchase && deliveryAllowance !== purchase.days)
+    return reject(`This purchase grants ${purchase.days} deliveries.`);
+  if (
+    line.quantity !== 1 &&
+    deliveryAllowance !== null &&
+    purchase.kind !== "quantity" &&
+    !allocationConfirmed
+  )
+    return reject(MULTIPLE_UNITS);
   if ((await customers.find(customerId)) === null) return reject("Choose an existing Customer.");
 
   const normalized = { ...values, skippedDates: [...new Set(skippedDates)].sort() };
@@ -130,10 +152,25 @@ export async function saveServiceSchedule(
     : reject(STALE_SCHEDULE);
 }
 
-function unresolvedLine(quantity: number, schedule: ServiceSchedule | null): string | null {
+function unresolvedLine(
+  purchase: PurchasedDays,
+  quantity: number,
+  schedule: ServiceSchedule | null,
+): string | null {
+  if (purchase.kind === "payment") return PAYMENT;
+  if ("days" in purchase) {
+    if (!schedule) return "Choose a recipient and first Service Date.";
+    if (schedule.deliveryAllowance !== purchase.days)
+      return "Saved days conflict with the purchase. Review and save the schedule again.";
+    return null;
+  }
+  if (schedule?.deliveryAllowance != null)
+    return schedule.deliveryAllowance > MAX_SERVICE_DAYS ? "Confirm at most 40 deliveries." : null;
+  if (purchase.kind === "ambiguous")
+    return "Quantity outside the package rule. Confirm the purchased days.";
   if (quantity !== 1) return MULTIPLE_UNITS;
   if (schedule === null) return "Recipient and entitlement unconfirmed";
-  return schedule.deliveryAllowance === null ? "Delivery allowance unconfirmed" : null;
+  return "Delivery allowance unconfirmed";
 }
 
 function scheduledDay(
@@ -205,18 +242,22 @@ export async function previewServiceDemand(
     return { outcome: "rejected", reason: "Choose an inclusive date range of 1 to 31 days." };
   }
   const [ledger, recipients] = await Promise.all([orders.list(), customers.list()]);
+  const rules = schedules.packageRules();
   const byLine = new Map(schedules.list().map((schedule) => [schedule.lineId, schedule]));
-  const lines = ledger.flatMap(({ orderNumber, lines }) =>
-    lines.map(({ sourceRow: lineId, sku, productName, quantity }) => {
+  const lines = ledger.flatMap(({ orderNumber, firstName, lastName, lines }) =>
+    lines.map(({ sourceRow: lineId, sku, productName, quantity, recurringCustomerName }) => {
       const schedule = byLine.get(lineId) ?? null;
+      const purchase = resolvePurchasedDays(rules.get(lineId), quantity);
       return {
         lineId,
         orderNumber,
+        orderName: [firstName, lastName, recurringCustomerName].filter(Boolean).join(" "),
         sku,
         productName,
         quantity,
         schedule,
-        unresolved: unresolvedLine(quantity, schedule),
+        purchase,
+        unresolved: unresolvedLine(purchase, quantity, schedule),
       };
     }),
   );
@@ -238,4 +279,39 @@ export async function previewServiceDemand(
       demand,
     },
   };
+}
+
+export type ScheduleFilter = "all" | "review" | "confirmed";
+
+export function findScheduleLines(
+  preview: ServicePreview,
+  search: string,
+  status: ScheduleFilter,
+): readonly ScheduleLine[] {
+  const query = search.trim().toLowerCase();
+  const names = new Map(
+    preview.customers.map((customer) => [customer.customerId, customer.displayName]),
+  );
+  const matches = preview.lines.filter((line) => {
+    if (status === "review" && line.unresolved === null) return false;
+    if (status === "confirmed" && line.unresolved !== null) return false;
+    if (!query) return true;
+    const id = line.schedule?.customerId;
+    return [
+      line.orderNumber,
+      line.orderName,
+      line.sku,
+      line.productName,
+      String(line.lineId),
+      id,
+      id && names.get(id),
+    ].some((value) => value?.toLowerCase().includes(query));
+  });
+  if (!query) return matches;
+  function priority(line: ScheduleLine) {
+    if (line.orderNumber.toLowerCase() === query) return 0;
+    if (String(line.lineId) === query) return 1;
+    return 2;
+  }
+  return matches.sort((a, b) => priority(a) - priority(b));
 }

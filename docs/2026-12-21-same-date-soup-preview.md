@@ -22,6 +22,8 @@ The Kitchen User needs to see whether one approved Recipe can serve both.
 
 - UI-01. The Frontend captures both sets of recipient facts and one date on the existing preview form.
 - UI-02. The Frontend shows two placement rows for a resolved pair.
+- UI-03. Editing any input or changing the number of recipients immediately clears the draft, totals and status.
+  A response for earlier inputs cannot restore them or replace a newer preview.
 - CORE-01. Core resolves both Order Lines in one read of Dated Demand for the Service Date.
 - CORE-02. Core applies the existing Menu Week and soup portion rules to each recipient.
 - CORE-03. Core requires two distinct recipients and different confirmed Menu Weeks.
@@ -89,6 +91,7 @@ A request with a duplicate selection, missing delivery, or same confirmed Menu W
 - S2 verifies the Week-1-only Recipe stays outside the Week 2 placement.
 - S2 verifies empty Week 2 approvals and missing portions produce visible diagnostics.
 - S2 verifies the Menu Assignments count stays at zero.
+- The browser checks UI-03 with approval and portion edits and a delayed response.
 - A1, A2, and W2 pass using their previously verified test files.
 
 ## Reference Implementations

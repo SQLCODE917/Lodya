@@ -9,9 +9,9 @@ import { projectSoupDraft, projectSoupOptions, projectSoupTotals } from "./view-
 import { renderSoupDraft, renderSoupForm, renderSoupPreview, renderSoupTotals } from "./view.js";
 
 /* v8 ignore start -- The protected Playwright test exercises this adapter in the Local Runtime. */
-export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor): void {
+export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor) {
   const container = root.querySelector<HTMLElement>("#soup-menu-preview-view");
-  if (container === null) return;
+  if (container === null) return () => {};
   container.innerHTML = renderSoupPreview();
 
   const details = container.querySelector("details");
@@ -21,18 +21,28 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
   if (!details || !formRegion || !status || !resultRegion)
     throw new Error("Soup menu preview controls are missing.");
 
-  let busy = false;
-  details.addEventListener("toggle", async () => {
-    if (!details.open || busy) return;
-    busy = true;
-    status.value = "Loading Order Lines and Recipes…";
+  let revision = 0;
+  const invalidate = () => {
+    revision++;
     resultRegion.replaceChildren();
+    status.value = "";
+    const submit = formRegion.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit) submit.disabled = false;
+  };
+  formRegion.addEventListener("input", invalidate);
+  formRegion.addEventListener("change", invalidate);
+  details.addEventListener("toggle", async () => {
+    invalidate();
+    if (!details.open) return;
+    const request = revision;
+    status.value = "Loading Order Lines and Recipes…";
     formRegion.replaceChildren();
     try {
       const [service, catalog] = await Promise.all([
         execute(SERVICE_PREVIEW_CONTRACT, null),
         execute(LIST_RECIPES_CONTRACT, undefined),
       ]);
+      if (request !== revision) return;
       if (service.outcome === "rejected") {
         status.value = service.reason;
         return;
@@ -40,9 +50,9 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
       formRegion.innerHTML = renderSoupForm(projectSoupOptions(service.preview, catalog));
       status.value = "";
     } catch {
-      status.value = "Could not load preview inputs. Close and reopen Soup menu preview to retry.";
-    } finally {
-      busy = false;
+      if (request === revision)
+        status.value =
+          "Could not load preview inputs. Close and reopen Soup menu preview to retry.";
     }
   });
 
@@ -51,6 +61,7 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
     (event) => {
       const pair = event.target;
       if (!(pair instanceof HTMLDetailsElement) || !pair.matches("[data-soup-pair]")) return;
+      invalidate();
       const template = pair.querySelector("template");
       if (template === null) return;
       if (pair.open) pair.append(template.content);
@@ -64,9 +75,9 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
 
   formRegion.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (busy || !(event.target instanceof HTMLFormElement)) return;
-    const fieldset = event.target.querySelector("fieldset");
-    if (fieldset === null) return;
+    if (!(event.target instanceof HTMLFormElement)) return;
+    const submit = event.target.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!submit || submit.disabled) return;
     const fields = new FormData(event.target);
     const value = (key: string) => String(fields.get(key) ?? "");
     const list = (key: string) => fields.getAll(key).map(String);
@@ -85,8 +96,8 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
       weekTwoRecipeKeys: list("weekTwoRecipes"),
     };
     const first = recipient("first");
-    busy = true;
-    fieldset.disabled = true;
+    const request = ++revision;
+    submit.disabled = true;
     resultRegion.replaceChildren();
     status.value = "Preparing soup menu preview…";
     try {
@@ -96,6 +107,7 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
           ? { ...policy, first, second: recipient("second") }
           : { ...policy, ...first },
       );
+      if (request !== revision) return;
       if (result.outcome === "rejected") {
         status.value = result.reason;
         return;
@@ -115,11 +127,13 @@ export function mountSoupMenuPreview(root: ParentNode, execute: NetworkExecutor)
       resultRegion.innerHTML = renderSoupDraft(projectSoupDraft(result.draft));
       status.value = result.draft.issue ?? "Soup menu draft updated.";
     } catch {
-      status.value = "Could not preview the soup menu. Try again.";
+      if (request === revision) status.value = "Could not preview the soup menu. Try again.";
     } finally {
-      fieldset.disabled = false;
-      busy = false;
+      if (request === revision) submit.disabled = false;
     }
   });
+  return () => {
+    if (formRegion.childElementCount) invalidate();
+  };
 }
 /* v8 ignore stop */

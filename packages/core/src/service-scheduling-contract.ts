@@ -1,3 +1,4 @@
+import { isPurchasedDays } from "./purchased-days.js";
 import { jsonExchange } from "./network-contract.js";
 import {
   type DemandRange,
@@ -50,7 +51,11 @@ const scheduleFields = {
 };
 
 function isSaveCommand(value: unknown): value is SaveServiceSchedule {
-  return fields(value, { ...scheduleFields, expectedRevision: optional(positiveInteger) });
+  const checks = { ...scheduleFields, expectedRevision: optional(positiveInteger) };
+  return (
+    fields(value, checks) ||
+    fields(value, { ...checks, allocationConfirmed: (confirmed) => confirmed === true })
+  );
 }
 
 export function isServiceSchedule(value: unknown): value is ServiceSchedule {
@@ -75,9 +80,11 @@ function isScheduleLine(value: unknown): value is ScheduleLine {
   return fields(value, {
     lineId: positiveInteger,
     orderNumber: text,
+    orderName: text,
     sku: text,
     productName: text,
     quantity: positiveInteger,
+    purchase: isPurchasedDays,
     schedule: optional(isServiceSchedule),
     unresolved: optional(text),
   });

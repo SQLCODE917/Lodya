@@ -10,11 +10,20 @@ import {
   scheduleCommand,
   selectScheduleLine,
 } from "./controller.js";
-import { projectDemandTables, projectScheduleEditor } from "./view-model.js";
-import { renderDemandTables, renderScheduleEditor, renderScheduleWorkflow } from "./view.js";
+import { projectDemandTables, projectLinePage, projectScheduleEditor } from "./view-model.js";
+import {
+  renderDemandTables,
+  renderOptions,
+  renderScheduleEditor,
+  renderScheduleWorkflow,
+} from "./view.js";
 
 /* v8 ignore start -- Playwright covers the browser adapter. */
-export async function mountServiceScheduling(root: ParentNode, execute: NetworkExecutor) {
+export async function mountServiceScheduling(
+  root: ParentNode,
+  execute: NetworkExecutor,
+  onSaved: () => void,
+) {
   const container = root.querySelector<HTMLElement>("#service-scheduling-view");
   if (container === null) return null;
   container.innerHTML = renderScheduleWorkflow();
@@ -26,16 +35,59 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
   if (!editor || !filter || !scheduleStatus || !demandStatus || !tables)
     throw new Error("Service Scheduling controls are missing.");
 
+  const finder = container.querySelector<HTMLFieldSetElement>("[data-line-finder]");
+  const search = finder?.querySelector("input");
+  const status = finder?.querySelector("select");
+  const previous = finder?.querySelector<HTMLButtonElement>("[data-previous]");
+  const next = finder?.querySelector<HTMLButtonElement>("[data-next]");
+  const count = finder?.querySelector("output");
+  if (!finder || !search || !status || !previous || !next || !count)
+    throw new Error("Order Line search controls are missing.");
+
   let state = INITIAL_SCHEDULING_STATE;
   let dirty = false;
   let busy = false;
-  const renderEditor = () => {
-    editor.innerHTML = renderScheduleEditor(projectScheduleEditor(state));
+  let page = projectLinePage(state.preview, "", "all", 0);
+  const updateAllocation = () => {
+    const confirmation = editor.querySelector<HTMLInputElement>('[name="allocationConfirmed"]');
+    if (!confirmation) return;
+    const allowance = editor.querySelector<HTMLInputElement>('[name="allowance"]');
+    const required = Boolean(allowance?.value);
+    confirmation.checked = false;
+    confirmation.required = required;
+    confirmation.disabled = !required;
+    const label = confirmation.closest("label");
+    if (label) label.hidden = !required;
   };
-  renderEditor();
+  const renderEditor = () => {
+    editor.innerHTML = renderScheduleEditor(projectScheduleEditor(state, page.lines));
+    updateAllocation();
+  };
+  const showPage = (index: number, rebuild = false) => {
+    const mode = status.value === "review" || status.value === "confirmed" ? status.value : "all";
+    page = projectLinePage(state.preview, search.value, mode, index);
+    previous.disabled = page.index === 0;
+    next.disabled = page.index === page.last;
+    count.value = page.count;
+    if (rebuild) renderEditor();
+    else {
+      const select = editor.querySelector<HTMLSelectElement>('[name="lineId"]');
+      if (select) {
+        const options = projectScheduleEditor(state, page.lines).lines;
+        select.innerHTML = `<option value="">Choose an Order Line</option>${renderOptions(options)}`;
+      }
+    }
+    tables.innerHTML = renderDemandTables(projectDemandTables(state.preview, page.lines));
+  };
+  search.addEventListener("input", () => showPage(0));
+  status.addEventListener("change", () => showPage(0));
+  previous.addEventListener("click", () => showPage(page.index - 1));
+  next.addEventListener("click", () => showPage(page.index + 1));
+  showPage(0, true);
 
   const setBusy = (value: boolean) => {
     busy = value;
+    finder.disabled = value;
     for (const form of [editor, filter]) {
       const fieldset = form.querySelector("fieldset");
       if (fieldset) fieldset.disabled = value;
@@ -52,9 +104,8 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
       state = { ...state, preview: result.preview, range };
       if (!dirty) {
         state = selectScheduleLine(state, state.selectedLineId ?? 0);
-        renderEditor();
       }
-      tables.innerHTML = renderDemandTables(projectDemandTables(result.preview));
+      showPage(page.index, !dirty);
       demandStatus.value = range === null ? "" : "Preview updated.";
       return true;
     } catch {
@@ -87,7 +138,12 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
     renderEditor();
     editor.querySelector<HTMLSelectElement>('[name="lineId"]')?.focus();
   });
-  editor.addEventListener("input", () => {
+  editor.addEventListener("input", (event) => {
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.matches('[name="allowance"], [name="customerId"]')
+    )
+      updateAllocation();
     dirty = true;
     scheduleStatus.value = "";
   });
@@ -99,6 +155,7 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
       customerId: field("customerId"),
       firstServiceDate: field("start"),
       allowance: field("allowance"),
+      allocationConfirmed: field("allocationConfirmed") === "on",
       skips: field("skips"),
     });
     if (command === null) return;
@@ -111,6 +168,7 @@ export async function mountServiceScheduling(root: ParentNode, execute: NetworkE
           scheduleStatus.value = result.reason;
           return;
         }
+        onSaved();
         state = acceptSchedule(state, result.schedule);
         dirty = false;
         await load(state.range);

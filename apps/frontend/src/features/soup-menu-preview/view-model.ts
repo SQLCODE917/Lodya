@@ -1,3 +1,4 @@
+import { findScheduleLines } from "@lodya/core";
 import type {
   RecipeCatalogSnapshot,
   ServicePreview,
@@ -7,7 +8,7 @@ import type {
 
 export function projectSoupOptions(service: ServicePreview, catalog: RecipeCatalogSnapshot) {
   return {
-    lines: service.lines.map((line) => ({
+    lines: findScheduleLines(service, "", "confirmed").map((line) => ({
       value: String(line.lineId),
       label: `${line.orderNumber} · ${line.sku} · line ${line.lineId}`,
     })),

@@ -1,4 +1,9 @@
-import { isServiceSchedule, type ServiceSchedule, type ServiceSchedulePort } from "@lodya/core";
+import {
+  isServiceSchedule,
+  type PackageRule,
+  type ServiceSchedule,
+  type ServiceSchedulePort,
+} from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 type ScheduleRow = {
@@ -24,7 +29,26 @@ function mapSchedule(row: ScheduleRow): ServiceSchedule {
 }
 
 export class SqliteServiceSchedules implements ServiceSchedulePort {
-  constructor(private readonly database: DatabaseSync) {}
+  constructor(
+    private readonly database: DatabaseSync,
+    private readonly rules: ReadonlyMap<string, PackageRule> = new Map(),
+  ) {}
+
+  packageRules(): ReadonlyMap<number, PackageRule> {
+    const byLine = new Map<number, PackageRule>();
+    if (!this.rules.size) return byLine;
+    const rows = this.database
+      .prepare(`
+      SELECT source_row, sku FROM order_lines JOIN orders USING (order_number)
+      WHERE origin = 'squarespace'
+    `)
+      .iterate();
+    for (const row of rows) {
+      const rule = this.rules.get(String(row.sku));
+      if (rule) byLine.set(Number(row.source_row), rule);
+    }
+    return byLine;
+  }
 
   list(): readonly ServiceSchedule[] {
     const rows = this.database.prepare("SELECT * FROM service_schedules ORDER BY line_id").all();

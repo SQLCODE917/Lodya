@@ -12,6 +12,9 @@ it("renders explicit forms with accessible labels and escapes Order Line values"
     skips: "",
     selected: true,
     multipleUnits: false,
+    payment: false,
+    verified: false,
+    source: "",
   });
   expect(editor).toContain("Meals &lt;test&gt;");
   expect(editor).toContain("Meals &amp; more");
@@ -27,5 +30,5 @@ it("renders a warning row for a date conflict and an empty line review", () => {
   });
   expect(html).toContain("<caption>Dated meal demand</caption>");
   expect(html).toContain('data-status="warning"');
-  expect(html).toContain("No unresolved Order Lines.");
+  expect(html).toContain("No unresolved Order Lines on this page.");
 });

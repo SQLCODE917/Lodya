@@ -27,6 +27,8 @@ it("saves only the selected Order Line and keeps the accepted revision for retri
             productName: "Meal Package",
             sku: "PACKAGE",
             quantity: 1,
+            purchase: { kind: "unknown" },
+            orderName: "Test Buyer",
             schedule: null,
             unresolved: "Unconfirmed",
           },

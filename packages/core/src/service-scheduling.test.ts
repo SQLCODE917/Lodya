@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildCustomerSeed, type Customer } from "./customer-days.js";
+import type { PackageRule } from "./purchased-days.js";
 import { buildOrderSeed } from "./order-ledger.js";
 import {
+  findScheduleLines,
   previewServiceDemand,
   saveServiceSchedule,
   type SaveServiceSchedule,
@@ -72,6 +74,7 @@ function orderLine(sourceRow: number, quantity = 1) {
 function fixture(seed: readonly ServiceSchedule[] = [], acceptWrites = true) {
   const records = new Map(seed.map((schedule) => [schedule.lineId, schedule]));
   const store: ServiceSchedulePort = {
+    packageRules: () => new Map(),
     list: () => [...records.values()],
     find: (id) => records.get(id) ?? null,
     save(schedule, expectedRevision) {
@@ -293,4 +296,127 @@ describe("Service Scheduling", () => {
       outcome: "rejected",
     });
   });
+});
+
+it("searches by receipt, SKU, product, and confirmed recipient without hiding unclassified lines", async () => {
+  const { save, options } = fixture();
+  await save();
+  const result = await options();
+  if (result.outcome !== "ready") throw Error(result.reason);
+  expect(
+    findScheduleLines(result.preview, "  synthetic-4 ", "review").map((l) => l.lineId),
+  ).toEqual([4]);
+  expect(findScheduleLines(result.preview, "PACKAGE", "all")).toHaveLength(4);
+  expect(findScheduleLines(result.preview, "meal", "review")).toHaveLength(3);
+  expect(findScheduleLines(result.preview, "recipient", "confirmed").map((l) => l.lineId)).toEqual([
+    2,
+  ]);
+  expect(findScheduleLines(result.preview, "Buyer", "review")).toHaveLength(3);
+  expect(findScheduleLines(result.preview, "unmatched", "all")).toHaveLength(0);
+});
+
+it("requires confirmation for ambiguous units and never counts a balance payment", async () => {
+  const { store, save, options } = fixture();
+  const { customerId } = recipient(0);
+  store.packageRules = () =>
+    new Map<number, PackageRule>([
+      [2, { kind: "payment" }],
+      [4, { kind: "quantity", min: 3, max: 10 }],
+    ] as const);
+  await expect(save()).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Balance payments grant no additional deliveries.",
+  });
+  await expect(save({ lineId: 4 })).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Quantity allocation required for multiple purchased units",
+  });
+  await expect(save({ lineId: 4, allocationConfirmed: true })).resolves.toMatchObject({
+    outcome: "saved",
+    schedule: { customerId, deliveryAllowance: 4 },
+  });
+  const result = await options();
+  if (result.outcome !== "ready") throw Error(result.reason);
+  expect(result.preview.lines.find((l) => l.lineId === 4)).toMatchObject({
+    purchase: { kind: "ambiguous" },
+    unresolved: null,
+  });
+});
+
+it("checks the 40-day limit and carries Day 27 into the next demand window", async () => {
+  const { save, preview } = fixture();
+  await expect(save({ deliveryAllowance: 41 })).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Confirm at most 40 deliveries.",
+  });
+  for (const [lineId, deliveryAllowance, index] of [
+    [2, 30, 0],
+    [3, 40, 1],
+  ] as const)
+    await save({
+      lineId,
+      deliveryAllowance,
+      customerId: recipient(index).customerId,
+      firstServiceDate: "2027-01-04",
+    });
+  const result = await preview("2027-02-04", "2027-02-20");
+  if (result.outcome !== "ready") throw Error(result.reason);
+  for (const [id, days, end] of [
+    [2, 30, "2027-02-08"],
+    [3, 40, "2027-02-19"],
+  ] as const) {
+    const deliveries = result.preview.demand.filter((d) => d.lineIds.includes(id));
+    expect(deliveries[0]?.mealPlanDay).toBe(27);
+    expect(deliveries.at(-1)).toMatchObject({ date: end, mealPlanDay: days });
+  }
+});
+
+it("keeps purchased days independent of the chosen start and rejects a second count", async () => {
+  const { store, save, preview } = fixture();
+  await save();
+  store.packageRules = () => new Map<number, PackageRule>([[2, { kind: "fixed", days: 30 }]]);
+  const result = await preview("2027-01-06", "2027-01-06");
+  if (result.outcome !== "ready") throw Error(result.reason);
+  expect(result.preview.demand[0]?.status).toBe("empty");
+  expect(result.preview.lines[0]?.unresolved).toBe(
+    "Saved days conflict with the purchase. Review and save the schedule again.",
+  );
+  for (const deliveryAllowance of [4, null]) {
+    await expect(
+      save({ deliveryAllowance, allocationConfirmed: true, expectedRevision: 1 }),
+    ).resolves.toEqual({
+      outcome: "rejected",
+      reason: "This purchase grants 30 deliveries.",
+    });
+  }
+  await expect(
+    save({
+      deliveryAllowance: 30,
+      firstServiceDate: "2027-03-01",
+      skippedDates: [],
+      expectedRevision: 1,
+    }),
+  ).resolves.toMatchObject({ outcome: "saved" });
+  await expect(preview("2027-02-27", "2027-03-01")).resolves.toMatchObject({
+    preview: { demand: [{ status: "empty" }, { status: "sunday" }, { mealPlanDay: 1 }] },
+  });
+});
+
+it("puts exact order numbers and line IDs ahead of partial matches on other pages", async () => {
+  const { options } = fixture();
+  const result = await options();
+  if (result.outcome !== "ready") throw Error(result.reason);
+  const sample = result.preview.lines[0];
+  if (!sample) throw Error("Missing sample line");
+  const lines = Array.from({ length: 100 }, (_, i) => ({
+    ...sample,
+    lineId: 100 + i,
+    orderNumber: String(912300 + i),
+  }));
+  lines.push({ ...sample, lineId: 200, orderNumber: "123" });
+  expect(
+    findScheduleLines({ ...result.preview, lines }, "123", "review")
+      .slice(0, 2)
+      .map((line) => line.lineId),
+  ).toEqual([200, 123]);
 });

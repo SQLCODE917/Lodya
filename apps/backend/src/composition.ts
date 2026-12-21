@@ -1,6 +1,6 @@
 import type { RequestListener } from "node:http";
 
-import type { OrderFetchReport } from "@lodya/core";
+import type { OrderFetchReport, PackageRule } from "@lodya/core";
 import { fetchOrders, type SquarespaceOptions } from "./orders/squarespace.js";
 import { SqliteOrderIntake } from "./sqlite/order-intake.js";
 import { createApiHandler } from "./api-handler.js";
@@ -24,6 +24,7 @@ export async function openLodyaApplication(
   databasePath: string,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   squarespace: SquarespaceOptions = { apiKey: "" },
+  packageRules?: ReadonlyMap<string, PackageRule>,
 ): Promise<LodyaApplication> {
   const database = await openDatabase(databasePath);
   const writes = new WriteQueue(logger);
@@ -54,7 +55,7 @@ export async function openLodyaApplication(
       menuPositions,
       runtimeState,
       fetchPurchases,
-      new SqliteServiceSchedules(database),
+      new SqliteServiceSchedules(database, packageRules),
       logger,
       writes,
     ),

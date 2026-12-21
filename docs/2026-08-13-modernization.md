@@ -12,7 +12,8 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-The [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) TDD is the active implementation leaf.
+The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
+[Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
 
 ## Inline Editing Iteration
 
@@ -522,8 +523,8 @@ The approval slice must define how edits and existing assignments survive applyi
 Meal Plan Day counts service deliveries, not elapsed calendar days.
 Pauses, skipped deliveries, and non-service dates do not advance it.
 If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday is Day 4.
-The first leaf uses an operator-confirmed delivery count for one purchased unit.
-The purchase uses service days. The receipt encoding and slot and portion rules remain unconfirmed.
+The supervised trial resolves purchased service days from verified package rules or explicit operator confirmation.
+Package slot and portion rules remain unconfirmed.
 Use its verified demand as the input for the generator's first leaf.
 
 ### Protected business acceptance scenarios
@@ -634,10 +635,11 @@ The Kitchen User confirmed that customers buy 1 to 40 postpartum service days.
 Thirty days is the most common purchase.
 One purchased day grants one scheduled delivery, not one elapsed calendar day.
 The Order Ledger still owns source SKU and quantity.
-Service Scheduling owns the confirmed total of purchased days and the separate first Service Date.
+The purchased package determines the service days owed.
+Service Scheduling records the resolved allowance and the customer’s chosen first Service Date.
 Keep source Order Lines unchanged.
 Do not assume the Squarespace quantity field is a day count.
-First compare a sanitized 30-day receipt with the corresponding confirmed purchase.
+Verify each SKU against its checkout or receipt before enabling a rule.
 If the receipt does not unambiguously express the total, require an explicit operator confirmation.
 
 Represent a full-day menu as eleven placements, not eleven distinct dishes.
@@ -679,7 +681,13 @@ Use a synthetic confirmed allowance for these cases.
 The existing [Squarespace response archive](../apps/backend/src/orders/squarespace.ts) can support a read-only local check of one verified purchase.
 Keep the original receipt and buyer details local; retain only the verified field and its units in the mapping decision.
 
-Do not change the verified scheduling branch until the receipt representation is understood.
+The supervised trial uses store-specific SKU rules for fixed packages, day quantities and balance payments.
+The purchase establishes service days independently of the customer’s chosen first Service Date.
+A verified package determines the count. A schedule cannot change it.
+Enable a quantity rule only when the checkout or receipt confirms the units for that exact SKU.
+A range check alone cannot establish units.
+Unknown and out-of-range quantities require explicit confirmation.
+A balance payment grants no additional service days.
 The first generator leaf proves week-specific and shared eligibility for one soup placement with explicit preview inputs.
 The [W2 browser test](../tools/product/tests/browser/week-two-menu-preview.spec.ts) verifies Meal Plan Day 1 on the explicit Week 2 start date.
 Commit `e18427e103204fe1b36f3e88c92e2a65e35d5ab6` records the missing Soup menu preview control after the fixture baseline passes.

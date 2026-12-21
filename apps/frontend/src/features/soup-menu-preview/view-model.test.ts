@@ -14,6 +14,8 @@ it("presents the catalog identity and keeps delivery day and Menu Week separate"
             sku: "SOUP",
             productName: "Synthetic",
             quantity: 1,
+            purchase: { kind: "unknown" },
+            orderName: "Test Buyer",
             schedule: null,
             unresolved: null,
           },

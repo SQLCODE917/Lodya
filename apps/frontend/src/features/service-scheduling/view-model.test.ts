@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { projectDemandTables, projectScheduleEditor } from "./view-model.js";
+import { projectDemandTables, projectLinePage, projectScheduleEditor } from "./view-model.js";
 
 const line = {
   lineId: 2,
@@ -7,6 +7,8 @@ const line = {
   productName: "Meal Package",
   sku: "PACKAGE",
   quantity: 1,
+  purchase: { kind: "unknown" },
+  orderName: "Test Buyer",
   schedule: {
     lineId: 2,
     customerId: "recipient-b",
@@ -82,4 +84,17 @@ it("projects a conflict with its source lines and exposes unresolved quantities"
     warning: true,
   });
   expect(tables.unresolved[0]?.cells).toContain("Allocation required");
+});
+
+it("pages lines and maintains the selected schedule across filters", () => {
+  const last = projectLinePage(preview, "", "all", 10);
+  expect(last).toMatchObject({ index: 0, last: 0, count: "1–1 of 1" });
+  const result = projectLinePage(preview, "", "review", 0);
+  expect(result.count).toEqual("No matching lines");
+  expect(
+    projectScheduleEditor(
+      { preview, range: null, selectedLineId: 2, expectedRevision: 3 },
+      result.lines,
+    ).lines[0],
+  ).toMatchObject({ value: "2", selected: true });
 });

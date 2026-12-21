@@ -108,6 +108,7 @@ function runPreview(
     },
     {
       list: () => subscribed,
+      packageRules: () => new Map(),
       find: () => null,
       save: () => {
         throw new Error("Preview attempted a save.");

@@ -31,8 +31,12 @@ const workflows = createWorkflowRegistry({
   settings: ["healthy-meals", "free-tastings"],
   orders: ["healthy-meals", "free-tastings", "service-scheduling"],
 });
+const invalidateSoup = mountSoupMenuPreview(document, execute);
 const hooks = (source: string) => ({
-  accepted: () => workflows.accepted(source),
+  accepted: () => {
+    if (["orders", "recipes", "customer-days"].includes(source)) invalidateSoup();
+    workflows.accepted(source);
+  },
   changed: workflows.changed,
 });
 mountApplicationNavigation(document, window, workflows.select);
@@ -62,7 +66,6 @@ void mountHealthyMeals(document, execute).then((handle) =>
 void mountFreeTastings(document, execute).then((handle) =>
   workflows.register("free-tastings", handle),
 );
-void mountServiceScheduling(document, execute).then((handle) =>
+void mountServiceScheduling(document, execute, invalidateSoup).then((handle) =>
   workflows.register("service-scheduling", handle),
 );
-mountSoupMenuPreview(document, execute);

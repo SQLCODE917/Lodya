@@ -5,7 +5,7 @@ import type { projectDemandTables, projectScheduleEditor } from "./view-model.js
 type Editor = ReturnType<typeof projectScheduleEditor>;
 type Tables = ReturnType<typeof projectDemandTables>;
 
-function renderOptions(options: Editor["lines"]): string {
+export function renderOptions(options: Editor["lines"]): string {
   return options
     .map(
       ({ value, label, selected }) =>
@@ -15,7 +15,7 @@ function renderOptions(options: Editor["lines"]): string {
 }
 
 export function renderScheduleEditor(model: Editor): string {
-  const canSave = model.selected && model.recipients.length > 0;
+  const canSave = model.selected && !model.payment && model.recipients.length > 0;
   return `
     <fieldset>
       <legend>Review an Order Line</legend>
@@ -36,10 +36,17 @@ export function renderScheduleEditor(model: Editor): string {
         <input type="date" name="start" required value="${escapeHtml(model.start)}"${canSave ? "" : " disabled"}>
       </label>
       <label>Confirmed deliveries
-        <input type="number" min="1" step="1" name="allowance" value="${escapeHtml(model.allowance)}"
-          aria-describedby="delivery-allowance-help"${canSave && !model.multipleUnits ? "" : " disabled"}>
+        <input type="number" min="1" max="40" step="1" name="allowance" value="${escapeHtml(model.allowance)}"
+          aria-describedby="delivery-allowance-help"${model.verified ? " readonly" : ""}${canSave ? "" : " disabled"}>
       </label>
-      <small id="delivery-allowance-help">Use the confirmed count for this Order Line. Leave it blank if the allowance is unknown.</small>
+      <small id="delivery-allowance-help">${model.verified ? escapeHtml(model.source) : model.payment ? "" : "Confirm 1–40 delivery days for this recipient. Leave blank if unknown."}</small>
+      ${
+        canSave && model.multipleUnits
+          ? `<label data-allocation hidden>
+        <input type="checkbox" name="allocationConfirmed"> I confirmed the total days for this recipient
+      </label>`
+          : ""
+      }
       <label>Skipped dates
         <textarea name="skips" rows="2" aria-describedby="skip-date-help"${canSave ? "" : " disabled"}>${escapeHtml(model.skips)}</textarea>
       </label>
@@ -50,6 +57,24 @@ export function renderScheduleEditor(model: Editor): string {
 
 export function renderScheduleWorkflow(): string {
   return `
+    <fieldset data-line-finder>
+      <legend>Find a purchase</legend>
+      <label>Find orders
+        <input type="search" placeholder="Order, line, SKU or name" />
+      </label>
+      <label>Schedule status
+        <select>
+          <option value="all">All lines</option>
+          <option value="review">Needs review</option>
+          <option value="confirmed">Confirmed</option>
+        </select>
+      </label>
+      <div>
+        <button type="button" data-previous>Previous lines</button>
+        <output aria-live="polite"></output>
+        <button type="button" data-next>Next lines</button>
+      </div>
+    </fieldset>
     <form data-schedule-editor></form>
     <output data-schedule-status role="status"></output>
     <form data-demand-range>
@@ -86,7 +111,7 @@ export function renderDemandTables(model: Tables): string {
       rows:
         model.unresolved.length > 0
           ? model.unresolved.map(renderRow)
-          : ['<tr><td colspan="3">No unresolved Order Lines.</td></tr>'],
+          : ['<tr><td colspan="3">No unresolved Order Lines on this page.</td></tr>'],
     })
   );
 }

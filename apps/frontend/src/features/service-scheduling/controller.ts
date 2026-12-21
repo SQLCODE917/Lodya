@@ -38,6 +38,7 @@ export function scheduleCommand(
     customerId: string;
     firstServiceDate: string;
     allowance: string;
+    allocationConfirmed?: boolean;
     skips: string;
   }>,
 ): SaveServiceSchedule | null {
@@ -45,6 +46,7 @@ export function scheduleCommand(
   return {
     lineId: state.selectedLineId,
     expectedRevision: state.expectedRevision,
+    ...(fields.allocationConfirmed ? { allocationConfirmed: true as const } : {}),
     customerId: fields.customerId,
     firstServiceDate: fields.firstServiceDate,
     deliveryAllowance: fields.allowance === "" ? null : Number(fields.allowance),

@@ -236,6 +236,49 @@ After a command-line import, reload the application and open Orders.
 The read-only ledger lists Workbook rows first and appends new Order Lines in import order.
 Healthy Meals and Free Tastings use both sources with the configured filters.
 
+## Supervised scheduling trial
+
+Use a database copy with an Order Ledger, Customers and Recipes.
+Set `LODYA_DATABASE_PATH` to the copy before starting the runtime.
+Open **Service Scheduling** and search by order number, line ID, SKU, product or name.
+**Needs review** includes unknown packages.
+The finder shows 25 lines per page and leaves the dated demand for all recipients visible.
+
+Select an Order Line, choose the recipient by ID and enter the first delivery date.
+A verified package sets the delivery count automatically.
+For unverified purchases, check the receipt and enter the confirmed total of 1–40 days.
+Leaving the count blank keeps the line unresolved.
+Confirm the allocation when several purchased units require a manual total.
+**Save schedule** records the schedule on the selected line.
+**Preview demand** covers up to 31 calendar days at a time.
+
+For store-specific package rules, set `LODYA_PACKAGE_RULES_FILE` to a private JSON file before startup.
+For example, a file for a synthetic store might contain these rules.
+
+```json
+[
+  {"sku":"FIXED-PACKAGE","rule":{"kind":"fixed","days":30}},
+  {"sku":"DAY-RANGE","rule":{"kind":"quantity","min":3,"max":10}},
+  {"sku":"UNVERIFIED-RANGE","rule":{"kind":"review","min":11,"max":20}},
+  {"sku":"BALANCE","rule":{"kind":"payment"}}
+]
+```
+
+Verify each exact SKU and quantity convention against the original receipts.
+Rules apply only to Squarespace imports.
+A fixed package requires quantity one.
+Use `quantity` only when the checkout or receipt explicitly confirms that quantity measures days for that SKU.
+The range then bounds the accepted quantity.
+Use `review` to flag out-of-range quantities while keeping every count manual.
+Balance payments cannot create additional deliveries.
+Without a file, operators confirm days manually.
+
+Expand **Soup menu preview** to try confirmed schedules on a single date.
+Confirm Week 1 or enter the exact Week 2 start date, portions and approved Recipes.
+For two recipients, use different confirmed weeks.
+Edits clear the prior draft and totals until you preview again.
+Previews leave Menu Assignments and Production Lists unchanged.
+
 ## Customer Meal Plan Days flow
 
 1. Run the Workbook Seed to import the `CustomerDays` matrix.

@@ -36,6 +36,8 @@ it("round-trips save and preview commands and outcomes", () => {
           sku: "PACKAGE",
           productName: "Meal Package",
           quantity: 1,
+          purchase: { kind: "unknown" },
+          orderName: "Test Buyer",
           schedule: result.schedule,
           unresolved: null,
         },
@@ -113,4 +115,43 @@ it("rejects malformed save requests and preview shapes with typed diagnostics", 
     ok: false,
     diagnostic: { code: "STORE_UNAVAILABLE" },
   });
+});
+
+it("requires explicit allocation confirmation and validates the purchased day result", () => {
+  const save = SAVE_SERVICE_SCHEDULE_CONTRACT;
+  const confirmed = { ...command, allocationConfirmed: true } as const;
+  expect(save.parseRequest(save.encodeRequest(confirmed))).toEqual({ ok: true, value: confirmed });
+  const wire = save.encodeRequest(command);
+  for (const allocationConfirmed of [false, 1, "yes"]) {
+    expect(
+      save.parseRequest({ ...wire, body: JSON.stringify({ ...command, allocationConfirmed }) }),
+    ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_REQUEST" } });
+  }
+  const valid = SERVICE_PREVIEW_CONTRACT.encodeResponse({
+    outcome: "ready",
+    preview: {
+      customers: [],
+      demand: [],
+      lines: [
+        {
+          lineId: 2,
+          orderNumber: "test",
+          orderName: "Buyer",
+          productName: "Package",
+          quantity: 1,
+          sku: "X",
+          purchase: { kind: "fixed", days: 30 },
+          unresolved: "Review",
+          schedule: null,
+        },
+      ],
+    },
+  });
+  expect(SERVICE_PREVIEW_CONTRACT.parseResponse(valid).ok).toBe(true);
+  expect(
+    SERVICE_PREVIEW_CONTRACT.parseResponse({
+      ...valid,
+      body: valid.body.replace('"days":30', '"days":41'),
+    }),
+  ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_RESPONSE" } });
 });

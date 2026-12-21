@@ -38,6 +38,7 @@ export function renderSoupForm(model: Options): string {
   return `<form>
     <fieldset>
       <legend>Soup for one Service Date</legend>
+      <small>Only confirmed schedules appear here. Close and reopen this preview after saving a schedule.</small>
       <label>Menu Service Date <input type="date" name="date" required></label>
       ${recipientInputs(model.lines, "first")}
       <small id="soup-week-help">Enter the confirmed Week 2 start for the recipient. This date classifies their Week 2 start.</small>
