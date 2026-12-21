@@ -14,7 +14,8 @@ Only one implementation TDD can be active at a time.
 
 The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
-The [Schedule Discovery and Dated Demand](2026-12-21-schedule-discovery.md) TDD is the active implementation leaf.
+The [Service Schedule Entitlement](2026-12-21-schedule-entitlements.md) TDD is the active implementation leaf.
+Ferro verified Schedule Discovery and Dated Demand at `03097faf3fed5f45441c405bdd7640210e8b16f2`.
 Ferro verified Soup Preview Freshness at `2714cde3753645191bc17f8cd36f00cd629b0aab`.
 It covers schedule changes across open tabs of one Local Runtime.
 The [protected freshness cases](../tools/product/tests/browser/soup-preview-freshness.spec.ts) use real schedule saves and delay an actual five-portion response.
