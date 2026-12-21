@@ -14,7 +14,8 @@ Only one implementation TDD can be active at a time.
 
 The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
-The [Service Schedule Entitlement](2026-12-21-schedule-entitlements.md) TDD is the active implementation leaf.
+The [Approved Dated Soup](2026-12-21-approved-dated-soup.md) TDD is the active implementation leaf.
+Ferro verified Service Schedule Entitlement at `29b35cbddf131756264dd5408977076984e388b0`.
 Ferro verified Schedule Discovery and Dated Demand at `03097faf3fed5f45441c405bdd7640210e8b16f2`.
 Ferro verified Soup Preview Freshness at `2714cde3753645191bc17f8cd36f00cd629b0aab`.
 It covers schedule changes across open tabs of one Local Runtime.
@@ -533,7 +534,7 @@ The approval slice must define how edits and existing assignments survive applyi
 | --- | ---: | --- |
 | Confirm Subscription and preview dated demand | 5 | Stable Customer and Order Line links plus dates and exceptions. Import synthetic purchases twice; confirm a later start and a Friday Day 3 to Monday Day 4 transition after a Saturday skip. Show one unresolved Order Line without guessing identity. |
 | Generate a six-day menu draft and validate it | 8 | Recipe eligibility, package coverage, hard rules, preferences, and confirmed history interact. Generate from real resolver output and synthetic Recipes; show a satisfiable rotation and an explicit impossible case. Split after the first proof if needed. |
-| Review and apply an accepted draft | 5 | Convert dates to the current assignment model without clobbering edits or writing twice. Reopen the application and verify Customer Menus and Production Lists agree with the approved result. |
+| Review and apply an accepted draft | 5 | Store an approved dated placement with explicit prep portions. Reopen Customer Menus and Production List and verify that both use the approved records alongside their Workbook views. |
 
 Meal Plan Day counts service deliveries, not elapsed calendar days.
 Pauses, skipped deliveries, and non-service dates do not advance it.
