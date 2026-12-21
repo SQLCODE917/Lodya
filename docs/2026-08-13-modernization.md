@@ -526,7 +526,9 @@ Use its verified demand as the input for the generator's first leaf.
 
 Use synthetic Customers, receipts, menus, and Recipes.
 Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
-Use the existing manual import for the purchase journey.
+Use the built manual importer for the purchase journey.
+Point the importer and the started app at the same disposable SQLite file, using the [local runtime smoke](../tools/product/tests/smoke/local-runtime.mjs) as the setup pattern.
+Verify the browser shows one real Order Ledger purchase before recording a scheduling failure.
 Do not call Squarespace, use the private Workbook, or mock scheduling and Recipe selection.
 Assert visible demand, generated menus, diagnostics, and saved outcomes rather than helper calls or full HTML snapshots.
 Use fixed dates and Recipes that make wrong business rules observable.
@@ -534,7 +536,7 @@ Use fixed dates and Recipes that make wrong business rules observable.
 | Scenario | Fixture and action | Observable assertion |
 | --- | --- | --- |
 | A1. Purchase is not service | Import the same December 21 receipt twice. The buyer and recipient are different. Link the Order Line to one of two Customers with the same display name. Set the first delivery to Friday, January 8, 2027. | The ledger shows one purchase. Before scheduling, January demand shows the eligible line unresolved, not an inferred Customer. After scheduling, the purchase date creates no demand. January 8 shows only the selected recipient at Day 1. Reload and verify the same result. |
-| A2. Skips preserve the next day | Start a four-delivery package on Wednesday, January 6, 2027. Deliver Wednesday through Friday, skip Saturday, and request the next planning week. | Friday is Day 3. Saturday and Sunday produce no demand. Monday, January 11 is Day 4. Tuesday produces no demand because the package is exhausted. |
+| A2. Skips preserve the next day | Import quantity 1 of synthetic SKU `TEST-PP-4`, which maps explicitly to four deliveries. Start service on Wednesday, January 6, 2027. Deliver Wednesday through Friday, skip Saturday, and request the next planning week. | Friday is Day 3. Saturday and Sunday produce no demand. Monday, January 11 is Day 4. Tuesday produces no demand because the package is exhausted. |
 | G1. Generate the full rotation | Resolve six full-day deliveries for January 11–16. Generate with a catalog that has distinct protein and soup options, two rice Recipes, and one suitable vegetable. | The draft shows six dates and all eleven named slots per date. Lunch and dinner share a rice Recipe on each date. Rice can repeat across dates, and the draft includes both options when no hard rule prevents variety. Vegetables can repeat. Customer Menus and Production Lists remain unchanged. |
 | G2. Compare served history, not proposals | Put protein A in a confirmed served menu and protein B in an unserved proposal. Put soup C in the served menu. Make these the only otherwise eligible choices for the distinguishing slots. Run with protein history enabled and soup history off, then on. | The first draft excludes A, permits B, and permits C. The second still permits B but reports an explained shortage for the soup. Check a protein previously served at dinner against a new lunch slot. A different Recipe using the same protein ingredient is not itself a repeat. |
 | G3. Use the recipient's Meal Plan Day | Schedule two Customers on the same date at Days 3 and 4. Use a Week 1 profile and a catalog whose only soup is silkie chicken soup. | For Day 3, the app explains the soup shortage and does not present the draft as valid. For Day 4, the soup passes this restriction. The same calendar date cannot make the two decisions agree. Add a separate longan counterexample after the Kitchen User confirms the Recipe classification. |
@@ -551,7 +553,7 @@ Capture the named exclusions as kitchen rules, not clinical claims.
 Treat the millet correction as authoritative over the earlier couscous wording.
 The thread requests shared menus for multiple postpartum weeks but does not define all of their Recipe eligibility rules.
 Do not infer those rules from assistant-generated menus or impose a new restriction on within-rotation repeats without confirmation.
-Before the first scheduling leaf, confirm the package entitlement source and fixture quantities; the four-delivery example is synthetic.
+The four-delivery mapping is synthetic. Confirm one real package source before choosing the production mapping.
 
 For the first red-green-refactor cycle, move A1 and A2 into the accepted scheduling leaf and automate them first.
 Keep potential generator scenarios out of that leaf.
@@ -586,7 +588,14 @@ Points count implementation uncertainty and verification effort, not hours.
 | 3A | Protect approval and downstream counts | 2 | P1 first fails on missing approval behavior. The test distinguishes a preview from a persisted change. |
 | 3B | Apply a draft once and reconcile production counts | 3 | P1 passes after reloading both downstream views. Preserve edits and confirm exact date mapping before enabling writes. |
 
-Packets 0A and 0B are ready without app writes.
+Packet 0A code trace: [Order Lines](../packages/core/src/order-ledger.ts) retain SKU and purchase quantity.
+[Editable Settings](../packages/core/src/editable-settings.ts) groups SKUs for existing views.
+[Healthy Meals](../packages/core/src/healthy-meals.ts) uses purchase dates, and [Free Tastings](../packages/core/src/free-tastings.ts) uses line delivery dates.
+Neither view maps a postpartum purchase unit to the number of deliveries, covered slots, or portions.
+Keep real unmapped packages unresolved until the Kitchen User confirms one representative package source.
+Use the synthetic mapping to verify that one purchased unit can grant four deliveries without assigning real entitlements.
+
+Packet 0B is ready without app writes.
 Packets 1A–1D require the accepted scheduling leaf.
 Accept the generator and approval leaves in order using evidence from the preceding leaf.
 Re-estimate or split any packet that no longer fits one clear outcome.
