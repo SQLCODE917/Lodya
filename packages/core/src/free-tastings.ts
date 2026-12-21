@@ -3,7 +3,7 @@ import {
   parsePlanningWeek,
   settingsForWeek,
   ConfigurationRequiredError,
-  type EditableSettingsPort,
+  type PlanningFiltersPort,
 } from "./editable-settings.js";
 import {
   contractFailure,
@@ -27,12 +27,12 @@ export type FreeTastingRow = Readonly<{
 
 export async function deriveFreeTastings(
   orderLedger: OrderLedgerPort,
-  editableSettings: EditableSettingsPort,
+  filters: PlanningFiltersPort,
   monday?: string,
 ): Promise<readonly FreeTastingRow[]> {
   const orders = await orderLedger.list();
   if (orders.length === 0) return [];
-  const stored = await editableSettings.load();
+  const stored = await filters.load("free-tastings");
   if (stored === null) throw new ConfigurationRequiredError();
   const settings = settingsForWeek(stored, monday);
   const activeSku = settings.freeTastingSkus[0];

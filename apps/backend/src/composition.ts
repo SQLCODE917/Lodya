@@ -5,13 +5,16 @@ import {
   approveSoupMenu,
   listApprovedSoup,
   type OrderFetchReport,
+  type CatalogSyncReport,
+  type PlanningFiltersPort,
   type PackageRule,
 } from "@lodya/core";
 import { fetchOrders, type SquarespaceOptions } from "./orders/squarespace.js";
 import { SqliteOrderIntake } from "./sqlite/order-intake.js";
 import { createApiHandler } from "./api-handler.js";
 import { openDatabase } from "./sqlite/open-database.js";
-import { SqliteEditableSettings } from "./sqlite/editable-settings.js";
+import { SqliteCatalog } from "./sqlite/catalog.js";
+import { syncCatalog } from "./orders/catalog.js";
 import { SqliteApprovedSoup } from "./sqlite/approved-soup.js";
 import { SqliteScheduleReads } from "./sqlite/schedule-reads.js";
 import { SqliteServiceSchedules } from "./sqlite/service-schedules.js";
@@ -42,7 +45,31 @@ export async function openLodyaApplication(
   const writes = new WriteQueue(logger);
   const recipeCatalog = new SqliteRecipeCatalog(database);
   const currentWeek = () => serviceWeek(today());
-  const editableSettings = new SqliteEditableSettings(database, currentWeek, tasting);
+  const catalog = new SqliteCatalog(database);
+  const filters: PlanningFiltersPort = {
+    load(report) {
+      const week = currentWeek();
+      const healthyMealSkus = report === "healthy-meals" ? catalog.mealSkus() : [];
+      if (healthyMealSkus === null) return null;
+      return {
+        healthyMealSkus,
+        freeTastingSkus: [tasting.freeTastingSku],
+        oneDayTastingSkus: [tasting.oneDayTastingSku],
+        planningDateFrom: week.from,
+        planningDateTo: week.through,
+      };
+    },
+  };
+  let activeCatalog: Promise<CatalogSyncReport> | undefined;
+  function refreshCatalog() {
+    activeCatalog ??= syncCatalog(squarespace, {
+      replace: (snapshot) => writes.enqueue(() => catalog.replace(snapshot)),
+      hasSnapshot: () => catalog.hasSnapshot(),
+    }).finally(() => {
+      activeCatalog = undefined;
+    });
+    return activeCatalog;
+  }
   const orderLedger = new SqliteOrderLedger(database);
   const customerDays = new SqliteCustomerDays(database);
   const menuPositions = new SqliteMenuPositions(database);
@@ -67,7 +94,8 @@ export async function openLodyaApplication(
   return {
     apiHandler: createApiHandler(
       recipeCatalog,
-      editableSettings,
+      filters,
+      refreshCatalog,
       orderLedger,
       customerDays,
       menuPositions,

@@ -225,11 +225,12 @@ testWithErrors(
     await expect(delivery).toContainText("Synthetic Recipient (synthetic-b)");
     await expect(delivery).toContainText("Day 1");
 
-    await page.getByRole("link", { name: "Customer Days", exact: true }).click();
-    const matrix = page.getByRole("table").filter({ hasText: "Synthetic Recipient" });
-    await expect(
-      matrix.getByRole("row").filter({ hasText: "Synthetic Recipient" }).nth(1),
-    ).toContainText("9");
+    await page.getByRole("link", { name: "Customer Menus", exact: true }).click();
+    await page.locator("#customer-menu-day").selectOption("friday");
+    const imported = page
+      .locator("#customer-menus-view tbody tr")
+      .filter({ hasText: "Synthetic Recipient" });
+    await expect(imported.locator("td:first-of-type")).toHaveText(["Day 8", "Day 9"]);
   },
 );
 

@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   seedWorkbook,
   UPDATE_RECIPE_CONTRACT,
-  UPDATE_CUSTOMER_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
-  UPDATE_SETTINGS_CONTRACT,
   RUNTIME_STATUS_CONTRACT,
   type WorkbookSeed,
   type FirstPartyNetworkContract,
@@ -16,7 +14,7 @@ import { startHttpListener } from "./http-listener.js";
 import { WriteQueue } from "./write-queue.js";
 
 describe("Queued HTTP writes", () => {
-  it("queues all four routes around complete use cases, serves reads, and drains before resource closure", async () => {
+  it("queues both inline update routes around complete use cases, serves reads, and drains before resource closure", async () => {
     const days = {
       monday: 1,
       tuesday: null,
@@ -79,10 +77,8 @@ describe("Queued HTTP writes", () => {
     if (seed === undefined) throw new Error("Expected a Workbook seed.");
     const initial = seed;
     const recipe = initial.recipes[0],
-      customer = initial.customers[0],
       menu = initial.menuPositions[0];
-    if (recipe === undefined || customer === undefined || menu === undefined)
-      throw new Error("Expected seeded records.");
+    if (recipe === undefined || menu === undefined) throw new Error("Expected seeded records.");
     const events: string[] = [];
     const queued: unknown[] = [];
     const logger = {
@@ -110,20 +106,14 @@ describe("Queued HTTP writes", () => {
       },
       {
         load: () => initial.settings,
-        replace: () => {
-          events.push("settings committed");
-        },
+      },
+      async () => {
+        throw new Error("Unexpected catalog sync");
       },
       { list: () => [] },
       {
         list: () => initial.customers,
-        find: () => {
-          events.push("customer read");
-          return customer;
-        },
-        replace: () => {
-          events.push("customer committed");
-        },
+        find: () => null,
       },
       {
         list: () => initial.menuPositions,
@@ -184,12 +174,8 @@ describe("Queued HTTP writes", () => {
     try {
       const first = send(UPDATE_RECIPE_CONTRACT, recipe);
       await expect.poll(() => events.length).toBe(1);
-      const others = [
-        send(UPDATE_SETTINGS_CONTRACT, { healthyMealSkus: initial.settings.healthyMealSkus }),
-        send(UPDATE_CUSTOMER_CONTRACT, customer),
-        send(UPDATE_MENU_POSITION_CONTRACT, menu),
-      ];
-      await expect.poll(() => queued.length).toBe(4);
+      const second = send(UPDATE_MENU_POSITION_CONTRACT, menu);
+      await expect.poll(() => queued.length).toBe(2);
       expect(events).toEqual(["recipe read"]);
       const read = await fetch(`${runtime.origin}${RUNTIME_STATUS_CONTRACT.path}`);
       expect(read.status).toBe(200);
@@ -197,12 +183,11 @@ describe("Queued HTTP writes", () => {
       const closing = runtime.close();
       expect(events).not.toContain("resources closed");
       release();
-      const results = await Promise.all([first, ...others]);
+      const results = await Promise.all([first, second]);
       expect(results.every((result) => result.outcome === "completed")).toBe(true);
       await closing;
       expect(events.slice(0, 2)).toEqual(["recipe read", "recipe committed"]);
-      expect(events).toContain("settings committed");
-      expect(events).toContain("customer committed");
+
       expect(events).toContain("menu committed");
       expect(events.at(-1)).toBe("resources closed");
     } finally {

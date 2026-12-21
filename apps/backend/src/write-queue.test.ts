@@ -22,7 +22,7 @@ describe("Write Queue", () => {
       events.push("recipe committed");
       return "saved";
     });
-    const rest = ["customers", "menuPositions", "settings"].map((operation) =>
+    const rest = ["menuPositions", "recipes", "other"].map((operation) =>
       queue.run(operation, "id", envelope(1), async () => {
         events.push(operation);
         return "saved";
@@ -40,9 +40,9 @@ describe("Write Queue", () => {
     expect(events).toEqual([
       "recipe started",
       "recipe committed",
-      "customers",
       "menuPositions",
-      "settings",
+      "recipes",
+      "other",
     ]);
     expect(closed).toBe(true);
     await expect(

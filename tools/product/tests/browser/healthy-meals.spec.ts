@@ -55,10 +55,7 @@ async function seededRows(
     },
   );
   if (seed === undefined) throw new Error("Workbook Seed did not create Healthy Meal records.");
-  return deriveHealthyMeals(
-    { list: () => seed.orders },
-    { load: () => seed.settings, replace: () => undefined },
-  );
+  return deriveHealthyMeals({ list: () => seed.orders }, { load: () => seed.settings });
 }
 
 test("renders exact SKU matches on both planning date boundaries", async ({ page }) => {

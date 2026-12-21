@@ -1,3 +1,5 @@
+import { squarespacePages, type SquarespaceOptions } from "./squarespace-pages.js";
+export type { SquarespaceOptions } from "./squarespace-pages.js";
 import type { WriteQueue } from "../write-queue.js";
 import { appendOrder, type OrderAppendPort, type OrderFetchReport } from "@lodya/core";
 import { array, object, OrderInputError, parseJson } from "./input.js";
@@ -21,37 +23,6 @@ function firstPage(previous: number | null, through: number): URL {
   }
   return url;
 }
-
-function nextCursor(value: unknown): string | null {
-  if (value == null) return null;
-  const page = object(value, "pagination");
-  if (page.hasNextPage === false) return null;
-  if (page.hasNextPage !== undefined && page.hasNextPage !== true)
-    throw new OrderInputError("pagination.hasNextPage");
-  if (typeof page.nextPageCursor === "string" && page.nextPageCursor.trim())
-    return page.nextPageCursor;
-  if (page.nextPageUrl) {
-    let url: URL;
-    try {
-      url = new URL(String(page.nextPageUrl), endpoint);
-    } catch {
-      throw new OrderInputError("pagination.nextPageUrl");
-    }
-    const cursor = url.searchParams.get("cursor");
-    if (url.origin + url.pathname !== endpoint || !cursor)
-      throw new OrderInputError("pagination.nextPageUrl");
-    return cursor;
-  }
-  if (page.hasNextPage || page.nextPageCursor != null)
-    throw new OrderInputError("pagination.nextPageCursor");
-  return null;
-}
-
-export type SquarespaceOptions = {
-  apiKey: string;
-  timeZone?: string | undefined;
-  request?: typeof fetch;
-};
 
 function emptyReport() {
   return {
@@ -89,12 +60,12 @@ export async function fetchOrders(
 
 async function fetchPages(
   store: OrderAppendPort & Archive,
-  { apiKey, timeZone = "America/New_York", request = fetch }: SquarespaceOptions,
+  options: SquarespaceOptions,
   report: ReturnType<typeof emptyReport>,
   start: URL,
   writes?: WriteQueue,
 ) {
-  if (!apiKey.trim()) throw new OrderInputError("SQUARESPACE_API_KEY required");
+  const { timeZone = "America/New_York" } = options;
   let calendar: Intl.DateTimeFormat;
   try {
     calendar = new Intl.DateTimeFormat("en-US", {
@@ -136,34 +107,8 @@ async function fetchPages(
     return page.pagination;
   }
 
-  const seen = new Set<string>();
-  let cursor: string | null = null;
-  do {
-    const url = cursor === null ? start : new URL(endpoint);
-    if (cursor !== null) url.searchParams.set("cursor", cursor);
-    let response: Response;
-    let body: string;
-    try {
-      response = await request(url, {
-        headers: {
-          Authorization: `Bearer ${apiKey.trim()}`,
-          "User-Agent": "Lodya kitchen order import",
-          Accept: "application/json",
-        },
-        redirect: "error",
-        signal: AbortSignal.timeout(30000),
-      });
-      body = await response.text();
-    } catch {
-      throw new OrderInputError(`Squarespace request failed on page ${report.pages + 1}`);
-    }
-    if (!response.ok)
-      throw new OrderInputError(`Squarespace HTTP ${response.status} on page ${report.pages + 1}`);
+  await squarespacePages(start, options, (body) => {
     const save = () => importPage(store.archive(body), body);
-    cursor = nextCursor(writes ? await writes.enqueue(save) : save());
-    if (cursor !== null) {
-      if (seen.has(cursor)) throw new OrderInputError("Repeated Squarespace cursor");
-      seen.add(cursor);
-    }
-  } while (cursor !== null);
+    return writes ? writes.enqueue(save) : save();
+  });
 }

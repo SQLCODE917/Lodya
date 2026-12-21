@@ -4,9 +4,7 @@ import { fork } from "node:child_process";
 import { exchange } from "../smoke/contract-http.mjs";
 import {
   LIST_RECIPES_CONTRACT,
-  LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
-  LOAD_SETTINGS_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
 
 test("persists native cell edits through production HTTP, refreshes reports, and survives restart", async ({
@@ -49,13 +47,9 @@ test("persists native cell edits through production HTTP, refreshes reports, and
   try {
     const catalog = await exchange(runtime.origin, LIST_RECIPES_CONTRACT);
     const menu = await exchange(runtime.origin, LIST_MENU_POSITIONS_CONTRACT);
-    const customers = await exchange(runtime.origin, LIST_CUSTOMERS_CONTRACT);
     const recipe = catalog.recipes[0];
     const position = menu.menuPositions[0];
-    const customer = customers.find(
-      (value: { customerId: string }) => value.customerId === position?.customerId,
-    );
-    if (recipe === undefined || position === undefined || customer === undefined)
+    if (recipe === undefined || position === undefined)
       throw new Error("Expected Workbook records for the production edit flow.");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -85,50 +79,40 @@ test("persists native cell edits through production HTTP, refreshes reports, and
       `${component.sourceRow}:englishNote`,
       "Inline persistence verified",
     );
-    await navigation.getByRole("link", { name: "Customer Days", exact: true }).click();
-    await edit("#customer-days-view", customer.customerId, "displayName", "Inline test customer");
-    await edit("#customer-days-view", customer.customerId, "monday", "14");
     await navigation.getByRole("link", { name: "Menu Assignments", exact: true }).click();
     const row = page.locator(
       `#menu-assignments-view [data-record-row=${JSON.stringify(position.menuPositionId)}]`,
     );
-    await expect(row.locator("[data-customer-label]")).toHaveText("Inline test customer");
+    await expect(row.locator("[data-customer-label]")).toHaveText(position.customerDisplayName);
     await edit("#menu-assignments-view", position.menuPositionId, "monday", "Inline test dish");
     await edit("#menu-assignments-view", position.menuPositionId, "displayGroup", "4");
     await navigation.getByRole("link", { name: "Customer Menus", exact: true }).click();
-    await expect(page.locator("#customer-menus-view")).toContainText("Inline test customer");
+    await expect(page.locator("#customer-menus-view")).toContainText(position.customerDisplayName);
     await expect(page.locator("#customer-menus-view")).toContainText("Inline test dish");
     await navigation.getByRole("link", { name: "Production List", exact: true }).click();
     await expect(page.locator("#production-list-view")).toContainText("Inline test dish");
-    await navigation.getByRole("link", { name: "Settings", exact: true }).click();
-    await edit("#editable-settings-view", "settings", "healthyMealSkus", "INLINE-TEST-SKU");
     await navigation.getByRole("link", { name: "Healthy Meals", exact: true }).click();
-    await expect(page.locator("#healthy-meals-view [data-empty-state]")).toBeVisible();
+    await expect(page.locator("#healthy-meals-view [data-empty-state]")).toContainText(
+      "needs a saved Squarespace catalog",
+    );
     await runtime.restart();
     const persistedRecipe = (await exchange(runtime.origin, LIST_RECIPES_CONTRACT)).recipes.find(
       (value: { sourceKey: string }) => value.sourceKey === recipe.sourceKey,
     );
     expect(persistedRecipe?.components[0]?.englishNote).toBe("Inline persistence verified");
-    const persistedCustomer = (await exchange(runtime.origin, LIST_CUSTOMERS_CONTRACT)).find(
-      (value: { customerId: string }) => value.customerId === customer.customerId,
-    );
-    expect(persistedCustomer).toMatchObject({
-      displayName: "Inline test customer",
-      days: { monday: 14 },
-    });
     const persistedPosition = (
       await exchange(runtime.origin, LIST_MENU_POSITIONS_CONTRACT)
     ).menuPositions.find(
       (value: { menuPositionId: string }) => value.menuPositionId === position.menuPositionId,
     );
     expect(persistedPosition).toMatchObject({
+      customerId: position.customerId,
+      customerDisplayName: position.customerDisplayName,
       displayGroup: 4,
       assignments: { monday: { dishName: "Inline test dish" } },
     });
-    const persistedSettings = await exchange(runtime.origin, LOAD_SETTINGS_CONTRACT);
-    expect(persistedSettings.settings.healthyMealSkus).toEqual(["INLINE-TEST-SKU"]);
-    await page.goto(`${runtime.origin}/#customer-days`);
-    await expect(page.locator("#customer-days-view")).toContainText("Inline test customer");
+    await page.goto(`${runtime.origin}/#customer-menus`);
+    await expect(page.locator("#customer-menus-view")).toContainText(position.customerDisplayName);
     expect(errors).toEqual([]);
   } finally {
     await runtime.close();

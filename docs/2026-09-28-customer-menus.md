@@ -165,7 +165,7 @@ Core reports unresolved Recipe relationships without suppressing dishes.
 
 - Derived record composition: follow `packages/core/src/menu-assignments.ts`.
 - Read-only contract: follow `packages/core/src/order-ledger.ts`.
-- Planning Day rendering: follow `apps/frontend/src/features/customer-days/view.ts`.
+- Planning Day rendering: follow `apps/frontend/src/features/menu-assignments/view.ts`.
 
 ## Constraints and Halt Conditions
 

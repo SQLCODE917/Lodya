@@ -38,7 +38,7 @@ A response represents the complete body of a successful Squarespace Orders reque
 ### Frontend
 
 - FE-01. Every application load starts one background sync regardless of the initial section.
-  Section changes preserve the shared indeterminate progress and never start a sync.
+  Section changes preserve shared progress until both orders and [catalog](2026-10-14-inline-settings-integration.md) finish. They never start a sync.
 - FE-02. The application shows counts, warnings and failures and allows one retry at a time.
 - FE-03. Orders reads the ledger on demand and preserves visible rows if a refresh fails.
 - FE-04. Added purchases invalidate Service Scheduling, Healthy Meals and Free Tastings.
@@ -98,7 +98,7 @@ New Order Lines take successive ledger positions after existing Workbook rows.
 ## APIs / Interfaces
 
 The app starts a sync at startup or on retry. The operator can also run a full import command.
-The browser sends an empty JSON object to `POST /api/orders/fetch`.
+The browser sends an empty JSON object to each of `POST /api/orders/fetch` and `POST /api/catalog/sync` concurrently.
 Backend returns counts and diagnostics, including any interruption after a partial import.
 Backend keeps vendor credentials and raw responses private.
 The existing Order Ledger query exposes only the kitchen fields.

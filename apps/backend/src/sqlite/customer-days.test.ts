@@ -60,20 +60,6 @@ describe("SqliteCustomerDays", () => {
     expect(adapter.find("missing")).toBeNull();
   });
 
-  it("atomically replaces all editable fields without changing identity", () => {
-    const { adapter, customers } = openCustomers();
-    const existing = customers[0];
-    if (existing === undefined) throw new Error("Expected a Customer fixture.");
-    const updated = {
-      ...existing,
-      displayName: "Renamed",
-      days: days({ tuesday: 8, nextMonday: 31 }),
-    };
-    adapter.replace(updated);
-    expect(adapter.find(updated.customerId)).toEqual(updated);
-    expect(() => adapter.replace({ ...updated, customerId: "missing" })).toThrow("disappeared");
-  });
-
   it("rejects malformed stored Customers", () => {
     const { database, adapter } = openCustomers();
     database

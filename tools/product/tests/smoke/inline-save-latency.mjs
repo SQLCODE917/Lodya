@@ -1,29 +1,21 @@
 import assert from "node:assert/strict";
 import {
-  LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
-  LOAD_SETTINGS_CONTRACT,
-  UPDATE_CUSTOMER_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
-  UPDATE_SETTINGS_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
 import { createWorkbookRuntime, exchange } from "./seeded-runtime.mjs";
 
 const runtime = await createWorkbookRuntime();
 try {
-  const [catalog, customers, menu, snapshot] = await Promise.all([
+  const [catalog, menu] = await Promise.all([
     exchange(runtime.origin, LIST_RECIPES_CONTRACT),
-    exchange(runtime.origin, LIST_CUSTOMERS_CONTRACT),
     exchange(runtime.origin, LIST_MENU_POSITIONS_CONTRACT),
-    exchange(runtime.origin, LOAD_SETTINGS_CONTRACT),
   ]);
-  assert.equal(snapshot.state, "available");
   const recipe = [...catalog.recipes].sort((a, b) => b.components.length - a.components.length)[0];
-  const customer = customers[0];
   const position = menu.menuPositions[0];
-  assert.ok(recipe && customer && position);
+  assert.ok(recipe && position);
   const samples = [
     [
       "Recipe",
@@ -36,19 +28,9 @@ try {
       }),
     ],
     [
-      "Customer",
-      UPDATE_CUSTOMER_CONTRACT,
-      (index) => ({ ...customer, days: { ...customer.days, monday: index + 1 } }),
-    ],
-    [
       "Menu Position",
       UPDATE_MENU_POSITION_CONTRACT,
       (index) => ({ ...position, displayGroup: index + 1 }),
-    ],
-    [
-      "Settings",
-      UPDATE_SETTINGS_CONTRACT,
-      (index) => ({ healthyMealSkus: [`LATENCY-SAMPLE-${index}`] }),
     ],
   ];
   const measurements = [];

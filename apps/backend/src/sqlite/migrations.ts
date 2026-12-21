@@ -15,6 +15,7 @@ export const ORDER_INTAKE_SCHEMA_VERSION = 6;
 export const SERVICE_SCHEDULE_SCHEMA_VERSION = 7;
 export const APPROVED_SOUP_SCHEMA_VERSION = 8;
 export const ORDER_SYNC_SCHEMA_VERSION = 9;
+export const CATALOG_SCHEMA_VERSION = 10;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -202,6 +203,17 @@ const MIGRATIONS: readonly Migration[] = [
       CREATE TABLE squarespace_sync (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         through_ms INTEGER NOT NULL CHECK (through_ms > 0)
+      ) STRICT;
+    `,
+  },
+  {
+    version: CATALOG_SCHEMA_VERSION,
+    name: "squarespace_catalog",
+    sql: `
+      CREATE TABLE squarespace_catalog (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        snapshot TEXT NOT NULL CHECK (json_valid(snapshot)),
+        refreshed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       ) STRICT;
     `,
   },

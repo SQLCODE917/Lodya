@@ -13,7 +13,7 @@ Keep Lodya terminology and commercial-kitchen behavior consistent.
 | Workbook | The Google Sheets tool that defines current kitchen operations. |
 | Workbook Parity | Preservation of the Workbook's operational inputs and outputs. |
 | Workbook Seed | One validated initialization from a local Workbook export into empty SQLite. |
-| Customer | A postpartum meal recipient with a stable local identity and editable display name. |
+| Customer | A postpartum meal recipient with a stable local identity and a display name. |
 | Recipe | One dish that the kitchen can prepare. |
 | Recipe Key | The immutable local Recipe identity created by the Workbook Seed. |
 | Recipe Component | One ingredient or instruction row within a Recipe. |
@@ -46,15 +46,15 @@ One missing translation produces a warning.
 
 A name edit renames that language across all Recipe Components without rewriting Menu Assignment dish text.
 
-Customer edits preserve local identity and Source Row.
+Schedule changes preserve customer identity and the imported Source Row.
 
 Customer display names can overlap.
 
-Each Customer has eight ordered Planning Days: Monday through Sunday, then Next Monday.
+The read-only CustomerDays import covers Monday through Sunday, then Next Monday.
 
 Each Meal Plan Day is a positive integer or `null` for a skipped day.
 
-Meal Plan Days can be nonsequential.
+Imported weekday values can be nonsequential. Weekly schedule derives dated Meal Plan Days from Service Schedules.
 
 The Workbook Seed requires one exact, unambiguous Customer display-name match for each Menu Position.
 
@@ -70,7 +70,7 @@ A missing Recipe link produces a warning and preserves the dish.
 
 Blank dish text removes that Planning Day's Menu Assignment.
 
-Editable Settings owns three ordered SKU lists and one inclusive planning-date range.
+The Workbook Enum snapshot preserves three ordered SKU lists and an inclusive planning-date range. Runtime filters follow the [planning and catalog contract](../2026-10-14-inline-settings-integration.md).
 
 Each SKU list accepts zero entries or unique, nonempty values.
 

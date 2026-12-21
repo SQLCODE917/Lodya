@@ -24,7 +24,7 @@ test("matches the private Workbook HealthyMeals sheet without tracked Order valu
   ]);
   const rows = await deriveHealthyMeals(
     { list: () => buildOrderSeed(orderRows) },
-    { load: () => settings, replace: () => undefined },
+    { load: () => settings },
   );
   const expected = workbookRows.slice(1).map((row) => ({
     firstName: row[0],

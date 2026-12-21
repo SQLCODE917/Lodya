@@ -10,10 +10,9 @@ import {
   HEALTHY_MEALS_CONTRACT,
   INVALID_REQUEST_FAILURE,
   INTERNAL_ERROR_FAILURE,
-  LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
-  LOAD_SETTINGS_CONTRACT,
+  PLANNING_WEEK_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   FETCH_ORDERS_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
@@ -32,9 +31,8 @@ import {
   saveServiceSchedule,
   type ServiceSchedulePort,
   type OrderFetchPort,
-  loadEditableSettings,
+  type CatalogSyncReport,
   listOrderLedger,
-  listCustomerDays,
   deriveCustomerMenus,
   deriveFreeTastings,
   deriveHealthyMeals,
@@ -47,11 +45,8 @@ import {
   ROUTE_NOT_FOUND_FAILURE,
   RUNTIME_STATUS_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
-  UPDATE_SETTINGS_CONTRACT,
-  UPDATE_CUSTOMER_CONTRACT,
+  SYNC_CATALOG_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
-  updateEditableSettings,
-  updateCustomerDays,
   updateMenuPosition,
   updateRecipeCatalog,
   STORE_UNAVAILABLE_FAILURE,
@@ -59,7 +54,7 @@ import {
   getRuntimeStatus,
   type ContractDiagnostic,
   type CustomerDaysPort,
-  type EditableSettingsPort,
+  type PlanningFiltersPort,
   type MenuPositionPort,
   type OrderLedgerPort,
   type RecipeCatalogPort,
@@ -127,7 +122,8 @@ function diagnosticResponse(
 
 export function createApiHandler(
   recipeCatalog: RecipeCatalogPort,
-  editableSettings: EditableSettingsPort,
+  filters: PlanningFiltersPort,
+  refreshCatalog: () => Promise<CatalogSyncReport>,
   orderLedger: OrderLedgerPort,
   customerDays: CustomerDaysPort,
   menuPositions: MenuPositionPort,
@@ -186,23 +182,19 @@ export function createApiHandler(
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
-      if (wireRequest.path === LOAD_SETTINGS_CONTRACT.path) {
-        const parsed = LOAD_SETTINGS_CONTRACT.parseRequest(wireRequest);
+      if (wireRequest.path === PLANNING_WEEK_CONTRACT.path) {
+        const parsed = PLANNING_WEEK_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
-          ? LOAD_SETTINGS_CONTRACT.encodeResponse(await loadEditableSettings(editableSettings))
-          : diagnosticResponse(parsed.diagnostic, LOAD_SETTINGS_CONTRACT.allowedMethods);
+          ? PLANNING_WEEK_CONTRACT.encodeResponse(currentWeek().from)
+          : diagnosticResponse(parsed.diagnostic, PLANNING_WEEK_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
-      if (wireRequest.path === UPDATE_SETTINGS_CONTRACT.path) {
-        const parsed = UPDATE_SETTINGS_CONTRACT.parseRequest(wireRequest);
+      if (wireRequest.path === SYNC_CATALOG_CONTRACT.path) {
+        const parsed = SYNC_CATALOG_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
-          ? UPDATE_SETTINGS_CONTRACT.encodeResponse(
-              await writes.run("settings", "settings", parsed.value, (record) =>
-                updateEditableSettings(record, editableSettings),
-              ),
-            )
-          : diagnosticResponse(parsed.diagnostic, UPDATE_SETTINGS_CONTRACT.allowedMethods);
+          ? SYNC_CATALOG_CONTRACT.encodeResponse(await refreshCatalog())
+          : diagnosticResponse(parsed.diagnostic, SYNC_CATALOG_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
@@ -303,7 +295,7 @@ export function createApiHandler(
         }
         const result = parsed.ok
           ? HEALTHY_MEALS_CONTRACT.encodeResponse(
-              await deriveHealthyMeals(orderLedger, editableSettings, parsed.value),
+              await deriveHealthyMeals(orderLedger, filters, parsed.value),
             )
           : diagnosticResponse(parsed.diagnostic, HEALTHY_MEALS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -317,32 +309,9 @@ export function createApiHandler(
         }
         const result = parsed.ok
           ? FREE_TASTINGS_CONTRACT.encodeResponse(
-              await deriveFreeTastings(orderLedger, editableSettings, parsed.value),
+              await deriveFreeTastings(orderLedger, filters, parsed.value),
             )
           : diagnosticResponse(parsed.diagnostic, FREE_TASTINGS_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === LIST_CUSTOMERS_CONTRACT.path) {
-        const parsed = LIST_CUSTOMERS_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? LIST_CUSTOMERS_CONTRACT.encodeResponse(await listCustomerDays(customerDays))
-          : diagnosticResponse(parsed.diagnostic, LIST_CUSTOMERS_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === UPDATE_CUSTOMER_CONTRACT.path) {
-        const parsed = UPDATE_CUSTOMER_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? UPDATE_CUSTOMER_CONTRACT.encodeResponse(
-              await writes.run(
-                "customers",
-                parsed.value.record.customerId,
-                parsed.value,
-                (record) => updateCustomerDays(record, customerDays),
-              ),
-            )
-          : diagnosticResponse(parsed.diagnostic, UPDATE_CUSTOMER_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

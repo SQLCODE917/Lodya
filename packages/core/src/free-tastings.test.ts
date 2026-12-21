@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { EditableSettings, EditableSettingsPort } from "./editable-settings.js";
+import type { EditableSettings, PlanningFiltersPort } from "./editable-settings.js";
 import { FREE_TASTINGS_CONTRACT, deriveFreeTastings, isFreeTastingRow } from "./free-tastings.js";
 import { ConfigurationRequiredError } from "./editable-settings.js";
 import type { Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
@@ -45,13 +45,13 @@ const order = (values: Partial<Order> = {}): Order => ({
 function ports(
   orders: readonly Order[],
   values: EditableSettings | null = settings,
-): readonly [OrderLedgerPort, EditableSettingsPort] {
-  return [{ list: () => orders }, { load: () => values, replace: () => undefined }];
+): readonly [OrderLedgerPort, PlanningFiltersPort] {
+  return [{ list: () => orders }, { load: () => values }];
 }
 
 describe("Free Tastings", () => {
   it("selects only the Active Free Tasting SKU on both delivery-date boundaries", async () => {
-    const [orders, editableSettings] = ports([
+    const [orders, filters] = ports([
       order({
         lines: [
           line({ sourceRow: 2, productName: "From", freeTastingDeliveryDate: "2026-01-02" }),
@@ -64,14 +64,14 @@ describe("Free Tastings", () => {
     ]);
 
     expect(
-      (await deriveFreeTastings(orders, editableSettings)).map(
+      (await deriveFreeTastings(orders, filters)).map(
         ({ lineItemProductName }) => lineItemProductName,
       ),
     ).toEqual(["From", "To"]);
   });
 
   it("projects exact fields and orders by delivery date then Source Row", async () => {
-    const [orders, editableSettings] = ports([
+    const [orders, filters] = ports([
       order({
         firstName: "Projected",
         lastName: "Name",
@@ -91,7 +91,7 @@ describe("Free Tastings", () => {
       }),
     ]);
 
-    const rows = await deriveFreeTastings(orders, editableSettings);
+    const rows = await deriveFreeTastings(orders, filters);
     expect(rows.map(({ lineItemProductName }) => lineItemProductName)).toEqual([
       "Earlier",
       "Early Tie",
@@ -111,8 +111,8 @@ describe("Free Tastings", () => {
   });
 
   it("returns an empty list without an Active Free Tasting SKU", async () => {
-    const [orders, editableSettings] = ports([order()], { ...settings, freeTastingSkus: [] });
-    expect(await deriveFreeTastings(orders, editableSettings)).toEqual([]);
+    const [orders, filters] = ports([order()], { ...settings, freeTastingSkus: [] });
+    expect(await deriveFreeTastings(orders, filters)).toEqual([]);
   });
 
   it("returns an empty list without loading settings when Orders are empty", async () => {
@@ -125,7 +125,6 @@ describe("Free Tastings", () => {
             settingsLoaded = true;
             return null;
           },
-          replace: () => undefined,
         },
       ),
     ).resolves.toEqual([]);
@@ -134,15 +133,15 @@ describe("Free Tastings", () => {
 
   it("requires settings when Orders exist", async () => {
     await expect(
-      deriveFreeTastings({ list: () => [order()] }, { load: () => null, replace: () => undefined }),
+      deriveFreeTastings({ list: () => [order()] }, { load: () => null }),
     ).rejects.toThrowError(ConfigurationRequiredError);
   });
 });
 
 describe("Free Tastings contract", () => {
   it("round trips ordered rows", async () => {
-    const [orders, editableSettings] = ports([order()]);
-    const rows = await deriveFreeTastings(orders, editableSettings);
+    const [orders, filters] = ports([order()]);
+    const rows = await deriveFreeTastings(orders, filters);
     expect(
       FREE_TASTINGS_CONTRACT.parseRequest(FREE_TASTINGS_CONTRACT.encodeRequest(undefined)),
     ).toEqual({

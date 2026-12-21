@@ -23,6 +23,7 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
   try {
     using database = await openDatabase(path);
     database.exec(`
+      DROP TABLE squarespace_catalog;
       DROP TABLE squarespace_sync;
       DROP TABLE approved_soup_placements;
       DROP TABLE service_schedules;

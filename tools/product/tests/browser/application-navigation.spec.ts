@@ -69,7 +69,7 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await page.goto("/");
 
   const navigation = page.getByRole("navigation", { name: "Workbook sections" });
-  await expect(navigation.getByRole("link")).toHaveCount(12);
+  await expect(navigation.getByRole("link")).toHaveCount(10);
   await expect(page).toHaveURL(/#week$/);
   await expect(page.locator("#week")).toBeVisible();
   await navigation.getByRole("link", { name: "Recipes" }).click();
@@ -79,7 +79,7 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
     "page",
   );
   await expect(page.locator("#recipes")).toBeVisible();
-  await expect(page.locator("#settings")).toBeHidden();
+  await expect(page.locator("#orders")).toBeHidden();
   const tableFrame = page.locator("#recipes [data-table-frame]").first();
   await expect(tableFrame).toHaveCSS("overflow-x", "auto");
   await expect(tableFrame).toHaveCSS("margin-left", "0px");
@@ -88,17 +88,17 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   const nameCell = page.locator('[data-field-key="2:chineseDishName"]');
   await nameCell.click();
   await page.getByRole("textbox", { name: /Chinese name ingredient 1/ }).fill("未保存的粥");
-  await navigation.getByRole("link", { name: "Settings" }).click();
-  await expect(page).toHaveURL(/#settings$/);
-  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
+  await navigation.getByRole("link", { name: "Orders" }).click();
+  await expect(page).toHaveURL(/#orders$/);
+  await expect(page.getByRole("heading", { name: "Order Ledger", exact: true })).toBeFocused();
   await expect(page.locator("#recipes")).toBeHidden();
-  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page.locator("#orders")).toBeVisible();
 
   await navigation.getByRole("link", { name: "Recipes" }).click();
   await expect(nameCell.locator("[data-cell-value]")).toHaveText("未保存的粥");
   await page.goBack();
-  await expect(page).toHaveURL(/#settings$/);
-  await expect(page.locator("#settings")).toBeVisible();
+  await expect(page).toHaveURL(/#orders$/);
+  await expect(page.locator("#orders")).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/#recipes$/);
   await expect(nameCell.locator("[data-cell-value]")).toHaveText("未保存的粥");
@@ -109,6 +109,14 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await page.reload();
   await expect(page.locator("#orders")).toBeVisible();
 
+  await page.goto("/#customer-days");
+  await expect(page).toHaveURL(/#week$/);
+  await expect(page.locator("#week")).toBeVisible();
+  await expect(navigation.getByRole("link", { name: "Customer Days" })).toHaveCount(0);
+  await expect(page.locator("#customer-days")).toHaveCount(0);
+  await page.goto("/#settings");
+  await expect(page).toHaveURL(/#week$/);
+  await expect(page.locator("#settings")).toHaveCount(0);
   await page.goto("/#unknown");
   await expect(page).toHaveURL(/#week$/);
   await expect(page.locator("#week")).toBeVisible();

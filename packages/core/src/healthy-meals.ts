@@ -2,8 +2,7 @@ import {
   planningHeaders,
   parsePlanningWeek,
   settingsForWeek,
-  ConfigurationRequiredError,
-  type EditableSettingsPort,
+  type PlanningFiltersPort,
 } from "./editable-settings.js";
 import {
   contractFailure,
@@ -25,15 +24,16 @@ export type HealthyMealRow = Readonly<{
   lineItemQuantity: number;
 }>;
 
+type HealthyMealsResult = readonly HealthyMealRow[] | Readonly<{ state: "catalog-required" }>;
 export async function deriveHealthyMeals(
   orderLedger: OrderLedgerPort,
-  editableSettings: EditableSettingsPort,
+  filters: PlanningFiltersPort,
   monday?: string,
-): Promise<readonly HealthyMealRow[]> {
+): Promise<HealthyMealsResult> {
   const orders = await orderLedger.list();
   if (orders.length === 0) return [];
-  const stored = await editableSettings.load();
-  if (stored === null) throw new ConfigurationRequiredError();
+  const stored = await filters.load("healthy-meals");
+  if (stored === null) return { state: "catalog-required" };
   const settings = settingsForWeek(stored, monday);
   const skus = new Set(settings.healthyMealSkus);
   return orders
@@ -136,7 +136,7 @@ const PATH = "/api/healthy-meals";
 
 export const HEALTHY_MEALS_CONTRACT: FirstPartyNetworkContract<
   string | undefined,
-  readonly HealthyMealRow[]
+  HealthyMealsResult
 > = Object.freeze({
   method: "GET",
   path: PATH,
@@ -168,6 +168,12 @@ export const HEALTHY_MEALS_CONTRACT: FirstPartyNetworkContract<
       return contractFailure("INVALID_RESPONSE", "The Healthy Meals response is invalid.");
     const parsed = parse(response.body);
     if (!parsed.ok) return parsed;
+    if (
+      record(parsed.value) &&
+      exact(parsed.value, ["state"]) &&
+      parsed.value.state === "catalog-required"
+    )
+      return { ok: true, value: { state: "catalog-required" } };
     return Array.isArray(parsed.value) && parsed.value.every(isHealthyMealRow)
       ? { ok: true, value: parsed.value }
       : contractFailure("INVALID_RESPONSE", "The Healthy Meals body has an invalid shape.");

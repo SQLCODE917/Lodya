@@ -45,14 +45,10 @@ export {
   type UpdateMenuPositionResult,
 } from "./menu-assignments.js";
 export {
-  LIST_CUSTOMERS_CONTRACT,
   PLANNING_DAYS,
-  UPDATE_CUSTOMER_CONTRACT,
   CustomerSeedValidationError,
   buildCustomerSeed,
   isCustomer,
-  listCustomerDays,
-  updateCustomerDays,
   validateCustomer,
   type Customer,
   type CustomerDays,
@@ -60,7 +56,6 @@ export {
   type CustomerDaysSourceRow,
   type CustomerDiagnostic,
   type PlanningDay,
-  type UpdateCustomerResult,
 } from "./customer-days.js";
 export {
   ORDER_LEDGER_CONTRACT,
@@ -76,20 +71,13 @@ export {
   type OrderSourceRow,
 } from "./order-ledger.js";
 export {
-  LOAD_SETTINGS_CONTRACT,
-  UPDATE_SETTINGS_CONTRACT,
+  PLANNING_WEEK_CONTRACT,
   ConfigurationRequiredError,
-  isEditableSettings,
-  isEditableSettingsSnapshot,
-  loadEditableSettings,
-  updateEditableSettings,
   validateEditableSettings,
   type EditableSettings,
-  type EditableSettingsPort,
-  type EditableSettingsSnapshot,
+  type PlanningFiltersPort,
   type SettingsDiagnostic,
   type SettingsField,
-  type UpdateSettingsResult,
   type ValidateSettingsResult,
 } from "./editable-settings.js";
 export {
@@ -188,3 +176,4 @@ export * from "./soup-menu-preview.js";
 export * from "./soup-menu-contract.js";
 export * from "./purchased-days.js";
 export * from "./approved-soup.js";
+export { healthyMealSkus, SYNC_CATALOG_CONTRACT, type CatalogSyncReport } from "./catalog.js";

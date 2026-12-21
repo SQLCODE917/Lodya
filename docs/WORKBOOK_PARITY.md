@@ -18,12 +18,12 @@ The `.local` ignore rule keeps the Workbook and seeded SQLite database outside G
 
 | Workbook sheet | Lodya treatment | Repeatable evidence |
 | --- | --- | --- |
-| `Enum` | Canonical Editable Settings | Editable Settings unit, browser, private, SQLite, and cutover checks |
+| `Enum` | Workbook filter snapshot for seed parity | Enum mapping, SQLite and cutover checks. [Runtime filters](2026-10-14-inline-settings-integration.md) use the catalog, kitchen week and tasting configuration. |
 | `Input` | Canonical Menu Positions and Menu Assignments | Menu Assignment unit, browser, private, SQLite, and cutover checks |
 | `Orders` | Canonical Order and Order Line snapshots | Order Ledger unit, browser, private, SQLite, and cutover checks |
 | `HealthyMeals` | Derived Healthy Meal Rows | Healthy Meals unit, browser, private, HTTP, and cutover checks |
 | `FreeTastings` | Derived Free Tasting Rows | Free Tastings unit, browser, private, HTTP, and cutover checks |
-| `CustomerDays` | Canonical Customers and Meal Plan Days | Customer Days unit, browser, private, SQLite, and cutover checks |
+| `CustomerDays` | Imported Customers and weekday values for Customer Menus | Seed mapping, SQLite readback, private Customer Menus and cutover checks |
 | `DishesByDayEN` | English Production List projection | Production List unit and private formula checks |
 | `Recipes` | Canonical Recipes and Recipe Components | Recipe Catalog unit, browser, private, SQLite, and cutover checks |
 | `DishesByDay` | Derived Production Lists | Production List unit, browser, private, HTTP, and cutover checks |

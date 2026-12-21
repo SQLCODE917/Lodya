@@ -17,8 +17,8 @@ The kitchen edits confirmed Service Schedules directly through Dated Demand.
 The active Planning Week starts on the current kitchen Monday at application load.
 Selecting a current or future week updates the inclusive Monday-to-Monday planning range throughout the application.
 An earlier week is read-only and leaves the active Planning Week unchanged.
-The [Settings contract](2026-10-14-inline-settings-integration.md) owns runtime SKU configuration and planning filters.
-The Workbook's undated Customer Days matrix remains separate for parity.
+The [planning and catalog contract](2026-10-14-inline-settings-integration.md) owns runtime SKU configuration and planning filters.
+Weekly schedule is the only editable meal-day grid. The undated Workbook CustomerDays values remain read-only for weekday menu parity.
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
 The [Approved Dated Soup](2026-12-21-approved-dated-soup.md) TDD is the active implementation leaf.
 Ferro verified Service Schedule Entitlement at `29b35cbddf131756264dd5408977076984e388b0`.
@@ -52,9 +52,9 @@ Unsaved edits remain in page memory with Retry and a warning before leaving.
 | --- | --- | --- |
 | 1. Queued Writes | Complete | All writes execute serially with sequence acknowledgements. |
 | 2. Inline Recipes | Complete | Recipe cells commit on Enter or blur without table replacement. |
-| 3. Inline Customer Days | Complete | Customer names and optional days use the shared editor. |
+| 3. Weekly schedule | Complete | Edit dated service for an order and its recipient. |
 | 4. Inline Menu Assignments | Complete | Display Groups and optional dishes use the shared editor. |
-| 5. Inline Settings and Integration | Complete | Settings, dependent-view refresh, navigation, and production save verification use the shared editing pattern. |
+| 5. Planning, catalog and inline integration | Complete | The application synchronizes orders and catalog on load. Inline edits refresh dependent views. |
 
 The MVP Baseline Reset is complete.
 
@@ -176,11 +176,11 @@ Lodya will preserve Workbook behavior without copying every sheet into one table
 
 | Workbook area | MVP treatment |
 | --- | --- |
-| `Enum` | Workbook SKU and date snapshot, including the initial Healthy Meal SKU list |
+| `Enum` | Workbook SKU and date snapshot, retained for seed verification only |
 | `Recipes` | Canonical Recipe and Recipe Component records |
 | `Orders` | Seeded Order and Order Line records |
 | `Input` | Editable Menu Assignment table |
-| `CustomerDays` | Editable Customer Meal Plan Day table |
+| `CustomerDays` | Read-only customer and weekday values for Workbook menus |
 | Weekday menu sheets | Derived Customer Menu views |
 | `DishesByDay` | Derived Production List |
 | `HealthyMeals` | Derived Order Line view |
@@ -203,9 +203,9 @@ Order customer details remain Order snapshots.
 ## MVP Outcomes
 
 - A local seed command can initialize Lodya from the operational Workbook export.
-- The Kitchen User can maintain Healthy Meal SKUs and select a planning week.
+- The Kitchen User can select a planning week. Every application load synchronizes Squarespace orders and the store catalog, including inventory, under one global loading indicator.
 - The Kitchen User can maintain Recipes and Recipe Components in a semantic table.
-- The Kitchen User can maintain Customers and their Meal Plan Days in a semantic table.
+- The Kitchen User schedules orders and edits dated Meal Plan Days in Weekly schedule.
 - The Kitchen User can review imported Orders and Order Lines in a semantic table.
 - The Kitchen User can edit Menu Assignments in a Customer-by-day table.
 - The Kitchen User can review each Customer Menu as a Derived View.
@@ -246,13 +246,13 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 1. Workbook Recipe Seed | Complete | Slice 0 | The operator initializes Recipes and Recipe Components from the private Workbook. | Seed tests and private conformance prove exact Recipe grouping, diagnostics, and atomic SQLite writes. |
 | 2. Shared Network Contract Foundation | Complete | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while browser and boundary tests reject integration drift. |
 | 3. Recipe Catalog | Complete | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
-| 4. Editable Settings | Complete | Slice 3 | The Kitchen User edits Healthy Meal filters and selects planning dates in Weekly schedule. | The workbook seed preserves imported values. Runtime dates and tasting SKUs follow the Settings contract. |
+| 4. Planning filters | Complete | Slice 3 | The Kitchen User selects planning dates in Weekly schedule. Squarespace supplies the Meal Order SKUs. | The workbook seed preserves imported values. Runtime dates and tasting SKUs follow the planning contract. |
 | 5. Order Ledger | Complete | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
-| 6. Customer Meal Plan Days | Complete | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Core, SQLite, browser, restart, seed, and private Workbook tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
+| 6. Customer import | Complete | Slice 5 | The Workbook seed preserves optional Meal Plan Days for Customer Menus. | Core, SQLite, browser, restart, seed, and private Workbook tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
 | 7. Menu Assignments | Complete | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Core, seed, SQLite, browser, restart, and private Workbook tests prove exact `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
 | 8. Customer Menus | Complete | Slice 7 | The Kitchen User selects a Planning Day and reviews each Customer's derived menu. | Core, contract, browser, runtime, and private tests reproduce all eight visible weekday sheets from canonical records. |
 | 9. Production List | Complete | Slice 8 | The Kitchen User reviews grouped dish quantities, preparation notes, and warnings. | Core, contract, runtime, browser, and private tests reproduce all eight `DishesByDay` groups plus the bilingual Recipe projections. |
-| 10. Healthy Meals | Complete | Slice 9 | The Kitchen User reviews Order Lines selected by the configured healthy-meal SKU and date. | Core, contract, runtime, browser, and private tests reproduce all visible `HealthyMeals` rows, columns, filters, and ordering. |
+| 10. Healthy Meals | Complete | Slice 9 | The Kitchen User reviews Order Lines selected by the Meal Order SKU and date. | Core, contract, runtime, browser, and private tests reproduce all visible `HealthyMeals` rows, columns, filters, and ordering. |
 | 11. Free Tastings | Complete | Slice 10 | The Kitchen User reviews Order Lines selected by the configured free-tasting SKU and date. | Core, contract, runtime, browser, and private tests reproduce all visible `FreeTastings` rows, columns, filters, and ordering. |
 | 12. Workbook Cutover | Complete | Slice 11 | The operator verifies every MVP workflow before retiring the Workbook. | The private cutover smoke proves one atomic seed, repeat-seed rejection, every production query, and all 17 visible sheet treatments. |
 
@@ -400,10 +400,10 @@ The Frontend uses semantic HTML, one CSS Module, and narrow TypeScript.
 The current product derives all eight Production Lists from canonical Menu Assignments and Recipes
 without storing a second copy.
 
-The current product derives Healthy Meal Rows from current Orders and Editable Settings without
+The current product derives Healthy Meal Rows from current Orders and planning filters without
 storing a second copy.
 
-The current product derives Free Tasting Rows from current Orders and Editable Settings without
+The current product derives Free Tasting Rows from current Orders and planning filters without
 storing a second copy.
 
 The private Workbook cutover smoke verifies the complete seed through SQLite, production HTTP,
@@ -433,9 +433,8 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Production List Row Warnings](2026-09-28-production-list-row-warnings.md) | Static Missing Markers without a warning column |
 | [Queued Writes](2026-10-14-queued-writes.md) | Save Envelope, sequence acknowledgements, and queue lifecycle |
 | [Inline Recipes](2026-10-14-inline-recipes.md) | Shared cell editing, recovery, stable rendering, and Recipe renames |
-| [Inline Customer Days](2026-10-14-inline-customer-days.md) | Whole-Customer saves through the shared editor |
 | [Inline Menu Assignments](2026-10-14-inline-menu-assignments.md) | Optional dishes and Display Groups through the shared editor |
-| [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
+| [Planning, catalog and inline integration](2026-10-14-inline-settings-integration.md) | Catalog sync, dependent refresh, navigation, and save latency |
 | [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
 | [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
 | [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
@@ -517,9 +516,8 @@ The first slice must define how to split quantities and how to surface overlappi
 
 The demand resolver returns dated Customer IDs, package coverage, and Meal Plan Days.
 It also returns exclusions and unresolved items with reasons.
-The existing Customer Meal Plan Day matrix offers a way to confirm demand during rollout.
-The Subscription becomes the owner for its scheduled dates after cutover.
-The transition must not silently overwrite an edited matrix or leave two editable schedules for the same delivery.
+Weekly schedule shows dated demand from saved Service Schedules. Imported weekday values remain unchanged.
+A second editor for undated Meal Plan Days would let the two schedules disagree.
 Use absolute dates for planning; adapt to the existing weekday-based views only at an explicit boundary.
 
 The Menu Generator receives that dated demand and the existing Recipe Catalog.
@@ -610,7 +608,7 @@ Points count implementation uncertainty and verification effort, not hours.
 
 | Order | Packet | Points | Finish when |
 | --- | --- | ---: | --- |
-| 0A | Trace an Order Line to package coverage | 2 | Read the existing import and settings paths. Report what they prove, what the Kitchen User must supply, and one synthetic mapping for A1 and A2. Do not classify real purchases by a guessed product name. |
+| 0A | Trace an Order Line to package coverage | 2 | Read the existing import and filter paths. Report what they prove, what the Kitchen User must supply, and one synthetic mapping for A1 and A2. Do not classify real purchases by a guessed product name. |
 | 0B | Prepare the shadow comparison | 2 | Define a private one-week worksheet for expected recipient, date, Meal Plan Day, slots, and portions. Use synthetic examples in Git. Leave the real comparison pending until the Kitchen User supplies or designates a week. |
 | 1A | Capture A1 and A2 as protected red tests | 2 | The local Playwright harness imports a synthetic receipt into real SQLite. Tests fail for missing scheduling behavior, not a broken fixture or server. Record the exact red commit and failure. |
 | 1B | Confirm recipient and first service date | 3 | Persist one confirmed schedule linked to its Order Line and exact Customer identity. Reload the dated preview. A1 passes and no existing view changes. |
@@ -626,7 +624,7 @@ Points count implementation uncertainty and verification effort, not hours.
 | 3B | Apply a draft once and reconcile production counts | 3 | P1 passes after reloading both downstream views. Preserve edits and confirm exact date mapping before enabling writes. |
 
 Packet 0A code trace: [Order Lines](../packages/core/src/order-ledger.ts) retain SKU and purchase quantity.
-[Editable Settings](../packages/core/src/editable-settings.ts) groups SKUs for existing views.
+The [catalog](../packages/core/src/catalog.ts) identifies Healthy Meals by store page. Tasting SKUs come from local configuration.
 [Healthy Meals](../packages/core/src/healthy-meals.ts) uses purchase dates, and [Free Tastings](../packages/core/src/free-tastings.ts) uses line delivery dates.
 Neither view maps a postpartum purchase unit to the number of deliveries, covered slots, or portions.
 Keep ambiguous receipt quantities unresolved until an approved mapping or operator confirmation.

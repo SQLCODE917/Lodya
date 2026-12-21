@@ -136,6 +136,7 @@ try {
       "schema_migrations",
       "service_schedules",
       "setting_skus",
+      "squarespace_catalog",
       "squarespace_responses",
       "squarespace_sync",
     ],

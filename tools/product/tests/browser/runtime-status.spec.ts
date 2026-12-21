@@ -70,10 +70,22 @@ test("renders every empty workflow without unexpected browser or API errors", as
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
   await page.goto("/");
-
+  await expect(page.locator("#week [data-week-grid]")).toContainText(
+    "No scheduled deliveries this week.",
+  );
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await expect(page.locator("#order-ledger-view [data-empty-state]")).toBeVisible();
-  await expect(page.locator("[data-empty-state]")).toHaveCount(8);
+  for (const section of [
+    "recipes",
+    "menu-assignments",
+    "customer-menus",
+    "production-list",
+    "healthy-meals",
+    "free-tastings",
+  ]) {
+    await expect(page.locator(`#${section} [data-empty-state]`)).toHaveCount(1);
+  }
+  await expect(page.locator("#customer-days")).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
   expect(responseErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

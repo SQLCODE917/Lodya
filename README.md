@@ -4,13 +4,13 @@ Lodya is a local backoffice tool for a commercial kitchen.
 
 The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
 
-The current product seeds canonical Recipes, Recipe Components, Editable Settings, Orders, Order
+The current product seeds canonical Recipes, Recipe Components, Workbook filters, Orders, Order
 Lines, Customers with their Meal Plan Days, and Menu Assignments from a private local Workbook
 export.
 Lodya also appends Squarespace purchases and in-person receipts to the local Order Ledger.
 
-The Kitchen User can edit those records through the Recipe Catalog, Editable Settings, and Customer
-Meal Plan Days and Menu Assignments views, and review the read-only Order Ledger.
+The Kitchen User can edit recipes, schedule deliveries in Weekly schedule, update Menu Assignments
+and review the read-only Order Ledger.
 The Kitchen User can also review derived Customer Menus and Production Lists for every Planning
 Day, plus Healthy Meal and Free Tasting Order Lines for the current planning range.
 
@@ -89,7 +89,7 @@ The private seed Workbook belongs at `.local/seed/lodya-workbook.xlsx`.
 
 The existing `.local` ignore rule keeps the Workbook and seeded SQLite database outside Git.
 
-Run `npm run seed:workbook` to initialize Recipes, Editable Settings, Orders, Customers, Menu
+Run `npm run seed:workbook` to initialize Recipes, Workbook filters, Orders, Customers, Menu
 Positions, and their child values.
 
 The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sqlite`.
@@ -131,18 +131,18 @@ The Backend serializes complete write commands and acknowledges superseded snaps
 
 Run `npm run benchmark:inline-saves` to measure warm save latency against an isolated Workbook copy.
 
-## Settings and the planning week
+## Catalog and planning week
 
 Lodya starts each page load on the current kitchen week, Monday through the following Monday.
 Use the arrows in **Weekly schedule** to plan ahead. **Today** returns to this week.
 Earlier weeks are read-only. Browsing them keeps the last current or future planning week active.
-Each tab has its own selection. Settings shows the active range and links back to the sheet.
+Each tab has its own selection. Both order reports show the active range and link back to the sheet.
 
 Healthy Meals and Free Tastings use that inclusive range. The demand filter defaults to the same dates.
 Soup drafts and approved Soup lookups start on the selected Monday.
 A customer's first delivery is a separate decision.
 
-The two tasting SKUs are read-only in Settings and work without a Workbook Seed.
+Lodya supplies default tasting SKUs with or without a Workbook Seed.
 To override either default, put the corresponding variable in the ignored `.local/squarespace.env` and restart Lodya.
 
 | Setting | Default | Optional variable |
@@ -151,8 +151,10 @@ To override either default, put the corresponding variable in the ignored `.loca
 | 1-Day Tasting SKU | `SQ5664035` | `LODYA_ONE_DAY_TASTING_SKU` |
 
 Blank overrides use the default. Free Tastings filters by the Free Tasting SKU only.
-Click **Healthy Meal SKUs** to edit one SKU per line. Enter or blur saves the list in SQLite.
-Empty entries and duplicates are rejected. Imported dates and tasting codes do not override runtime settings.
+
+Healthy Meals includes every variant SKU on the Squarespace store page with slug `meal-order`.
+Hidden and sold-out items still count for existing orders. Deleting or moving a product can change
+which historical lines match the next snapshot. Imported Workbook filters remain seed data only.
 
 ## Order intake
 
@@ -160,16 +162,16 @@ Run the commands from the repository root.
 The import commands and the application share `.local/lodya.sqlite` or `LODYA_DATABASE_PATH`.
 Use one database per store.
 If you want Workbook records, run the one-time Workbook Seed **before** the first order import.
-An order-only database has no SKU or date settings for Healthy Meals and Free Tastings.
+The application uses the kitchen week and store catalog even without a Workbook Seed.
 
 ### Squarespace
 
 Store the key in `.local/squarespace.env` at the repository root.
-Use an API key with permission to read Orders.
+Use a key with read access to orders, store pages, products and inventory.
 Git ignores this file. Restrict its permissions to the owner (`chmod 600 .local/squarespace.env`).
 
 ```dotenv
-SQUARESPACE_API_KEY=your-read-orders-key
+SQUARESPACE_API_KEY=your-squarespace-key
 ```
 
 The backend loads this file at startup and on each command-line fetch.
@@ -177,16 +179,20 @@ An existing shell variable takes precedence.
 Restart Lodya after rotating the key.
 
 Lodya checks Squarespace automatically whenever you open or reload the application, on any page.
-The shared status bar shows progress while you work with local records.
-Switching sections keeps the same request running.
+Orders and catalog sync in parallel. The shared progress indicator stays active until both finish.
+Switching sections keeps the same requests running. You can work with local records during sync.
+Each load reads all store pages, products and inventory. SQLite replaces the single
+`squarespace_catalog` snapshot after all three reads succeed and the variant IDs agree.
+A failed catalog sync leaves the prior snapshot available. Before the first successful sync,
+Healthy Meals identifies missing catalog data. Orders and Free Tastings work independently.
 Open **Orders** to see the ledger.
-If a sync fails or rejects purchases, expand the diagnostics and use **Retry order sync**.
+If a sync fails or rejects purchases, check the message and use **Retry sync**.
 Service Scheduling, Healthy Meals and Free Tastings refresh after new purchases arrive.
 
-The first sync reads all pages.
+The first order sync reads all pages.
 Later loads request purchases modified since the last successful sync with a five-minute overlap.
 SQLite advances that checkpoint only after every page succeeds without rejected purchases.
-The command line always checks the full history.
+The command line checks the full order history only.
 
 ```sh
 npm run orders:fetch
@@ -269,7 +275,7 @@ Click a cell to edit. Enter, Tab or leaving the cell saves. Escape cancels an un
 Clearing a date moves the remaining deliveries forward. Entering a meal day recalculates the first delivery,
 including dates outside the displayed week. Changes that would rewrite a previous week are rejected.
 Sunday is closed. Changes update dated demand and invalidate soup drafts.
-Already approved placements and the undated **Customer Days** workbook matrix remain separate.
+Already approved placements and the imported `CustomerDays` workbook snapshot remain separate.
 
 In **Service Scheduling**, search by order number, line ID, SKU, product or name.
 **Needs review** includes unknown packages.
@@ -317,18 +323,12 @@ Customer Menus and Production List each offer a dated Soup panel.
 Select the exact Service Date to see the placements and the prep total.
 The Workbook Planning Day views retain their existing assignment and quantity rules.
 
-## Customer Meal Plan Days flow
+## Workbook customers
 
-1. Run the Workbook Seed to import the `CustomerDays` matrix.
-2. Open Customer Meal Plan Days.
-3. Click a name or Planning Day cell and enter its new value.
-4. Press Enter or leave the cell to save the Customer.
-
-An empty Planning Day represents a skipped day.
-
-Lodya preserves nonsequential values and treats the final Workbook `Monday` column as Next Monday.
-
-Customer display names can overlap; the imported source row provides the local Customer identity.
+Use **Weekly schedule** to edit delivery dates and skips. The Workbook Seed preserves the
+undated `CustomerDays` values for weekday Customer Menus, including blank days and the second
+Monday. Imported names can overlap. Each imported row retains its own customer ID for linking
+orders in Service Scheduling.
 
 ## Menu Assignments flow
 
@@ -367,18 +367,18 @@ warnings. Production Lists are derived and add no stored copy.
 
 ## Healthy Meals flow
 
-1. Maintain Healthy Meal SKUs in Settings and select the week in Weekly schedule.
+1. Select the week in Weekly schedule. Confirm that the catalog sync succeeded.
 2. Open Healthy Meals.
 3. Review the matching Order Lines in Healthy Meals Delivery Date order.
 
 Lodya selects exact SKUs by each parent Order's Created On calendar date. Healthy Meals are derived
-from current Orders and Editable Settings and add no stored copy or write action.
+from current Orders and planning filters and add no stored copy or write action.
 
 ## Free Tastings flow
 
-1. Check the configured Free Tasting SKU in Settings.
+1. Select the planning week in Weekly schedule.
 2. Select the week in Weekly schedule.
 3. Open Free Tastings and review matching Order Lines in delivery-date order.
 
 Lodya selects exact SKUs by each Order Line's Free Tasting Delivery Date. Free Tastings are derived
-from current Orders and Editable Settings and add no stored copy or write action.
+from current Orders and planning filters and add no stored copy or write action.

@@ -84,7 +84,7 @@ describe("Customer Menus", () => {
   it("derives all days in Customer and Menu Position order with Recipe warnings", async () => {
     const { customers, positions } = fixture();
     const snapshot = await deriveCustomerMenus(
-      { list: () => [...customers].reverse(), find: () => null, replace: () => undefined },
+      { list: () => [...customers].reverse() },
       { list: () => [...positions].reverse(), find: () => null, replace: () => undefined },
     );
     expect(Object.keys(snapshot.menus)).toEqual([
@@ -121,7 +121,7 @@ describe("Customer Menus", () => {
   it("preserves entered dishes when a Planning Day is skipped", async () => {
     const { customers, positions } = fixture();
     const snapshot = await deriveCustomerMenus(
-      { list: () => customers, find: () => null, replace: () => undefined },
+      { list: () => customers },
       { list: () => positions, find: () => null, replace: () => undefined },
     );
     expect(snapshot.menus.tuesday[0]).toMatchObject({
@@ -140,7 +140,7 @@ describe("Customer Menus contract", () => {
   it("round trips a complete Derived View", async () => {
     const { customers, positions } = fixture();
     const snapshot = await deriveCustomerMenus(
-      { list: () => customers, find: () => null, replace: () => undefined },
+      { list: () => customers },
       { list: () => positions, find: () => null, replace: () => undefined },
     );
     expect(CUSTOMER_MENUS_CONTRACT.parseRequest(CUSTOMER_MENUS_CONTRACT.encodeRequest())).toEqual({

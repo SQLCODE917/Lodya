@@ -9,6 +9,7 @@ import {
   ORDER_INTAKE_SCHEMA_VERSION,
   ORDER_SCHEMA_VERSION,
   ORDER_SYNC_SCHEMA_VERSION,
+  CATALOG_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
   SERVICE_SCHEDULE_SCHEMA_VERSION,
@@ -68,6 +69,7 @@ describe("Recipe migrations", () => {
       { version: SERVICE_SCHEDULE_SCHEMA_VERSION, name: "service_schedules" },
       { version: APPROVED_SOUP_SCHEMA_VERSION, name: "approved_soup_placements" },
       { version: ORDER_SYNC_SCHEMA_VERSION, name: "squarespace_sync" },
+      { version: CATALOG_SCHEMA_VERSION, name: "squarespace_catalog" },
     ]);
     expect(
       database

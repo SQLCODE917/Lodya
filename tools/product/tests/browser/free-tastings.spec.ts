@@ -55,10 +55,7 @@ async function seededRows(
     },
   );
   if (seed === undefined) throw new Error("Workbook Seed did not create Free Tasting records.");
-  return deriveFreeTastings(
-    { list: () => seed.orders },
-    { load: () => seed.settings, replace: () => undefined },
-  );
+  return deriveFreeTastings({ list: () => seed.orders }, { load: () => seed.settings });
 }
 
 test("renders only the active SKU on both Free Tasting delivery date boundaries", async ({

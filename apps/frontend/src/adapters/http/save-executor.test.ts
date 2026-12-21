@@ -1,37 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { UPDATE_SETTINGS_CONTRACT } from "@lodya/core";
+import { UPDATE_MENU_POSITION_CONTRACT } from "@lodya/core";
 import { createFetchExecutor } from "./fetch-executor.js";
 import { createSaveExecutor, createSaveSession } from "./save-executor.js";
+
+const record = {
+  menuPositionId: "menu-position:2",
+  customerId: "customer:2",
+  customerDisplayName: "Customer",
+  sourceRow: 2,
+  position: 1,
+  displayGroup: 1,
+  assignments: {
+    monday: null,
+    tuesday: null,
+    wednesday: null,
+    thursday: null,
+    friday: null,
+    saturday: null,
+    sunday: null,
+    nextMonday: null,
+  },
+};
 
 describe("Save Executor", () => {
   it("rejects an acknowledgement for a different request sequence", async () => {
     const execute = createFetchExecutor(async () => {
-      const wire = UPDATE_SETTINGS_CONTRACT.encodeResponse({ outcome: "superseded", sequence: 9 });
+      const wire = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
+        outcome: "superseded",
+        sequence: 9,
+      });
       return { status: 200, headers: new Headers(wire.headers), text: async () => wire.body };
     });
     const save = createSaveExecutor(execute, createSaveSession("page"));
-    await expect(
-      save(UPDATE_SETTINGS_CONTRACT, {
-        healthyMealSkus: [],
-      }),
-    ).rejects.toThrow("does not match");
+    await expect(save(UPDATE_MENU_POSITION_CONTRACT, record)).rejects.toThrow("does not match");
   });
   it("shares increasing page sequences across workflow executors through Core codecs", async () => {
     const sequences: number[] = [];
-    const record = {
-      healthyMealSkus: [],
-    };
     const execute = createFetchExecutor(async (_path, init) => {
-      const parsed = UPDATE_SETTINGS_CONTRACT.parseRequest({
+      const parsed = UPDATE_MENU_POSITION_CONTRACT.parseRequest({
         method: init.method ?? "",
-        path: UPDATE_SETTINGS_CONTRACT.path,
+        path: UPDATE_MENU_POSITION_CONTRACT.path,
         headers: { "content-type": "application/json" },
         body: String(init.body),
       });
       if (!parsed.ok) throw new Error("Expected a valid save envelope.");
       expect(parsed.value.editSessionId).toBe("page");
       sequences.push(parsed.value.sequence);
-      const wire = UPDATE_SETTINGS_CONTRACT.encodeResponse({
+      const wire = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
         outcome: "superseded",
         sequence: parsed.value.sequence,
       });
@@ -44,9 +59,9 @@ describe("Save Executor", () => {
     const session = createSaveSession("page");
     const save = createSaveExecutor(execute, session);
     const otherWorkflow = createSaveExecutor(execute, session);
-    await save(UPDATE_SETTINGS_CONTRACT, record);
-    await otherWorkflow(UPDATE_SETTINGS_CONTRACT, record);
-    await save(UPDATE_SETTINGS_CONTRACT, record);
+    await save(UPDATE_MENU_POSITION_CONTRACT, record);
+    await otherWorkflow(UPDATE_MENU_POSITION_CONTRACT, record);
+    await save(UPDATE_MENU_POSITION_CONTRACT, record);
     expect(sequences).toEqual([1, 2, 3]);
   });
 });

@@ -55,24 +55,4 @@ export class SqliteCustomerDays implements CustomerDaysPort {
       .get(customerId) as Row | undefined;
     return row === undefined ? null : mapCustomerRow(row);
   }
-  replace(customer: Customer) {
-    const d = customer.days;
-    const result = this.database
-      .prepare(
-        `UPDATE customers SET display_name = ?, monday = ?, tuesday = ?, wednesday = ?, thursday = ?, friday = ?, saturday = ?, sunday = ?, next_monday = ? WHERE customer_id = ?`,
-      )
-      .run(
-        customer.displayName,
-        d.monday,
-        d.tuesday,
-        d.wednesday,
-        d.thursday,
-        d.friday,
-        d.saturday,
-        d.sunday,
-        d.nextMonday,
-        customer.customerId,
-      );
-    if (result.changes !== 1) throw new Error("Customer update target disappeared.");
-  }
 }

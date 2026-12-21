@@ -43,11 +43,11 @@
 - Run Recipe Catalog use-case, contract, SQLite, browser, restart, and private Workbook checks.
 - Verify Recipes display all ten ingredient columns without visible source-row numbers or component counts.
 - Verify private Recipe browser checks compare all ten cells with every seeded Recipe Component.
-- Run Editable Settings mapping, seed, use-case, contract, SQLite, browser, and restart checks.
-- Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
+- Check Workbook filter mapping and seed parity. Verify catalog pagination, partial failure, SQLite restart, the kitchen week and shared application progress.
+- Verify one clean Workbook Seed transaction writes Recipes and the imported filter snapshot.
 - Run Order grouping, Workbook mapping, SQLite, HTTP, table, and private conformance checks.
 - Verify that Order Ledger rows remain read-only after imports.
-- Verify one automatic order sync on any landing section with shared progress across navigation.
+- Verify one automatic order and catalog sync on any landing section with shared progress across navigation.
 - Verify failure and retry preserve saved orders and prevent duplicate requests.
 - Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
@@ -56,7 +56,7 @@
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.
 - Verify that credentials and raw fields stay outside logs and the Order Ledger response.
-- Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
+- Check CustomerDays import, SQLite readback and private Customer Menus parity. Verify the retired customer routes are absent and old bookmarks open Weekly schedule.
 - Check the initial planning week, past-week read-only behavior, configuration defaults and overrides, week changes across reports, and reset on reload.
 - Run `npx playwright test weekly-schedule.spec.ts` after building. Check the shared Monday, name selection, saved skips, renumbering and allowance limits.
 - Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.

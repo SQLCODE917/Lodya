@@ -36,7 +36,7 @@ export type CustomerMenusSnapshot = Readonly<{
 }>;
 
 export async function deriveCustomerMenus(
-  customersPort: CustomerDaysPort,
+  customersPort: Pick<CustomerDaysPort, "list">,
   menuPositionsPort: MenuPositionPort,
 ): Promise<CustomerMenusSnapshot> {
   const customers = [...(await customersPort.list())].sort(

@@ -104,7 +104,7 @@ async function seededMenus(): Promise<CustomerMenusSnapshot> {
   );
   if (seed === undefined) throw new Error("Workbook Seed did not create Customer Menu records.");
   return deriveCustomerMenus(
-    { list: () => seed.customers, find: () => null, replace: () => undefined },
+    { list: () => seed.customers },
     { list: () => seed.menuPositions, find: () => null, replace: () => undefined },
   );
 }

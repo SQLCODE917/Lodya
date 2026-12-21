@@ -55,7 +55,7 @@ async function snapshot() {
     buildRecipeSeed([RECIPE]).seed.recipes,
   ).menuPositions;
   return deriveCustomerMenus(
-    { list: () => customers, find: () => null, replace: () => undefined },
+    { list: () => customers },
     { list: () => positions, find: () => null, replace: () => undefined },
   );
 }

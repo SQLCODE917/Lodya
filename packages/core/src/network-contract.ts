@@ -84,7 +84,7 @@ export const ROUTE_NOT_FOUND_FAILURE = Object.freeze({
 export const CONFIGURATION_REQUIRED_FAILURE = Object.freeze({
   error: Object.freeze({
     code: "CONFIGURATION_REQUIRED",
-    message: "Editable Settings are required for this view.",
+    message: "Planning filters are required for this view.",
   }),
 } as const satisfies ApiFailure);
 

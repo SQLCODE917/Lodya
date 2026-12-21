@@ -6,7 +6,7 @@ Status: Complete.
 
 The visible Workbook `HealthyMeals` sheet selects Order Lines for kitchen review.
 
-The sheet filters exact Order Line SKUs through the editable Healthy Meal SKU list.
+Runtime SKU selection uses the [Squarespace catalog](2026-10-14-inline-settings-integration.md). Workbook parity checks use the imported Enum snapshot.
 
 The sheet filters each parent Order Created On calendar date through the inclusive planning range.
 
@@ -14,20 +14,20 @@ The sheet orders selected Order Lines by Healthy Meals Delivery Date.
 
 A Healthy Meal Row contains the nine visible `HealthyMeals` columns.
 
-Lodya stores Orders, Order Lines, and Editable Settings but does not yet derive Healthy Meal Rows.
+Lodya derives Healthy Meal Rows from Orders, Order Lines and the active planning filters.
 
 The primary flow is:
 
 1. The Kitchen User opens Healthy Meals.
 2. Frontend requests Healthy Meal Rows through one Core contract.
-3. Core reads current Orders and Editable Settings.
+3. Core reads current Orders and Planning Filters.
 4. Core applies the Workbook SKU, date, projection, and ordering rules.
 5. Frontend renders the ordered Healthy Meal Rows in one semantic table.
 
 ## Goals
 
 - The Kitchen User can review the current Healthy Meal Rows.
-- The view reflects current Orders and Editable Settings.
+- The view reflects current Orders and Planning Filters.
 - The view preserves the nine visible Workbook columns.
 - An empty selection remains a valid table.
 
@@ -35,7 +35,7 @@ The primary flow is:
 
 ### Core
 
-- CO-01: Core must derive Healthy Meal Rows from the Order Ledger and Editable Settings Ports.
+- CO-01: Core must derive Healthy Meal Rows from the Order Ledger and Planning Filters Ports.
 - CO-02: Core must select an Order Line when its exact SKU occurs in `healthyMealSkus`.
 - CO-03: Core must select an Order Line when its parent Order Created On date is in the inclusive planning range.
 - CO-04: Core must compare the first ten ISO date characters of Order Created On.
@@ -48,7 +48,7 @@ The primary flow is:
 ### Network
 
 - NE-01: Core must own one Healthy Meals query contract.
-- NE-02: The response must contain the ordered Healthy Meal Rows.
+- NE-02: The response contains ordered Healthy Meal Rows or an explicit `catalog-required` state when orders exist without a saved catalog.
 - NE-03: The contract must reject malformed syntax, fields, and primitive values.
 
 ### Backend
@@ -88,13 +88,13 @@ The primary flow is:
                                         |
                               +---------+---------+
                               | SQLite canonical  |
-                              | Orders + Settings |
+                              | Orders + Filters |
                               +-------------------+
 ```
 
 Core owns selection, projection, and ordering.
 
-Backend composes the existing Order Ledger and Editable Settings Ports.
+Backend composes the existing Order Ledger and Planning Filters Ports.
 
 Frontend owns semantic rendering.
 
@@ -132,7 +132,7 @@ The Healthy Meals view creates no stored record.
 
 The query contract owns `GET /api/healthy-meals`.
 
-The response contains an ordered list of Healthy Meal Rows.
+The browser distinguishes a missing catalog from an empty week.
 
 ## Behavior & Domain Rules
 

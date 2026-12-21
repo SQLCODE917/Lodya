@@ -24,7 +24,7 @@ test("matches the private Workbook FreeTastings sheet without tracked Order valu
   ]);
   const rows = await deriveFreeTastings(
     { list: () => buildOrderSeed(orderRows) },
-    { load: () => settings, replace: () => undefined },
+    { load: () => settings },
   );
   const expected = workbookRows.slice(1).map((row) => ({
     firstName: row[0],

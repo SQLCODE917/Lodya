@@ -12,10 +12,8 @@ describe("Application Navigation Controller", () => {
       { id: "week", label: "Weekly schedule" },
       { id: "status", label: "Status" },
       { id: "recipes", label: "Recipes" },
-      { id: "settings", label: "Settings" },
       { id: "orders", label: "Orders" },
       { id: "service-scheduling", label: "Service Scheduling" },
-      { id: "customer-days", label: "Customer Days" },
       { id: "menu-assignments", label: "Menu Assignments" },
       { id: "customer-menus", label: "Customer Menus" },
       { id: "production-list", label: "Production List" },
@@ -35,8 +33,8 @@ describe("Application Navigation Controller", () => {
     expect(
       updateApplicationNavigation(state, {
         type: "fragment-changed",
-        fragment: "#customer-days",
+        fragment: "#menu-assignments",
       }),
-    ).toEqual({ selected: "customer-days" });
+    ).toEqual({ selected: "menu-assignments" });
   });
 });

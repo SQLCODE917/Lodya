@@ -45,7 +45,7 @@ test("matches all private Workbook Customer Menu sheets without tracked operatio
   });
   if (seed === undefined) throw new Error("Workbook Seed did not create Customer Menu records.");
   const snapshot = await deriveCustomerMenus(
-    { list: () => seed.customers, find: () => null, replace: () => undefined },
+    { list: () => seed.customers },
     { list: () => seed.menuPositions, find: () => null, replace: () => undefined },
   );
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { renderFetchDetails, renderOrderLedger } from "./view.js";
+import { renderOrderLedger } from "./view.js";
 import type { OrderLedgerViewModel } from "./view-model.js";
 
 const READY: OrderLedgerViewModel = {
@@ -45,12 +45,4 @@ describe("Order Ledger Renderer", () => {
     );
     expect(renderOrderLedger({ phase: "failed", rows: [] })).toContain('role="alert"');
   });
-});
-
-it("groups escaped diagnostics in expandable lists", () => {
-  expect(renderFetchDetails([], [])).toBe("");
-  const details = renderFetchDetails(["<untrusted>"], ["first", "second"]);
-  expect(details).toContain("<summary>1 error</summary>");
-  expect(details).toContain("&lt;untrusted&gt;");
-  expect(details).toContain("<summary>2 warnings</summary>");
 });

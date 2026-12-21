@@ -14,20 +14,20 @@ The sheet orders selected Order Lines by Free Tasting Delivery Date.
 
 A Free Tasting Row contains the nine visible `FreeTastings` columns.
 
-Lodya stores Orders, Order Lines, and Editable Settings but does not yet derive Free Tasting Rows.
+Lodya derives Free Tasting Rows from Orders, Order Lines and the active planning filters.
 
 The primary flow is:
 
 1. The Kitchen User opens Free Tastings.
 2. Frontend requests Free Tasting Rows through one Core contract.
-3. Core reads current Orders and Editable Settings.
+3. Core reads current Orders and Planning Filters.
 4. Core applies the Workbook SKU, date, projection, and ordering rules.
 5. Frontend renders the ordered Free Tasting Rows in one semantic table.
 
 ## Goals
 
 - The Kitchen User can review the current Free Tasting Rows.
-- The view reflects current Orders and Editable Settings.
+- The view reflects current Orders and Planning Filters.
 - The view preserves the nine visible Workbook columns.
 - An empty selection remains a valid table.
 
@@ -35,7 +35,7 @@ The primary flow is:
 
 ### Core
 
-- CO-01: Core must derive Free Tasting Rows from the Order Ledger and Editable Settings Ports.
+- CO-01: Core must derive Free Tasting Rows from the Order Ledger and Planning Filters Ports.
 - CO-02: Core must use the first `freeTastingSkus` value as the Active Free Tasting SKU.
 - CO-03: Core must return an empty list when `freeTastingSkus` is empty.
 - CO-04: Core must select an Order Line when its exact SKU equals the Active Free Tasting SKU.
@@ -88,13 +88,13 @@ The primary flow is:
                                         |
                               +---------+---------+
                               | SQLite canonical  |
-                              | Orders + Settings |
+                              | Orders + Filters |
                               +-------------------+
 ```
 
 Core owns selection, projection, and ordering.
 
-Backend composes the existing Order Ledger and Editable Settings Ports.
+Backend composes the existing Order Ledger and Planning Filters Ports.
 
 Frontend owns semantic rendering.
 

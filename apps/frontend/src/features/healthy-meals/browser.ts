@@ -35,7 +35,8 @@ export async function mountHealthyMeals(
     const week = calendar.active;
     try {
       const rows = await execute(HEALTHY_MEALS_CONTRACT, week.from);
-      if (week === calendar.active) dispatch({ type: "loaded", rows });
+      if (week === calendar.active)
+        dispatch("state" in rows ? { type: rows.state } : { type: "loaded", rows });
       return true;
     } catch {
       if (week !== calendar.active) return true;

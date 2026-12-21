@@ -9,20 +9,16 @@ import {
   EMPTY_RUNTIME_STATUS,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
-  LIST_CUSTOMERS_CONTRACT,
   LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
-  LOAD_SETTINGS_CONTRACT,
+  PLANNING_WEEK_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   PRODUCTION_LIST_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
-  UPDATE_CUSTOMER_CONTRACT,
   UPDATE_MENU_POSITION_CONTRACT,
-  UPDATE_SETTINGS_CONTRACT,
+  SYNC_CATALOG_CONTRACT,
   buildRecipeSeed,
-  buildCustomerSeed,
   buildOrderSeed,
-  type CustomerDays,
   type RecipeSeedSourceRow,
   type WireResponse,
 } from "@lodya/core";
@@ -104,8 +100,7 @@ describe("Local Runtime", () => {
 
     for (const contract of [
       LIST_RECIPES_CONTRACT,
-      LOAD_SETTINGS_CONTRACT,
-      LIST_CUSTOMERS_CONTRACT,
+      PLANNING_WEEK_CONTRACT,
       LIST_MENU_POSITIONS_CONTRACT,
       CUSTOMER_MENUS_CONTRACT,
       PRODUCTION_LIST_CONTRACT,
@@ -115,16 +110,9 @@ describe("Local Runtime", () => {
       const response = await fetch(`${runtime.origin}${contract.path}`);
       expect(response.status, contract.path).toBe(200);
     }
-    expect(await (await fetch(`${runtime.origin}${LOAD_SETTINGS_CONTRACT.path}`)).json()).toEqual({
-      state: "available",
-      settings: {
-        freeTastingSkus: ["SQ6072850"],
-        oneDayTastingSkus: ["SQ5664035"],
-        healthyMealSkus: [],
-        planningDateFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-        planningDateTo: expect.any(String),
-      },
-    });
+    expect(await (await fetch(`${runtime.origin}${PLANNING_WEEK_CONTRACT.path}`)).json()).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
     expect(await (await fetch(`${runtime.origin}${HEALTHY_MEALS_CONTRACT.path}`)).json()).toEqual(
       [],
     );
@@ -150,7 +138,7 @@ describe("Local Runtime", () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
-    database.prepare("INSERT INTO setting_skus VALUES ('healthy_meal',0,'  ')").run();
+    database.exec("DROP TABLE orders");
     database.close();
     const debug: Record<string, unknown>[] = [];
     const errors: Readonly<{ fields: Record<string, unknown>; error: unknown }>[] = [];
@@ -165,7 +153,7 @@ describe("Local Runtime", () => {
     });
     runtimes.push(runtime);
 
-    const response = await fetch(`${runtime.origin}${LOAD_SETTINGS_CONTRACT.path}`);
+    const response = await fetch(`${runtime.origin}${ORDER_LEDGER_CONTRACT.path}`);
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({
       error: {
@@ -178,7 +166,7 @@ describe("Local Runtime", () => {
       expect.objectContaining({
         event: "http_request",
         method: "GET",
-        path: LOAD_SETTINGS_CONTRACT.path,
+        path: ORDER_LEDGER_CONTRACT.path,
         status: 500,
       }),
     );
@@ -186,7 +174,7 @@ describe("Local Runtime", () => {
     expect(errors[0]?.fields).toMatchObject({
       event: "api_request_failed",
       method: "GET",
-      path: LOAD_SETTINGS_CONTRACT.path,
+      path: ORDER_LEDGER_CONTRACT.path,
     });
     expect(errors[0]?.error).toBeInstanceOf(Error);
   });
@@ -211,7 +199,7 @@ describe("Local Runtime", () => {
     });
   });
 
-  it("provides default filters even with orders and no workbook", async () => {
+  it("keeps tasting defaults independent from a missing catalog", async () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
@@ -235,7 +223,9 @@ describe("Local Runtime", () => {
     for (const contract of [HEALTHY_MEALS_CONTRACT, FREE_TASTINGS_CONTRACT]) {
       const response = await fetch(`${runtime.origin}${contract.path}`);
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual([]);
+      expect(await response.json()).toEqual(
+        contract === HEALTHY_MEALS_CONTRACT ? { state: "catalog-required" } : [],
+      );
     }
   });
 
@@ -343,7 +333,7 @@ describe("Local Runtime", () => {
     expect(oversized.status).toBe(413);
   });
 
-  it("updates Editable Settings and preserves them across restart", async () => {
+  it("uses the stored catalog after restart, ignoring workbook filters and retaining tasting overrides", async () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     database.exec("PRAGMA foreign_keys = ON");
@@ -425,26 +415,43 @@ describe("Local Runtime", () => {
       port: 0,
       today: () => "2026-02-04",
       tasting: { freeTastingSku: "FREE-NEW", oneDayTastingSku: "ONE-NEW" },
+      squarespace: {
+        apiKey: "example",
+        request: async (input) => {
+          const key = String(input).split("/").at(-1);
+          const data =
+            key === "store_pages"
+              ? { storePages: [{ id: "p", urlSlug: "meal-order", isEnabled: true }] }
+              : key === "products"
+                ? {
+                    products: [
+                      {
+                        id: "a",
+                        name: "Meal",
+                        isVisible: false,
+                        storePageId: "p",
+                        variants: [{ id: "v", sku: "HEALTHY-A" }],
+                      },
+                    ],
+                  }
+                : {
+                    inventory: [
+                      { variantId: "v", sku: "HEALTHY-A", quantity: 0, isUnlimited: false },
+                    ],
+                  };
+          return Response.json({ ...data, pagination: { hasNextPage: false } });
+        },
+      },
     });
     runtimes.push(first);
-    const candidate = {
-      freeTastingSkus: ["FREE-NEW"],
-      oneDayTastingSkus: ["ONE-NEW"],
-      healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
-      planningDateFrom: "2026-02-02",
-      planningDateTo: "2026-02-09",
-    };
-    const request = UPDATE_SETTINGS_CONTRACT.encodeRequest({
-      editSessionId: "test",
-      sequence: 1,
-      record: { healthyMealSkus: candidate.healthyMealSkus },
+    expect((await fetch(`${first.origin}/api/settings`)).status).toBe(404);
+    expect((await fetch(`${first.origin}/api/settings/update`, { method: "PUT" })).status).toBe(
+      404,
+    );
+    expect(await (await fetch(first.origin + HEALTHY_MEALS_CONTRACT.path)).json()).toEqual({
+      state: "catalog-required",
     });
-    const tampered = await fetch(`${first.origin}${request.path}`, {
-      method: request.method,
-      headers: request.headers,
-      body: JSON.stringify({ editSessionId: "old", sequence: 1, record: candidate }),
-    });
-    expect(tampered.status).toBe(400);
+    const request = SYNC_CATALOG_CONTRACT.encodeRequest({});
     const response = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,
@@ -462,8 +469,14 @@ describe("Local Runtime", () => {
       tasting: { freeTastingSku: "FREE-NEW", oneDayTastingSku: "ONE-NEW" },
     });
     runtimes.push(second);
-    const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
-    expect(await persisted.json()).toEqual({ state: "available", settings: candidate });
+    const persisted = await fetch(`${second.origin}${PLANNING_WEEK_CONTRACT.path}`);
+    expect(await persisted.json()).toBe("2026-02-02");
+    const offline = await fetch(second.origin + request.path, {
+      method: request.method,
+      headers: request.headers,
+      body: request.body,
+    });
+    expect(await offline.json()).toMatchObject({ status: "cached" });
     for (const contract of [HEALTHY_MEALS_CONTRACT, FREE_TASTINGS_CONTRACT]) {
       for (const [date, status] of [
         ["2026-02-09", 200],
@@ -495,70 +508,28 @@ describe("Local Runtime", () => {
     ]);
   });
 
-  it("updates Customer Meal Plan Days and preserves them across restart", async () => {
+  it("retires the undated customer routes and preserves workbook days for menus", async () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
-    const emptyDays: CustomerDays = {
-      monday: null,
-      tuesday: null,
-      wednesday: null,
-      thursday: null,
-      friday: null,
-      saturday: null,
-      sunday: null,
-      nextMonday: null,
-    };
-    const customer = buildCustomerSeed([
-      { sourceRow: 2, displayName: "Local Customer", days: emptyDays },
-    ])[0];
-    if (customer === undefined) throw new Error("Expected a Customer fixture.");
-    database
-      .prepare("INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(
-        customer.customerId,
-        customer.displayName,
-        customer.firstSourceRow,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-      );
+    database.exec(
+      "INSERT INTO customers (customer_id,display_name,first_source_row,friday) VALUES ('recipient','Local Customer',2,9)",
+    );
     database.close();
-
-    const first = await startLodyaRuntime({
-      databasePath: values.databasePath,
-      webRoot: values.webRoot,
-      port: 0,
+    const runtime = await startLodyaRuntime({ ...values, port: 0 });
+    runtimes.push(runtime);
+    for (const [path, method] of [
+      ["/api/customers", "GET"],
+      ["/api/customers/update", "PUT"],
+    ] as const) {
+      const response = await fetch(runtime.origin + path, { method });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ error: { code: "ROUTE_NOT_FOUND" } });
+    }
+    const menus = await fetch(runtime.origin + CUSTOMER_MENUS_CONTRACT.path);
+    expect(await menus.json()).toMatchObject({
+      menus: { friday: [{ customerId: "recipient", mealPlanDay: 9 }] },
     });
-    runtimes.push(first);
-    const candidate = { ...customer, days: { ...emptyDays, monday: 12, friday: 4 } };
-    const request = UPDATE_CUSTOMER_CONTRACT.encodeRequest({
-      editSessionId: "test",
-      sequence: 1,
-      record: candidate,
-    });
-    const response = await fetch(`${first.origin}${request.path}`, {
-      method: request.method,
-      headers: request.headers,
-      body: request.body,
-    });
-    expect(response.status).toBe(200);
-    await first.close();
-    runtimes.splice(runtimes.indexOf(first), 1);
-
-    const second = await startLodyaRuntime({
-      databasePath: values.databasePath,
-      webRoot: values.webRoot,
-      port: 0,
-    });
-    runtimes.push(second);
-    const persisted = await fetch(`${second.origin}${LIST_CUSTOMERS_CONTRACT.path}`);
-    expect(await persisted.json()).toEqual([candidate]);
   });
 
   it("updates a Menu Position and preserves resolved assignments across restart", async () => {
@@ -710,6 +681,7 @@ describe("Local Runtime", () => {
       { name: "schema_migrations" },
       { name: "service_schedules" },
       { name: "setting_skus" },
+      { name: "squarespace_catalog" },
       { name: "squarespace_responses" },
       { name: "squarespace_sync" },
     ]);

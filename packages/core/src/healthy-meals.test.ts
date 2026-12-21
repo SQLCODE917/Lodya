@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import type { EditableSettings, EditableSettingsPort } from "./editable-settings.js";
+import type { EditableSettings, PlanningFiltersPort } from "./editable-settings.js";
 import { HEALTHY_MEALS_CONTRACT, deriveHealthyMeals, isHealthyMealRow } from "./healthy-meals.js";
-import { ConfigurationRequiredError } from "./editable-settings.js";
+
 import type { Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
 
 const settings: EditableSettings = {
@@ -45,13 +45,13 @@ const order = (values: Partial<Order> = {}): Order => ({
 function ports(
   orders: readonly Order[],
   values: EditableSettings | null = settings,
-): readonly [OrderLedgerPort, EditableSettingsPort] {
-  return [{ list: () => orders }, { load: () => values, replace: () => undefined }];
+): readonly [OrderLedgerPort, PlanningFiltersPort] {
+  return [{ list: () => orders }, { load: () => values }];
 }
 
 describe("Healthy Meals", () => {
   it("selects exact SKUs on both inclusive Created On boundary dates", async () => {
-    const [orders, editableSettings] = ports([
+    const [orders, filters] = ports([
       order({
         orderNumber: "from",
         createdOn: "2026-01-02T23:59:00.000Z",
@@ -74,13 +74,13 @@ describe("Healthy Meals", () => {
       }),
     ]);
 
-    expect(
-      (await deriveHealthyMeals(orders, editableSettings)).map(({ orderNumber }) => orderNumber),
-    ).toEqual(["from", "to"]);
+    const rows = await deriveHealthyMeals(orders, filters);
+    if ("state" in rows) throw new Error("Expected rows");
+    expect(rows.map(({ orderNumber }) => orderNumber)).toEqual(["from", "to"]);
   });
 
   it("projects exact fields and orders null then ascending delivery dates with Source Row ties", async () => {
-    const [orders, editableSettings] = ports([
+    const [orders, filters] = ports([
       order({
         firstName: "Projected",
         lastName: "Name",
@@ -95,7 +95,8 @@ describe("Healthy Meals", () => {
       }),
     ]);
 
-    const rows = await deriveHealthyMeals(orders, editableSettings);
+    const rows = await deriveHealthyMeals(orders, filters);
+    if ("state" in rows) throw new Error("Expected rows");
     expect(rows.map(({ lineItemProductName }) => lineItemProductName)).toEqual([
       "Blank",
       "Earlier",
@@ -116,8 +117,8 @@ describe("Healthy Meals", () => {
   });
 
   it("returns an empty list when no Order Line matches", async () => {
-    const [orders, editableSettings] = ports([order({ lines: [line({ sku: "OTHER" })] })]);
-    expect(await deriveHealthyMeals(orders, editableSettings)).toEqual([]);
+    const [orders, filters] = ports([order({ lines: [line({ sku: "OTHER" })] })]);
+    expect(await deriveHealthyMeals(orders, filters)).toEqual([]);
   });
 
   it("returns an empty list without loading settings when Orders are empty", async () => {
@@ -130,7 +131,6 @@ describe("Healthy Meals", () => {
             settingsLoaded = true;
             return null;
           },
-          replace: () => undefined,
         },
       ),
     ).resolves.toEqual([]);
@@ -138,16 +138,19 @@ describe("Healthy Meals", () => {
   });
 
   it("requires settings when Orders exist", async () => {
-    await expect(deriveHealthyMeals(...ports([order()], null))).rejects.toThrowError(
-      ConfigurationRequiredError,
-    );
+    const result = await deriveHealthyMeals(...ports([order()], null));
+    expect(result).toEqual({ state: "catalog-required" });
+    expect(
+      HEALTHY_MEALS_CONTRACT.parseResponse(HEALTHY_MEALS_CONTRACT.encodeResponse(result)),
+    ).toEqual({ ok: true, value: result });
   });
 });
 
 describe("Healthy Meals contract", () => {
   it("round trips ordered rows", async () => {
-    const [orders, editableSettings] = ports([order()]);
-    const rows = await deriveHealthyMeals(orders, editableSettings);
+    const [orders, filters] = ports([order()]);
+    const rows = await deriveHealthyMeals(orders, filters);
+    if ("state" in rows) throw new Error("Expected rows");
     expect(
       HEALTHY_MEALS_CONTRACT.parseRequest(HEALTHY_MEALS_CONTRACT.encodeRequest(undefined)),
     ).toEqual({

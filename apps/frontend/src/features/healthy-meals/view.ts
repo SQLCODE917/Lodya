@@ -17,6 +17,10 @@ const HEADINGS = [
 
 export function renderHealthyMeals(viewModel: HealthyMealsViewModel): string {
   if (viewModel.phase === "loading") return "<p>Loading Healthy Meals…</p>";
+  if (viewModel.phase === "catalog-required")
+    return renderEmptyState(
+      "Healthy Meals needs a saved Squarespace catalog. Check the sync status above.",
+    );
   if (viewModel.phase === "failed") return '<p role="alert">Unable to load Healthy Meals.</p>';
   if (viewModel.rows.length === 0) return renderEmptyState("No Healthy Meal Orders are available.");
   const rows = viewModel.rows.map(

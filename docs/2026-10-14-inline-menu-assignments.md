@@ -85,5 +85,4 @@ This slice retains Customer and Position identity as read-only values.
 
 ## Reference Implementations
 
-- Inline Customer Days: `apps/frontend/src/features/customer-days/`.
 - Domain behavior: `packages/core/src/menu-assignments.ts`.

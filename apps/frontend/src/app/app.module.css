@@ -669,47 +669,11 @@
   background: #fff2d9;
   padding: 0.65rem;
 }
-.application [id="editable-settings-view"] {
-  max-width: 44rem;
-}
-.application [id="editable-settings-view"] [data-table-frame] table {
-  min-width: 0;
-}
-.application [id="editable-settings-view"] th {
-  width: 40%;
-}
-.application [id="editable-settings-view"] code {
-  overflow-wrap: anywhere;
-}
-
-.application [id="editable-settings-view"] [data-edit-cell] {
-  white-space: normal;
-  background: white;
-}
-.application [id="editable-settings-view"] [data-cell-value] {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.application [id="editable-settings-view"] [data-cell-value]:empty::before {
-  content: "Enter one SKU per line";
-  color: #596b5f;
-  font-size: 0.9rem;
-}
-.application [id="editable-settings-view"] [data-edit-status] {
-  font-size: 0.9rem;
-  color: #425c47;
-}
 @media (max-width: 42rem) {
-  .application [id="settings"] {
-    padding: 0.75rem;
-  }
   .application [data-planning-label] {
     gap: 0.25rem 0.6rem;
   }
   .application [data-planning-label] strong {
     flex-basis: 100%;
-  }
-  .application [id="editable-settings-view"] [data-edit-cell] > textarea {
-    min-width: 0;
   }
 }

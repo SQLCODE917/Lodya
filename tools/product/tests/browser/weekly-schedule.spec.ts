@@ -19,12 +19,18 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
   const runtime=await startLodyaRuntime({
     databasePath:process.argv[1],port:0,today:()=>"2026-12-16",
     packageRules:new Map([["PLAN",{kind:"fixed",days:8}]]),
-    squarespace:{apiKey:"simulated",request:async()=>Response.json({
+    squarespace:{apiKey:"simulated",request:async(input)=>{
+      const key=String(input).split("/").at(-1);
+      if(key!=="orders"){
+       const data=key==="store_pages"?{storePages:[{id:"p",urlSlug:"meal-order",isEnabled:true}]}:key==="products"?{products:[{id:"a",name:"Meal",isVisible:false,storePageId:"p",variants:[{id:"v",sku:"SQ6072850"}]}]}:{inventory:[{variantId:"v",sku:"SQ6072850",quantity:0,isUnlimited:false}]};
+       return Response.json({...data,pagination:{hasNextPage:false}});
+      }
+      return Response.json({
       result:[{id:"sample",orderNumber:"1001",createdOn:"2026-12-14T12:00:00Z",
         billingAddress:{firstName:"Jamie",lastName:"Buyer"},shippingAddress:{firstName:"Sky",lastName:"Reed"},
         lineItems:[{sku:"PLAN",quantity:1,productName:"Meal plan",customizations:[{label:"姓名 Name",value:"Max Helper"}]}]},
       ...["2026-12-18","2026-12-24"].map((date,index)=>({id:"tasting-"+index,orderNumber:"90"+index,createdOn:date+"T12:00:00Z",billingAddress:{firstName:"Guest"+index,lastName:"Test"},lineItems:[{sku:"SQ6072850",quantity:1,productName:"Tasting",customizations:[{label:"送餐日期 Meal Delivery Date",value:date}]}]}))],
-      pagination:{hasNextPage:false}})}
+      pagination:{hasNextPage:false}})}}
   });
 
     console.log(runtime.origin);
@@ -40,6 +46,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     const week = page.locator("#week");
     await expect(week.locator("[data-week-range]")).toHaveText("December 14 – December 21, 2026");
     await expect(page.locator("#order-fetch-progress")).toBeHidden();
+    await expect(page.locator("#order-fetch-status")).toContainText("1 product");
     await week.getByRole("searchbox").fill("jamie");
     await week.getByRole("button", { name: /Sky Reed/ }).click();
     await week.getByLabel("Customer name").selectOption({ label: "Sky Reed" });
@@ -108,17 +115,9 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await expect(row.locator("td").last()).toHaveText("1");
     await expect(week.locator("[data-edit-cell]")).toHaveCount(0);
     await expect(week.locator('input[type="search"]')).toBeHidden();
-    await open("Settings");
-    const planning = page.locator("#settings [data-planning-week]");
+    await open("Healthy Meals");
+    const planning = page.locator("#healthy-meals [data-planning-week]");
     await expect(planning).toHaveText("December 14 – December 21, 2026");
-    await expect(page.locator("#settings code")).toHaveText(["SQ6072850", "SQ5664035"]);
-    const healthy = page.locator('#settings [data-field-key="healthyMealSkus"]');
-    await healthy.click();
-    await healthy.locator("textarea").fill("SQ6072850");
-    await healthy.locator("textarea").press("Enter");
-    await expect(page.locator("#editable-settings-view [data-edit-message]")).toHaveText(
-      "All changes saved.",
-    );
     for (const name of ["Free Tastings", "Healthy Meals"]) {
       await open(name);
       await expect(page.getByRole("row", { name: /Guest0/ })).toBeVisible();
@@ -127,7 +126,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await open("Weekly schedule");
     await week.getByRole("button", { name: "Today" }).click();
     await week.getByRole("button", { name: "Next week" }).click();
-    await open("Settings");
+    await open("Healthy Meals");
     await expect(planning).toHaveText("December 21 – December 28, 2026");
     for (const name of ["Free Tastings", "Healthy Meals"]) {
       await open(name);
@@ -139,7 +138,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await expect(page.getByLabel("Demand through")).toHaveValue("2026-12-28");
     await page.locator("#soup-menu-preview-view summary").first().click();
     await expect(page.getByLabel("Menu Service Date")).toHaveValue("2026-12-21");
-    await open("Settings");
+    await open("Healthy Meals");
     await page.reload();
     await expect(planning).toHaveText("December 14 – December 21, 2026");
   } finally {

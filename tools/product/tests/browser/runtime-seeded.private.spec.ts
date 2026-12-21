@@ -17,9 +17,8 @@ test("renders the complete Workbook-seeded runtime without boundary errors", asy
   await expect(page.locator("#runtime-status")).toHaveText("ready; sqlite; present");
   for (const [fragment, view] of [
     ["recipes", "recipe-catalog-view"],
-    ["settings", "editable-settings-view"],
+
     ["orders", "order-ledger-view"],
-    ["customer-days", "customer-days-view"],
     ["menu-assignments", "menu-assignments-view"],
     ["customer-menus", "customer-menus-view"],
     ["production-list", "production-list-view"],

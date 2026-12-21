@@ -2,12 +2,12 @@ import type { HealthyMealRow } from "@lodya/core";
 
 export type HealthyMealsState = Readonly<{
   rows: readonly HealthyMealRow[];
-  phase: "loading" | "ready" | "failed";
+  phase: "catalog-required" | "loading" | "ready" | "failed";
 }>;
 
 export type HealthyMealsAction =
   | Readonly<{ type: "loaded"; rows: readonly HealthyMealRow[] }>
-  | Readonly<{ type: "failed" }>;
+  | Readonly<{ type: "failed" | "catalog-required" }>;
 
 export type HealthyMealsEffect = Readonly<{ type: "load" }>;
 
@@ -29,5 +29,5 @@ export function reduceHealthyMeals(
 ): HealthyMealsState {
   return action.type === "loaded"
     ? { rows: action.rows, phase: "ready" }
-    : { ...state, phase: "failed" };
+    : { ...state, phase: action.type };
 }

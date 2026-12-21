@@ -2,12 +2,21 @@ import { expect, test } from "@playwright/test";
 
 import {
   FETCH_ORDERS_CONTRACT,
+  SYNC_CATALOG_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
   buildOrderSeed,
 } from "../../../../packages/core/dist/index.js";
+
+test.beforeEach(async ({ page }) => {
+  await page.route(`**${SYNC_CATALOG_CONTRACT.path}`, (route) =>
+    route.fulfill(
+      SYNC_CATALOG_CONTRACT.encodeResponse({ status: "updated", products: 20, inventory: 135 }),
+    ),
+  );
+});
 
 const SOURCE_ROWS = [
   {
@@ -100,10 +109,12 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   });
   await page.goto("/#recipes");
   const status = page.locator("#order-fetch-status");
-  const progress = page.getByRole("progressbar", { name: "Fetching orders from Squarespace…" });
+  const progress = page.getByRole("progressbar", {
+    name: "Syncing Squarespace orders, products and inventory…",
+  });
   await expect(progress).toBeVisible();
   await expect(progress).toHaveJSProperty("position", -1);
-  await expect(page.getByRole("button", { name: /Fetch orders|Retry order sync/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Fetch orders|Retry sync/ })).toHaveCount(0);
   await page.getByRole("link", { name: "Service Scheduling" }).click();
   await expect(progress).toBeVisible();
   await expect.poll(() => discoveryReads).toBe(1);
@@ -161,7 +172,7 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
         );
   });
   await page.goto("/#orders");
-  const button = page.getByRole("button", { name: "Retry order sync" });
+  const button = page.getByRole("button", { name: "Retry sync" });
   const status = page.locator("#order-fetch-status");
   await expect(status).toContainText("Squarespace HTTP 503 on page 2");
   await expect(page.getByRole("progressbar")).toBeHidden();
@@ -208,7 +219,7 @@ test("a failed startup sync keeps local orders available and coalesces retry cli
   await expect(status).toContainText("Could not confirm");
   await page.getByRole("link", { name: "Orders" }).click();
   await expect(page.getByRole("table")).toContainText("1001");
-  const retry = page.getByRole("button", { name: "Retry order sync" });
+  const retry = page.getByRole("button", { name: "Retry sync" });
   await retry.click({ clickCount: 10 });
   await expect(page.getByRole("progressbar")).toBeVisible();
   await expect.poll(() => calls).toBe(2);
@@ -216,4 +227,57 @@ test("a failed startup sync keeps local orders available and coalesces retry cli
   await expect(status).toContainText("No new orders");
   await expect(retry).toHaveCount(0);
   expect(calls).toBe(2);
+});
+
+test("waits for inventory after orders settle and refreshes Healthy Meals on a catalog-only change", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let orders = 0,
+    catalog = 0,
+    meals = 0;
+  await page.route(`**${FETCH_ORDERS_CONTRACT.path}`, (route) => {
+    orders++;
+    return route.fulfill(
+      FETCH_ORDERS_CONTRACT.encodeResponse({
+        pages: 1,
+        added: 0,
+        existing: 1,
+        testOrders: 0,
+        warnings: [],
+        errors: [],
+      }),
+    );
+  });
+  await page.route(`**${SYNC_CATALOG_CONTRACT.path}`, async (route) => {
+    expect(route.request().postDataJSON()).toEqual({});
+    catalog++;
+    await gate;
+    return route.fulfill(
+      SYNC_CATALOG_CONTRACT.encodeResponse(
+        catalog === 1
+          ? { status: "cached", failure: "Squarespace HTTP 503 on page 2" }
+          : { status: "updated", products: 20, inventory: 135 },
+      ),
+    );
+  });
+  await page.route(`**${HEALTHY_MEALS_CONTRACT.path}`, (route) => {
+    meals++;
+    return route.fulfill(HEALTHY_MEALS_CONTRACT.encodeResponse([]));
+  });
+  await page.goto("/#healthy-meals");
+  await expect.poll(() => [orders, catalog, meals]).toEqual([1, 1, 1]);
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  await expect(page.locator("#retry-order-sync")).toBeDisabled();
+  release();
+  const status = page.locator("#order-fetch-status");
+  await expect(status).toContainText("Using saved products and inventory.");
+  await expect(status).toContainText("No new orders");
+  await page.getByRole("button", { name: "Retry sync" }).click();
+  await expect(status).toContainText("20 products · 135 inventory records");
+  await expect.poll(() => [orders, catalog, meals]).toEqual([2, 2, 2]);
+  await expect(page.getByRole("progressbar")).toBeHidden();
 });
