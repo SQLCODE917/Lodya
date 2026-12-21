@@ -659,6 +659,16 @@ Store week mapping as explicit policy. Do not guess when Week 2 begins or which 
 | Week 1 Day 3 versus Day 4 | Week eligibility alone does not allow silkie chicken soup on Day 3. Day 4 permits it unless another applicable rule excludes it. |
 | A delivery with an unclassified week or portion rule | The draft identifies the missing rule rather than choosing a week or claiming a prep quantity. |
 
+For the 30- and 40-day cases, start January 4, 2027, and skip Saturday, January 9.
+Preview January 4 through February 3, then February 4 through February 20.
+Both second previews start at Day 27.
+The 30-day purchase ends February 8 and shows no demand on February 9.
+The 40-day purchase ends February 19 and shows no demand on February 20.
+Preserve the 31-calendar-day preview limit; changing the range must not reset the delivery ordinal.
+Use a synthetic confirmed allowance for these cases.
+The existing [Squarespace response archive](../apps/backend/src/orders/squarespace.ts) can support a read-only local check of one verified purchase.
+Keep the original receipt and buyer details local; retain only the verified field and its units in the mapping decision.
+
 Do not change the verified scheduling branch until the receipt representation is understood.
 The next generator leaf can prove week-specific and shared eligibility with synthetic policies.
 Before real-menu validation, confirm the menu-week boundaries and policy for late-plan days up to 40.
