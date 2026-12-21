@@ -66,7 +66,10 @@
 - Run `npx playwright test same-date-soup-preview.spec.ts` after `npm run build`.
 - Verify S2 shares a Recipe only when both Menu Weeks approve its identity.
 - Run `npx playwright test scheduling-trial.spec.ts` after building.
-- Verify edits immediately clear soup totals and obsolete responses cannot restore them.
+- Run `npx playwright test soup-preview-freshness.spec.ts` after building.
+- Verify ordinary edits, pair toggles, and saves immediately clear soup previews in the same tab.
+- Verify a saved revision change clears another tab's preview and an old real response cannot restore it.
+- Verify unsaved edits and unchanged revisions preserve the other tab's preview.
 - Verify search, paging, unknown package review and saved recipient filters with over 5,000 lines.
 - Verify S2 shows separate totals for separate Recipes and withholds totals when a placement is incomplete.
 - Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.

@@ -16,6 +16,9 @@ The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervis
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
 The [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) TDD is the active implementation leaf.
 It covers schedule changes across open tabs of one Local Runtime.
+The [protected freshness cases](../tools/product/tests/browser/soup-preview-freshness.spec.ts) use real schedule saves and delay an actual five-portion response.
+Commit `ad60f8f9f18db53e83610e6493739363178c4b09` records both cross-tab failures on the prior implementation.
+The active leaf awaits Ferro's independent review.
 
 ## Inline Editing Iteration
 
@@ -417,6 +420,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
 | [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
 | [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
+| [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) | Same-origin schedule notices clear soup previews and discard older responses |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 

@@ -23,7 +23,7 @@ The Kitchen User needs a visible prompt to refresh the preview.
 - UI-02. The Frontend sends a notice to same-origin tabs after a save advances the schedule revision.
 - UI-03. The receiving tab clears the draft and totals and shows a refresh prompt.
 - UI-04. The receiving tab preserves the preview form and enables Preview soup menu.
-- UI-05. An unsaved edit or an identical save in another tab preserves the displayed preview.
+- UI-05. An unsaved edit or an identical save against the current revision in another tab preserves the preview.
 - UI-06. The Frontend discards responses from preview requests invalidated by the notice.
 - DB-01. A fresh preview reads current Dated Demand from the existing endpoint.
 
