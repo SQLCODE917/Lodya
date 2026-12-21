@@ -14,6 +14,8 @@ Only one implementation TDD can be active at a time.
 
 The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
+The [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) TDD is the active implementation leaf.
+It covers schedule changes across open tabs of one Local Runtime.
 
 ## Inline Editing Iteration
 
