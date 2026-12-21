@@ -12,7 +12,7 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) TDD is the active implementation leaf.
 
 ## Inline Editing Iteration
 
@@ -436,9 +436,9 @@ The team will not write later TDDs before the current slice produces evidence.
 
 Workbook Parity and all five inline-editing slices are complete.
 
-No next feature has an accepted implementation TDD.
+Service Scheduling and Dated Demand is the accepted first Order to Menu Planning leaf.
 
-### Order to Menu Planning (draft)
+### Order to Menu Planning
 
 The next product outcome is a generated menu for the Customers receiving meals on selected dates.
 The generator validates its own proposal before the Kitchen User can review it.
@@ -518,11 +518,11 @@ The approval slice must define how edits and existing assignments survive applyi
 Meal Plan Day counts service deliveries, not elapsed calendar days.
 Pauses, skipped deliveries, and non-service dates do not advance it.
 If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday is Day 4.
-Also confirm the existing source of package entitlements, so a purchase cannot silently create the wrong meal demand.
-Then accept the scheduling and demand preview as the first leaf.
+The first leaf uses an operator-confirmed delivery count for one purchased unit.
+The real source of package entitlements remains unconfirmed.
 Use its verified demand as the input for the generator's first leaf.
 
-### Protected business acceptance scenarios (draft)
+### Protected business acceptance scenarios
 
 Use synthetic Customers, receipts, menus, and Recipes.
 Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
@@ -564,7 +564,7 @@ Run the same tests after refactoring without changing their business assertions.
 For later leaves, prove that changing a business rule makes the expected scenario fail.
 Examples include advancing over the skipped day, comparing an unserved draft, or using calendar weekday for soup eligibility.
 
-### Delivery queue (draft)
+### Delivery queue
 
 This brief owns the sequence.
 Keep decisions and scenario IDs here, and keep executable acceptance tests beside the runtime harness.
@@ -596,7 +596,7 @@ Keep real unmapped packages unresolved until the Kitchen User confirms one repre
 Use the synthetic mapping to verify that one purchased unit can grant four deliveries without assigning real entitlements.
 
 Packet 0B is ready without app writes.
-Packets 1A–1D require the accepted scheduling leaf.
+Packets 1A–1D belong to the [accepted scheduling leaf](2026-12-21-service-scheduling.md).
 Accept the generator and approval leaves in order using evidence from the preceding leaf.
 Re-estimate or split any packet that no longer fits one clear outcome.
 Do not treat the estimates as an unattended duration or spend authorization.
