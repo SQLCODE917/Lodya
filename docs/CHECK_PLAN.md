@@ -59,6 +59,9 @@
 - Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.
 - Verify A1 and A2 through the built manual importer and Local Runtime with disposable SQLite.
 - Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.
+- Run `npx playwright test week-two-menu-preview.spec.ts` after `npm run build`.
+- Verify W2 uses the explicit Menu Week while Dated Demand supplies Meal Plan Day 1.
+- Verify the soup preview reports missing eligibility and portions and writes zero Menu Assignments.
 - Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.

@@ -77,53 +77,32 @@ export async function previewSoupMenu(
     recipe: null,
     issue: null,
   };
-  if (query.weekOneConfirmed && query.weekTwoStart !== null && query.date >= query.weekTwoStart) {
-    return {
-      outcome: "ready",
-      draft: { ...draft, issue: "Week 1 confirmation conflicts with the Week 2 start." },
-    };
-  }
+  const ready = (
+    values: Partial<Pick<SoupMenuDraft, "week" | "portions" | "recipe" | "issue">>,
+  ): SoupMenuResult => ({ outcome: "ready", draft: { ...draft, ...values } });
+
+  if (query.weekOneConfirmed && query.weekTwoStart !== null && query.date >= query.weekTwoStart)
+    return ready({ issue: "Week 1 confirmation conflicts with the Week 2 start." });
+
   const week = query.weekTwoStart === query.date ? 2 : query.weekOneConfirmed ? 1 : null;
-  if (week === null)
-    return {
-      outcome: "ready",
-      draft: { ...draft, issue: "Menu week is unclassified for this date." },
-    };
-  if (query.portions === null || !Number.isSafeInteger(query.portions) || query.portions <= 0) {
-    return {
-      outcome: "ready",
-      draft: {
-        ...draft,
-        week,
-        issue: "Soup portions are unconfirmed. Enter a positive whole number.",
-      },
-    };
-  }
+  if (week === null) return ready({ issue: "Menu week is unclassified for this date." });
+  const portions = query.portions;
+  if (portions === null || !Number.isSafeInteger(portions) || portions <= 0)
+    return ready({ week, issue: "Soup portions are unconfirmed. Enter a positive whole number." });
+
   const approvedKeys = new Set(week === 1 ? query.weekOneRecipeKeys : query.weekTwoRecipeKeys);
   const recipe = [...(await catalog.list())]
     .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
     .find((recipe) => approvedKeys.has(recipe.sourceKey));
-  if (recipe === undefined) {
-    return {
-      outcome: "ready",
-      draft: {
-        ...draft,
-        week,
-        portions: query.portions,
-        issue: `No approved soup Recipe for Week ${week}.`,
-      },
-    };
-  }
-  return {
-    outcome: "ready",
-    draft: {
-      ...draft,
-      week,
-      portions: query.portions,
-      recipe: {
-        key: recipe.sourceKey,
-        name: recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey,
-      },
+  if (recipe === undefined)
+    return ready({ week, portions, issue: `No approved soup Recipe for Week ${week}.` });
+
+  return ready({
+    week,
+    portions,
+    recipe: {
+      key: recipe.sourceKey,
+      name: recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey,
     },
-  };
+  });
 }

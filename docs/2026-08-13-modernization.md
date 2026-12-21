@@ -412,6 +412,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Inline Menu Assignments](2026-10-14-inline-menu-assignments.md) | Optional dishes and Display Groups through the shared editor |
 | [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
 | [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
+| [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 
@@ -677,6 +678,10 @@ Keep the original receipt and buyer details local; retain only the verified fiel
 
 Do not change the verified scheduling branch until the receipt representation is understood.
 The first generator leaf proves week-specific and shared eligibility for one soup placement with explicit preview inputs.
+The [W2 browser test](../tools/product/tests/browser/week-two-menu-preview.spec.ts) verifies Meal Plan Day 1 on the explicit Week 2 start date.
+Commit `e18427e103204fe1b36f3e88c92e2a65e35d5ab6` records the missing Soup menu preview control after the fixture baseline passes.
+A temporary Day 1 substitution produced a Week 1 draft and failed the Week 2 assertion.
+The verified candidate is ready for Ferro's independent review.
 Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
 Keep private order and workbook values out of repository fixtures.
 

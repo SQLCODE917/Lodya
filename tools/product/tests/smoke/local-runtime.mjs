@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
-import { SERVICE_PREVIEW_CONTRACT } from "../../../../packages/core/dist/index.js";
+import {
+  SERVICE_PREVIEW_CONTRACT,
+  SOUP_MENU_PREVIEW_CONTRACT,
+} from "../../../../packages/core/dist/index.js";
 import { exchange } from "./contract-http.mjs";
 
 const directory = mkdtempSync(join(tmpdir(), "lodya-baseline-smoke-"));
@@ -72,6 +75,19 @@ try {
     outcome: "ready",
     preview: { customers: [], lines: [], demand: [] },
   });
+
+  assert.deepEqual(
+    await exchange(origin, SOUP_MENU_PREVIEW_CONTRACT, {
+      lineId: 2,
+      date: "2027-01-08",
+      weekTwoStart: null,
+      weekOneConfirmed: false,
+      portions: null,
+      weekOneRecipeKeys: [],
+      weekTwoRecipeKeys: [],
+    }),
+    { outcome: "rejected", reason: "Choose an existing Order Line." },
+  );
 
   child.kill("SIGTERM");
   await waitForExit();

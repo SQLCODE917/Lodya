@@ -31,7 +31,8 @@ export function renderSoupForm(model: Options): string {
         </select>
       </label>
       <label>Menu Service Date <input type="date" name="date" required></label>
-      <label>Week 2 start date <input type="date" name="weekTwoStart"></label>
+      <label>Week 2 start date <input type="date" name="weekTwoStart" aria-describedby="soup-week-help"></label>
+      <small id="soup-week-help">The Week 2 start classifies that date. Use the effective date from the kitchen schedule.</small>
       <label data-soup-week-checkbox><input type="checkbox" name="weekOne"> Week 1 confirmed for this date</label>
       <label>Confirmed soup portions <input type="number" name="portions" min="1" step="1"></label>
       <small id="soup-approvals-help">Select approved soup Recipes for each week. Select a shared Recipe in both lists.</small>
