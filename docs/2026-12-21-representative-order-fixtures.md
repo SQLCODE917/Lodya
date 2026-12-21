@@ -1,6 +1,6 @@
 # A2 · Representative Order fixtures
 
-**Draft for review · 5 points · Depends on [A1](2026-12-21-squarespace-response-contract.md)**
+**Implemented · 5 points · Depends on [A1](2026-12-21-squarespace-response-contract.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A2 contributes to package AC-01, AC-02 and AC-05.
@@ -14,7 +14,7 @@ A contributor needs fictional purchases that reproduce the different ways custom
 Its example has two service lines without recipient answers.
 A page can pass A1 even when a contributor accidentally puts both recipients on the first line.
 In the [original sample](2026-12-21-squarespace-order-fidelity.md#evidence-behind-the-design), 226 lines had weekday answers that the mapper missed.
-A2 will preserve the source evidence for tests of that behavior.
+A2 preserves the source evidence for tests of that behavior.
 
 A **page** is a fictional response to `getOrders`.
 A **scenario** identifies one or more Orders and the specific facts a test needs from them.
@@ -22,7 +22,7 @@ A **checkout answer** belongs to the Order's `formSubmission`.
 A **line answer** belongs to one Order Line's `customizations`.
 A **recipient** is the person named in the line answers.
 
-### Planned flow
+### Fixture checks
 
 1. A contributor runs the fixture suite.
 2. The test runner loads the page and checks it against A1.
@@ -105,14 +105,14 @@ The runner continues with independent pages.
 
 A1 already supplies [two service lines](../tools/product/fixtures/squarespace/orders/two-services.json).
 Keep that page as the control for null and empty customizations.
-Add complete JSON pages under [orders](../tools/product/fixtures/squarespace/orders/).
+The repository stores complete JSON pages under [orders](../tools/product/fixtures/squarespace/orders/).
 Each page represents one terminal response.
 A scenario can share an Order with another scenario.
 
-Keep expectations beside the fixture tests.
+The [scenario expectations](../tools/product/tests/fixtures/order-scenarios.mjs) sit beside the fixture tests.
 Each expectation names a scenario, its page, the relevant provider IDs and the distinguishing facts.
 Keep expected facts small enough to review without a second copy of each Order.
-The synthetic rules use the existing [PackageRule](../packages/core/src/purchased-days.ts) shapes.
+The [synthetic rules](../tools/product/fixtures/package-rules.json) use the existing [PackageRule](../packages/core/src/purchased-days.ts) shapes.
 
 ## APIs / Interfaces
 
@@ -162,7 +162,9 @@ Use `PHYSICAL_PRODUCT`, `SERVICE` and `GIFT_CARD` for the corresponding line typ
 Repeated SKUs can identify different Order Lines.
 Moving a line within its parent must preserve the association between its ID and its answers.
 Use one product ID and one SKU for each variant ID across the examples.
-Mark the discontinued SKU in the expectations for A3.
+Keep two historical examples in the [history page](../tools/product/fixtures/squarespace/orders/history.json).
+One uses a discontinued SKU.
+The other retains earlier product and variant IDs for the same SKU as the standard Healthy Meal.
 A3 owns the comparison with the current catalog.
 
 Use a fixed 30-day rule for the reservation and a payment rule for the balance.

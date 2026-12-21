@@ -1,39 +1,29 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { loadContract } from "../../fixtures/squarespace/contract.mjs";
+import { pageFiles, readPage } from "../../fixtures/squarespace/pages.mjs";
 
 const validate = loadContract();
 const root = new URL("../../fixtures/squarespace/", import.meta.url);
 
-function readPage(operation, file) {
-  try {
-    return JSON.parse(readFileSync(new URL(file, root), "utf8"));
-  } catch {
-    // JSON.parse errors can contain fragments of the original response.
-    assert.fail(JSON.stringify({ operation, code: "FIELD_VALUE", pointer: "" }));
-  }
-}
-
 const examples = [
-  ["getOrders", "orders", "result"],
-  ["getStorePages", "catalog/store-pages", "storePages"],
-  ["getProducts", "catalog/products", "products"],
-  ["getInventoryItems", "catalog/inventory", "inventory"],
+  ["getOrders", "result"],
+  ["getStorePages", "storePages"],
+  ["getProducts", "products"],
+  ["getInventoryItems", "inventory"],
 ];
 
-for (const [operation, directory, array] of examples) {
-  const files = readdirSync(new URL(directory, root), { recursive: true })
-    .filter((file) => file.endsWith(".json"))
-    .sort();
+for (const [operation, array] of examples) {
+  const files = pageFiles(operation);
   assert.ok(files.length, operation);
   for (const [i, file] of files.entries()) {
     test(`${operation} success page ${i + 1} passes unchanged`, () => {
-      const page = readPage(operation, `${directory}/${file}`);
+      const page = readPage(operation, file);
       const before = JSON.stringify(page);
       assert.equal(validate(operation, page), null);
       assert.ok(JSON.stringify(page) === before, "validation mutated a page");
@@ -69,11 +59,11 @@ function reject(operation, base, pointer, value, code = "FIELD_TYPE") {
 }
 
 function orderPage() {
-  return readPage("getOrders", "orders/two-services.json");
+  return readPage("getOrders", "two-services.json");
 }
 
 function productPage() {
-  return readPage("getProducts", "catalog/products/sample.json");
+  return readPage("getProducts", "sample.json");
 }
 
 test("a continuation needs two nonempty strings, a terminal page also accepts two nulls", () => {
@@ -208,8 +198,8 @@ test("product type selects one schema and its variant requirements", () => {
   reject("getProducts", products, "/products/0/type", undefined, "FIELD_MISSING");
   reject("getProducts", products, "/products/0/type", null);
   reject("getProducts", products, "/products/1/variants/0/stock", undefined, "FIELD_MISSING");
-  const stores = readPage("getStorePages", "catalog/store-pages/sample.json");
-  const inventory = readPage("getInventoryItems", "catalog/inventory/sample.json");
+  const stores = readPage("getStorePages", "sample.json");
+  const inventory = readPage("getInventoryItems", "sample.json");
   reject("getStorePages", stores, "/storePages/0/isEnabled", undefined, "FIELD_MISSING");
   reject("getInventoryItems", inventory, "/inventory/0/quantity", "0");
 });

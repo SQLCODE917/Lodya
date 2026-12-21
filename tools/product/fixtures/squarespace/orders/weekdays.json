@@ -1,0 +1,478 @@
+{
+  "result": [
+    {
+      "id": "order-201",
+      "orderNumber": "201",
+      "createdOn": "2026-02-09T14:00:00.000Z",
+      "modifiedOn": "2026-02-09T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-2",
+      "customerEmail": "buyer2@example.test",
+      "billingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "2 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0102"
+      },
+      "shippingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "2 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0102"
+      },
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [
+        {
+          "method": "Local delivery",
+          "amount": {
+            "currency": "USD",
+            "value": "0.00"
+          }
+        }
+      ],
+      "shippingOptionName": "Local delivery",
+      "shippingOptionServiceType": "OTHER",
+      "discountLines": [],
+      "formSubmission": null,
+      "lineItems": [
+        {
+          "id": "line-201-a",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "Delivery Day Next Week",
+              "value": "Monday"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        },
+        {
+          "id": "line-201-b",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "Delivery Day Next Week",
+              "value": "Thursday"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "16.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "16.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    },
+    {
+      "id": "order-202",
+      "orderNumber": "202",
+      "createdOn": "2026-02-10T14:00:00.000Z",
+      "modifiedOn": "2026-02-10T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-3",
+      "customerEmail": "buyer3@example.test",
+      "billingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "3 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0103"
+      },
+      "shippingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "3 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0103"
+      },
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [
+        {
+          "method": "Local delivery",
+          "amount": {
+            "currency": "USD",
+            "value": "0.00"
+          }
+        }
+      ],
+      "shippingOptionName": "Local delivery",
+      "shippingOptionServiceType": "OTHER",
+      "discountLines": [],
+      "formSubmission": [
+        {
+          "label": "Delivery Day Next Week",
+          "value": "Monday"
+        }
+      ],
+      "lineItems": [
+        {
+          "id": "line-202-a",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "Delivery Day Next Week",
+              "value": "Thursday"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        },
+        {
+          "id": "line-202-b",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": null,
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "16.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "16.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    },
+    {
+      "id": "order-203",
+      "orderNumber": "203",
+      "createdOn": "2026-02-11T14:00:00.000Z",
+      "modifiedOn": "2026-02-11T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-2",
+      "customerEmail": "buyer2@example.test",
+      "billingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "2 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0102"
+      },
+      "shippingAddress": {
+        "firstName": "Ari",
+        "lastName": "Brook",
+        "address1": "2 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0102"
+      },
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [
+        {
+          "method": "Local delivery",
+          "amount": {
+            "currency": "USD",
+            "value": "0.00"
+          }
+        }
+      ],
+      "shippingOptionName": "Local delivery",
+      "shippingOptionServiceType": "OTHER",
+      "discountLines": [],
+      "formSubmission": [
+        {
+          "label": "Delivery Day Next Week",
+          "value": "Monday"
+        }
+      ],
+      "lineItems": [
+        {
+          "id": "line-203-a",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": null,
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false,
+      "providerExtension": {
+        "source": "sample-store"
+      }
+    },
+    {
+      "id": "order-204",
+      "orderNumber": "204",
+      "createdOn": "2026-02-12T14:00:00.000Z",
+      "modifiedOn": "2026-02-12T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-4",
+      "customerEmail": "buyer4@example.test",
+      "billingAddress": {
+        "firstName": "Linden",
+        "lastName": "Frost",
+        "address1": "4 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0104"
+      },
+      "shippingAddress": {
+        "firstName": "Linden",
+        "lastName": "Frost",
+        "address1": "4 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0104"
+      },
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [
+        {
+          "method": "Local delivery",
+          "amount": {
+            "currency": "USD",
+            "value": "0.00"
+          }
+        }
+      ],
+      "shippingOptionName": "Local delivery",
+      "shippingOptionServiceType": "OTHER",
+      "discountLines": [],
+      "formSubmission": [
+        {
+          "label": "Delivery Day Next Week",
+          "value": "Thursday"
+        }
+      ],
+      "lineItems": [
+        {
+          "id": "line-204-a",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": null,
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": true
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}

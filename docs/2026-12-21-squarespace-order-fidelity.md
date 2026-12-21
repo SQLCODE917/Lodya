@@ -1,7 +1,7 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — A1 is implemented.
-[A2 · Representative Order fixtures](2026-12-21-representative-order-fixtures.md) is ready for review.
+**Status** — A1 and A2 are implemented.
+[A3 · Catalog and inventory fixtures](2026-12-21-catalog-and-inventory-fixtures.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
 The package plans ten TDDs with an initial estimate of **42 story points**.
 Review and implement one TDD at a time.
@@ -59,6 +59,8 @@ Of 145 variants, 135 had inventory records.
 Those records covered 125 unlimited variants and ten finite variants with zero stock.
 All ten variants without inventory belonged to gift cards.
 Three historical SKUs accounted for 218 lines absent from the current catalog.
+Another 165 lines used SKUs that now belong to different products and variants.
+Keep each original product and variant ID even when the current SKU matches.
 Current visibility, stock and catalog membership cannot invalidate a historical purchase.
 
 ## Proposed design
@@ -194,7 +196,7 @@ The main risks are privacy, consistent references and schema drift.
 | --- | --- | ---: | --- | --- |
 | A1 | [Squarespace response contract](2026-12-21-squarespace-response-contract.md) | 3 | None | Check a pinned schema offline, explain observed exceptions and reject unrelated malformed values. |
 | A2 | [Representative Order fixtures](2026-12-21-representative-order-fixtures.md) | 5 | A1 | Validate fictional examples for all Order scenarios, including line identity and historical labels. |
-| A3 | Catalog and inventory fixtures | 3 | A1 | Verify page, product, variant and inventory relationships, including legitimate missing stock. |
+| A3 | [Catalog and inventory fixtures](2026-12-21-catalog-and-inventory-fixtures.md) | 3 | A1, A2 | Verify catalog relationships, missing gift card stock and historical purchases with discontinued or reused SKUs. |
 | A4 | Shared Squarespace transport | 3 | A2, A3 | Exercise full and incremental requests, overlap, cursors, failures and checkpoint retention. |
 | A5 | Production intake in integration and browser tests | 5 | A4 | Import through real adapters into disposable SQLite and remove fabricated Squarespace origins and empty archives from success cases. |
 | A6 | Realistic local kitchen demo | 2 | A5 | Run the shared fixtures offline and let the Kitchen User inspect purchases, find recipients and schedule deliveries. |

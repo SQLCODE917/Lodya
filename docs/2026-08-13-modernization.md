@@ -97,7 +97,8 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 
 The [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md) owns the planning backlog.
 [A1 · Squarespace response contract](2026-12-21-squarespace-response-contract.md) defines the offline checks for provider fixtures.
-[A2 · Representative Order fixtures](2026-12-21-representative-order-fixtures.md) proposes fictional purchases for tests and the demo.
+[A2 · Representative Order fixtures](2026-12-21-representative-order-fixtures.md) defines fictional purchases and checks their source fields offline.
+[A3 · Catalog and inventory fixtures](2026-12-21-catalog-and-inventory-fixtures.md) proposes checks across catalog records and historical purchases.
 The current intake and scheduling contracts remain in force during design review.
 
 ## Future planning inputs

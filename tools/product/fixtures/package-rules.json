@@ -1,0 +1,6 @@
+[
+  { "sku": "PLAN-RESERVE", "rule": { "kind": "fixed", "days": 30 } },
+  { "sku": "PLAN-BALANCE", "rule": { "kind": "payment" } },
+  { "sku": "PLAN-DAILY", "rule": { "kind": "quantity", "min": 3, "max": 10 } },
+  { "sku": "PLAN-REVIEW", "rule": { "kind": "review", "min": 3, "max": 10 } }
+]

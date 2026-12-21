@@ -1,0 +1,345 @@
+{
+  "result": [
+    {
+      "id": "order-301",
+      "orderNumber": "301",
+      "createdOn": "2026-02-12T14:00:00.000Z",
+      "modifiedOn": "2026-02-12T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-4",
+      "customerEmail": "buyer4@example.test",
+      "billingAddress": {
+        "firstName": "Linden",
+        "lastName": "Frost",
+        "address1": "4 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0104"
+      },
+      "shippingAddress": {
+        "firstName": "Linden",
+        "lastName": "Frost",
+        "address1": "4 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0104"
+      },
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [
+        {
+          "method": "Local delivery",
+          "amount": {
+            "currency": "USD",
+            "value": "0.00"
+          }
+        }
+      ],
+      "shippingOptionName": "Local delivery",
+      "shippingOptionServiceType": "OTHER",
+      "discountLines": [],
+      "formSubmission": null,
+      "lineItems": [
+        {
+          "id": "line-301-a",
+          "variantId": "v-physical",
+          "productId": "p-physical",
+          "productName": "Rice bowl",
+          "sku": "PHYSICAL-1",
+          "lineItemType": "PHYSICAL_PRODUCT",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "8.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "Delivery Day Next Week",
+              "value": "Monday"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": null
+        },
+        {
+          "id": "line-301-b",
+          "variantId": "v-free",
+          "productId": "p-free",
+          "productName": "Free tasting",
+          "sku": "TASTE-FREE",
+          "lineItemType": "SERVICE",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "0.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "姓名 Name",
+              "value": "Rae Field"
+            },
+            {
+              "label": "电话 Phone",
+              "value": "+1 212 555 0110"
+            },
+            {
+              "label": "地址 Address",
+              "value": "10 Example Court"
+            },
+            {
+              "label": "电子邮箱 Email",
+              "value": "rae@example.test"
+            },
+            {
+              "label": "预产期 Due Date",
+              "value": "04/20/2026"
+            },
+            {
+              "label": "送餐日期 Meal Delivery Date",
+              "value": "Saturday February 21, 2026"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": "https://store.example.test/free.jpg"
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "8.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    },
+    {
+      "id": "order-302",
+      "orderNumber": "302",
+      "createdOn": "2026-02-14T14:00:00.000Z",
+      "modifiedOn": "2026-02-14T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-4",
+      "customerEmail": "buyer4@example.test",
+      "billingAddress": {
+        "firstName": "Linden",
+        "lastName": "Frost",
+        "address1": "4 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0104"
+      },
+      "shippingAddress": null,
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [],
+      "shippingOptionName": null,
+      "shippingOptionServiceType": null,
+      "discountLines": [],
+      "formSubmission": null,
+      "lineItems": [
+        {
+          "id": "line-302-a",
+          "variantId": "v-day",
+          "productId": "p-day",
+          "productName": "One-day tasting",
+          "sku": "TASTE-DAY",
+          "lineItemType": "SERVICE",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "35.00"
+          },
+          "variantOptions": [],
+          "customizations": [
+            {
+              "label": "姓名 Name",
+              "value": "Rae Field"
+            },
+            {
+              "label": "电话 Phone",
+              "value": "+1 212 555 0110"
+            },
+            {
+              "label": "地址 Address",
+              "value": "10 Example Court"
+            },
+            {
+              "label": "送餐时期 Meal Delivery Date",
+              "value": "Saturday February 28, 2026"
+            },
+            {
+              "label": "饮食禁忌 Food Allergies",
+              "value": "None"
+            },
+            {
+              "label": "预产期 Due Date",
+              "value": "04/20/2026"
+            }
+          ],
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": "https://store.example.test/day.jpg"
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "35.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "35.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    },
+    {
+      "id": "order-303",
+      "orderNumber": "303",
+      "createdOn": "2026-02-15T14:00:00.000Z",
+      "modifiedOn": "2026-02-15T14:00:00.000Z",
+      "channel": "web",
+      "channelName": "Store",
+      "externalOrderReference": null,
+      "customerId": "buyer-5",
+      "customerEmail": "buyer5@example.test",
+      "billingAddress": {
+        "firstName": "Indigo",
+        "lastName": "Moss",
+        "address1": "5 Sample Lane",
+        "address2": null,
+        "city": "Sampleton",
+        "state": "NY",
+        "postalCode": "10001",
+        "countryCode": "US",
+        "phone": "+1 212 555 0105"
+      },
+      "shippingAddress": null,
+      "fulfillmentStatus": "PENDING",
+      "fulfilledOn": null,
+      "fulfillments": [],
+      "paymentState": "PAID",
+      "shippingLines": [],
+      "shippingOptionName": null,
+      "shippingOptionServiceType": null,
+      "discountLines": [],
+      "formSubmission": null,
+      "lineItems": [
+        {
+          "id": "line-303-a",
+          "variantId": "v-gift_card",
+          "productId": "p-gift_card",
+          "productName": "Gift card",
+          "sku": "GIFT_CARD-1",
+          "lineItemType": "GIFT_CARD",
+          "quantity": 1,
+          "unitPricePaid": {
+            "currency": "USD",
+            "value": "50.00"
+          },
+          "variantOptions": [],
+          "customizations": null,
+          "height": 0,
+          "width": 0,
+          "length": 0,
+          "weight": 0,
+          "imageUrl": "https://store.example.test/gift_card.jpg"
+        }
+      ],
+      "priceTaxInterpretation": "EXCLUSIVE",
+      "subtotal": {
+        "currency": "USD",
+        "value": "50.00"
+      },
+      "discountTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "grandTotal": {
+        "currency": "USD",
+        "value": "50.00"
+      },
+      "refundedTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "taxTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "shippingTotal": {
+        "currency": "USD",
+        "value": "0.00"
+      },
+      "internalNotes": [],
+      "testmode": false
+    }
+  ],
+  "pagination": {
+    "hasNextPage": false,
+    "nextPageCursor": null,
+    "nextPageUrl": null
+  }
+}
