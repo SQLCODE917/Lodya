@@ -2,13 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import Ajv2020 from "ajv/dist/2020.js";
 import { applyFixtureRules } from "./rules.mjs";
-
-const operations = new Map([
-  ["getOrders", "/1.0/commerce/orders"],
-  ["getStorePages", "/1.0/commerce/store_pages"],
-  ["getProducts", "/v2/commerce/products"],
-  ["getInventoryItems", "/1.0/commerce/inventory"],
-]);
+import { operations } from "./operations.mjs";
 
 function snapshotFailure(code) {
   return Object.assign(new Error(code), { code, pointer: "" });
@@ -50,7 +44,7 @@ function compile(spec) {
   const schemas = spec.components.schemas;
   checkReferences(spec, schemas);
   const roots = new Map();
-  for (const [operation, path] of operations) {
+  for (const [operation, { path }] of operations) {
     const get = spec.paths[path].get;
     const ref = get.responses["200"].content["application/json"].schema.$ref;
     if (get.operationId !== operation || !ref) throw snapshotFailure("SCHEMA_REFERENCE");

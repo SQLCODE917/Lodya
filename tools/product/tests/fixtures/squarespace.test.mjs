@@ -6,19 +6,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { loadContract } from "../../fixtures/squarespace/contract.mjs";
+import { operations } from "../../fixtures/squarespace/operations.mjs";
 import { pageFiles, readPage } from "../../fixtures/squarespace/pages.mjs";
 
 const validate = loadContract();
 const root = new URL("../../fixtures/squarespace/", import.meta.url);
 
-const examples = [
-  ["getOrders", "result"],
-  ["getStorePages", "storePages"],
-  ["getProducts", "products"],
-  ["getInventoryItems", "inventory"],
-];
-
-for (const [operation, array] of examples) {
+for (const [operation, { field: array }] of operations) {
   const files = pageFiles(operation);
   assert.ok(files.length, operation);
   for (const [i, file] of files.entries()) {

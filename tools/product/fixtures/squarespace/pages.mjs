@@ -1,14 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
-
-const directories = new Map([
-  ["getOrders", "orders/"],
-  ["getStorePages", "catalog/store-pages/"],
-  ["getProducts", "catalog/products/"],
-  ["getInventoryItems", "catalog/inventory/"],
-]);
+import { operations } from "./operations.mjs";
 
 function directory(operation) {
-  const path = directories.get(operation);
+  const path = operations.get(operation)?.directory;
   if (!path) throw new Error(JSON.stringify({ code: "UNKNOWN_OPERATION", pointer: "" }));
   return new URL(path, import.meta.url);
 }

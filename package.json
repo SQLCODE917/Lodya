@@ -26,7 +26,7 @@
     "orders:manual": "npm run build && node apps/backend/dist/import-orders.js manual",
     "seed:workbook": "npm run build && npm run seed:workbook --workspace @lodya/backend --",
     "test": "npm run test:fixtures && npm run test:workspaces && npm run test:architecture && npm run test:browser",
-    "test:fixtures": "node --test tools/product/tests/fixtures/*.test.mjs",
+    "test:fixtures": "npm run build --workspace @lodya/backend && node --test tools/product/tests/fixtures/*.test.mjs",
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
     "test:browser": "npm run build && playwright test",

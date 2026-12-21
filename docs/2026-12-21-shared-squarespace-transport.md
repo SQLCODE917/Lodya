@@ -1,6 +1,6 @@
 # A4 · Shared Squarespace transport
 
-**Draft for review · 3 points · Depends on [A2](2026-12-21-representative-order-fixtures.md) and [A3](2026-12-21-catalog-and-inventory-fixtures.md)**
+**Implemented · 3 points · Depends on [A2](2026-12-21-representative-order-fixtures.md) and [A3](2026-12-21-catalog-and-inventory-fixtures.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A4 contributes to package AC-01, AC-02 and AC-03.
@@ -13,7 +13,7 @@ The kitchen must keep purchases that Lodya already saved.
 The [Order tests](../apps/backend/src/import-orders.test.ts) supply replies in request order.
 The [weekly browser test](../tools/product/tests/browser/weekly-schedule.spec.ts) supplies its own provider.
 A test can receive the expected purchase even when the request selects the wrong dates.
-A4 will serve A2 and A3 examples through the existing Backend request boundary.
+A4 serves A2 and A3 examples through the existing Backend request boundary.
 
 The **transport** is an offline replacement for the outgoing Squarespace request function.
 A **window** selects Orders by their provider modification time.
@@ -21,7 +21,7 @@ A **cursor** continues one result set at the next page.
 The **checkpoint** is the upper time bound of the last complete Order sync in SQLite.
 A **scenario** selects fictional records, a page size and any planned failure.
 
-### Planned flow
+### Fixture checks
 
 1. A contributor starts a scenario with a disposable database.
 2. Backend requests Orders and catalog records through the transport.
@@ -71,14 +71,14 @@ Test runner -> Backend adapters -> Offline transport -> A2 and A3 pages
               Disposable SQLite       A1 contract
 ```
 
-Repository tooling owns the transport under `tools/product/fixtures/squarespace/`.
+Repository tooling owns the [transport](../tools/product/fixtures/squarespace/transport.mjs).
 The runner supplies the transport and a fictional key to Backend.
 Backend owns pagination, the five-minute overlap and the decision to advance the checkpoint.
 SQLite owns purchase identity, response retention and catalog replacement.
 The transport has no access to SQLite.
 
 A4 adds one focused proof per adapter.
-A5 will replace the remaining shortcuts in integration and browser tests.
+[A5](2026-12-21-production-intake-integration-and-browser-tests.md) will replace the remaining shortcuts in integration and browser tests.
 A6 will connect the local demo.
 Production startup continues to use its existing provider connection.
 
@@ -122,11 +122,22 @@ A4 requires no new tables, stored fixtures or local configuration.
 
 ## APIs / Interfaces
 
-The caller supplies a scenario and receives a request function compatible with `fetch`.
+The caller creates a scenario with `createSquarespaceTransport`.
+The result supplies `apiKey` and a `request` function compatible with `fetch`.
+Pass the result directly as `SquarespaceOptions`.
+The [adapter tests](../tools/product/tests/fixtures/transport-adapters.test.mjs) show both integrations.
+
+| Scenario interface | Contract |
+| --- | --- |
+| `orderPages`, `pageSize`, `through` | Choose filenames from the Order directory, a positive integer and an inclusive limit in UTC milliseconds. |
+| `advanceTo(time)` | Move a finite limit forward between attempts. |
+| `failOnce(operation, page)` | Return HTTP 503 once at the given operation and one-based page. |
+| `requests` | Read a copy of the request evidence. |
+| `assertExpected()` | Fail the test on the first unexpected request, including errors that Backend translated. |
+
+Invalid scenario settings fail with `INVALID_SCENARIO`.
 By default, serve the complete fictional store.
-Tests can select named Order pages, set a fixed time limit and choose a positive page size.
 The limit controls which Orders exist in the fictional store at the start of a request.
-The runner can advance that limit between syncs.
 
 Accept only the [four GET paths](2026-12-21-squarespace-response-contract.md#apis--interfaces)
 at `https://api.squarespace.com`.
