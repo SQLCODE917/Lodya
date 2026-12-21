@@ -24,7 +24,7 @@ import {
   APPROVED_SOUP_CONTRACT,
   type ApproveSoupQuery,
   type ApproveSoupResult,
-  type listApprovedSoup,
+  type ApprovedSoupSnapshot,
   previewSoupMenu,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   previewServiceDemand,
@@ -137,7 +137,7 @@ export function createApiHandler(
   approvedSoup: Readonly<{
     enabled: boolean;
     approve: (command: ApproveSoupQuery) => Promise<ApproveSoupResult>;
-    list: (date: string) => ReturnType<typeof listApprovedSoup>;
+    list: (date: string) => ApprovedSoupSnapshot;
   }>,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),

@@ -31,6 +31,7 @@ export class SqliteApprovedSoup implements ApprovedSoupPort {
   }
 
   insert(pair: readonly [StoredSoupPlacement, StoredSoupPlacement]): void {
+    if (!this.database.isTransaction) throw new Error("Soup approval requires a transaction.");
     const statement = this.database.prepare(`
       INSERT INTO approved_soup_placements (
         service_date, customer_id, slot, recipe_key, recipe_name, portions, unit,

@@ -67,6 +67,10 @@
 - Verify the soup preview reports missing eligibility and portions and writes zero Menu Assignments.
 - Run `npx playwright test same-date-soup-preview.spec.ts` after `npm run build`.
 - Verify S2 shares a Recipe only when both Menu Weeks approve its identity.
+- Run `npx playwright test approved-dated-soup.spec.ts` after building.
+- Verify dated Soup approval, persistence, exact reapply, and unchanged Workbook counts.
+- Verify stale, incomplete, and unconfigured approvals preserve all placement rows.
+- Verify a SQLite failure on the second placement rolls back both inserts.
 - Run `npx playwright test scheduling-trial.spec.ts` after building.
 - Run `npx playwright test soup-preview-freshness.spec.ts` after building.
 - Verify ordinary edits, pair toggles, and saves immediately clear soup previews in the same tab.

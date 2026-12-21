@@ -27,6 +27,8 @@ Dated Demand and Soup resolve every candidate schedule independently of that pag
 The discovery leaf records the baseline and revised SQLite reads on the same synthetic fixture.
 The entitlement leaf uses one Core decision for a saved or proposed allowance.
 A change to the verified count needs explicit acknowledgment before the saved schedule supplies demand again.
+The dated Soup leaf approves a jointly eligible pair only with a confirmed portion mapping.
+Customer Menus and Production List read the same approved records for the chosen Service Date.
 
 ## Inline Editing Iteration
 
@@ -431,6 +433,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Soup Preview Freshness](2026-12-21-soup-preview-freshness.md) | Same-origin schedule notices clear soup previews and discard older responses |
 | [Schedule Discovery and Dated Demand](2026-12-21-schedule-discovery.md) | Bounded Order Line discovery and schedule-first dated reads that preserve unselected overlaps |
 | [Service Schedule Entitlement](2026-12-21-schedule-entitlements.md) | One decision for exact purchase evidence and explicit review of a conflicting saved allowance |
+| [Approved Dated Soup](2026-12-21-approved-dated-soup.md) | One Soup placement per recipient and Service Date with explicit prep portions |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 

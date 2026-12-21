@@ -277,7 +277,14 @@ Expand **Soup menu preview** to try confirmed schedules on a single date.
 Confirm Week 1 or enter the exact Week 2 start date, portions and approved Recipes.
 For two recipients, use different confirmed weeks.
 Edits clear the prior draft and totals until you preview again.
-Previews leave Menu Assignments and Production Lists unchanged.
+A preview does not create dated Soup placements.
+
+Set `LODYA_SOUP_APPROVAL_UNIT=portion` before startup only after confirming that this dated Soup slot uses portions as its prep unit.
+With that mapping, a complete pair that shares an eligible Recipe offers **Approve Soup placements**.
+Review both recipients and their portions before approving.
+Customer Menus and Production List each offer a dated Soup panel.
+Select the exact Service Date to see the placements and the prep total.
+The Workbook Planning Day views retain their existing assignment and quantity rules.
 
 ## Customer Meal Plan Days flow
 

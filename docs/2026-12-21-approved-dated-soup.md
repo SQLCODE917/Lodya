@@ -83,6 +83,16 @@ The dated read returns the approved placements and derived prep totals for one S
 - AC-DB-01. Restart and exact reapply preserve two placement rows and the prep total.
 - AC-DB-02. The existing Friday assignment and its Workbook quantity stay equal before and after approval.
 
+## Verification Evidence
+
+The [protected browser cases](../tools/product/tests/browser/approved-dated-soup.spec.ts) use the built Local Runtime and disposable SQLite.
+They prove the five-portion preview and the legacy Friday dish count of one before approval.
+Red commit `d66549a53ea9428a2848e2bc6ec0b490180c0c33` failed on the missing approval control and review evidence.
+Green commit `0e750fa9ee346fa18164620080389903ff6e4ec9` passed with the same protected test blob `c21dd61c99a04f743f2e78b07d562f6692938f14`.
+A deliberate occurrence count showed two in dated prep and failed the five-portion assertion.
+A deliberate bypass of the reviewed schedule revision accepted the stale command and failed the rejection assertion.
+A SQLite trigger that rejects the second insert rolls back the first insert.
+
 ## Reference Implementations
 
 - [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) defines the two-recipient preview.
@@ -92,4 +102,5 @@ The dated read returns the approved placements and derived prep totals for one S
 ## Constraints and Halt Conditions
 
 Live package slot coverage and prep units require separate kitchen confirmation.
-The synthetic startup mapping establishes this leaf's narrow fixture contract.
+The synthetic fixture sets `LODYA_SOUP_APPROVAL_UNIT=portion`.
+The runtime leaves approval unavailable until an operator confirms that mapping.

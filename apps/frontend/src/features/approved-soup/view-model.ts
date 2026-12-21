@@ -1,15 +1,13 @@
-import type { APPROVED_SOUP_CONTRACT } from "@lodya/core";
-
-type Snapshot = Parameters<typeof APPROVED_SOUP_CONTRACT.encodeResponse>[0];
+import type { ApprovedSoupSnapshot } from "@lodya/core";
 export type ApprovedSoupMode = "placements" | "prep";
 
-export function projectApprovedSoup(snapshot: Snapshot, mode: ApprovedSoupMode) {
+export function projectApprovedSoup(snapshot: ApprovedSoupSnapshot, mode: ApprovedSoupMode) {
   if (mode === "placements") {
     return {
       caption: "Approved Soup placements",
       headings: ["Customer", "Meal Plan Day", "Slot", "Recipe"],
       rows: snapshot.placements.map((placement) => [
-        placement.recipient,
+        `${placement.recipient} (${placement.customerId})`,
         String(placement.mealPlanDay),
         placement.slot,
         placement.recipeName,
@@ -19,6 +17,10 @@ export function projectApprovedSoup(snapshot: Snapshot, mode: ApprovedSoupMode) 
   return {
     caption: "Approved Soup prep",
     headings: ["Recipe", "Quantity", "Unit"],
-    rows: snapshot.prep.map((row) => [row.recipeName, String(row.portions), "portions"]),
+    rows: snapshot.prep.map((row) => [
+      `${row.recipeName} (${row.recipeKey})`,
+      String(row.portions),
+      "portions",
+    ]),
   };
 }

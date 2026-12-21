@@ -160,6 +160,41 @@ function pairedSoupDraft(
   return { outcome: "pair", drafts, totals: [{ recipe: shared, portions }] };
 }
 
+function withApprovalEvidence(
+  query: SoupMenuPairQuery,
+  pair: SoupMenuPair,
+  preview: ServicePreview,
+): SoupMenuPair {
+  const recipients = [query.first, query.second].map((input, index) => {
+    const draft = pair.drafts[index];
+    const revision = preview.lines.find(({ lineId }) => lineId === input.lineId)?.schedule
+      ?.revision;
+    if (!draft || revision === undefined) return null;
+    return {
+      orderLineId: input.lineId,
+      scheduleRevision: revision,
+      customerId: draft.customerId,
+      mealPlanDay: draft.mealPlanDay,
+      menuWeek: draft.week,
+      weekOneConfirmed: input.weekOneConfirmed,
+      weekTwoStart: input.weekTwoStart,
+      recipe: draft.recipe,
+      portions: draft.portions,
+    };
+  });
+  const [first, second] = recipients;
+  if (!first || !second) return pair;
+  const approval = JSON.stringify({
+    date: query.date,
+    slot: "Soup",
+    unit: "portion",
+    recipients: [first, second].sort((a, b) => a.orderLineId - b.orderLineId),
+    weekOneRecipeKeys: [...new Set(query.weekOneRecipeKeys)].sort(),
+    weekTwoRecipeKeys: [...new Set(query.weekTwoRecipeKeys)].sort(),
+  });
+  return { ...pair, approval };
+}
+
 export async function previewSoupMenu(
   query: SoupMenuQuery | SoupMenuPairQuery,
   customers: Pick<CustomerDaysPort, "list">,
@@ -210,26 +245,12 @@ export async function previewSoupMenu(
     : [];
   if (second !== null) {
     const pair = pairedSoupDraft(first.draft, second.draft, approvals, recipes);
-    if (!approvalEnabled || pair.outcome !== "pair" || pair.totals.length !== 1) return pair;
-    const revisions = select.map(
-      (id) => preview.lines.find((line) => line.lineId === id)?.schedule?.revision,
-    );
-    if (revisions.some((revision) => revision === undefined)) return pair;
-    const inputs = [firstInput, secondInput].map((input) =>
-      input === null
-        ? null
-        : [input.lineId, input.weekOneConfirmed, input.weekTwoStart, input.portions],
-    );
-    const approval = JSON.stringify([
-      "soup-portion-v1",
-      query.date,
-      inputs,
-      revisions,
-      pair.drafts,
-      [...approvals[1]].sort(),
-      [...approvals[2]].sort(),
-    ]);
-    return { ...pair, approval };
+    return approvalEnabled &&
+      pair.outcome === "pair" &&
+      pair.totals.length === 1 &&
+      "first" in query
+      ? withApprovalEvidence(query, pair, preview)
+      : pair;
   }
   return { outcome: "ready", draft: finishSoupDraft(first.draft, approvals, recipes) };
 }

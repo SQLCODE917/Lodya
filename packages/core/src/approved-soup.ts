@@ -29,7 +29,7 @@ export interface ApprovedSoupPort {
 
 type SoupPrep = Pick<ApprovedSoupPlacement, "recipeKey" | "recipeName" | "portions" | "unit">;
 
-type ApprovedSoupSnapshot = Readonly<{
+export type ApprovedSoupSnapshot = Readonly<{
   placements: readonly ApprovedSoupPlacement[];
   prep: readonly SoupPrep[];
 }>;
