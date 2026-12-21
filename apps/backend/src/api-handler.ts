@@ -16,6 +16,8 @@ import {
   ORDER_LEDGER_CONTRACT,
   FETCH_ORDERS_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
+  SOUP_MENU_PREVIEW_CONTRACT,
+  previewSoupMenu,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   previewServiceDemand,
   saveServiceSchedule,
@@ -211,6 +213,22 @@ export function createApiHandler(
               await previewServiceDemand(parsed.value, orderLedger, customerDays, serviceSchedules),
             )
           : diagnosticResponse(parsed.diagnostic, SERVICE_PREVIEW_CONTRACT.allowedMethods);
+        sendWireResponse(response, result, wireRequest.method);
+        return;
+      }
+      if (wireRequest.path === SOUP_MENU_PREVIEW_CONTRACT.path) {
+        const parsed = SOUP_MENU_PREVIEW_CONTRACT.parseRequest(wireRequest);
+        const result = parsed.ok
+          ? SOUP_MENU_PREVIEW_CONTRACT.encodeResponse(
+              await previewSoupMenu(
+                parsed.value,
+                orderLedger,
+                customerDays,
+                serviceSchedules,
+                recipeCatalog,
+              ),
+            )
+          : diagnosticResponse(parsed.diagnostic, SOUP_MENU_PREVIEW_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

@@ -14,6 +14,7 @@ import { mountProductionList } from "../features/production-list/browser.js";
 import { mountRecipeCatalog } from "../features/recipe-catalog/browser.js";
 import { mountRuntimeStatus } from "../features/runtime-status/browser.js";
 import { mountServiceScheduling } from "../features/service-scheduling/browser.js";
+import { mountSoupMenuPreview } from "../features/soup-menu-preview/browser.js";
 import styles from "./app.module.css";
 
 const applicationClass = styles.application;
@@ -64,3 +65,4 @@ void mountFreeTastings(document, execute).then((handle) =>
 void mountServiceScheduling(document, execute).then((handle) =>
   workflows.register("service-scheduling", handle),
 );
+mountSoupMenuPreview(document, execute);

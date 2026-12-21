@@ -198,6 +198,35 @@
   margin-inline-start: 0;
 }
 
+.application #soup-menu-preview-view details {
+  margin-block-start: 1rem;
+}
+
+.application #soup-menu-preview-view summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.application #soup-menu-preview-view fieldset,
+.application #soup-menu-preview-view select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.application #soup-menu-preview-view select {
+  margin-inline-start: 0;
+}
+
+.application [data-soup-week-checkbox] {
+  display: flex;
+  align-items: center;
+}
+
+.application [data-soup-week-checkbox] input {
+  width: auto;
+  min-width: 0;
+}
+
 .application [data-table-frame] {
   max-width: 100%;
   margin-inline: 0;

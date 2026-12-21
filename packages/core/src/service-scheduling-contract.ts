@@ -1,11 +1,4 @@
-import {
-  contractFailure,
-  parseResponseStatus,
-  type ContractParseResult,
-  type FirstPartyNetworkContract,
-  type WireRequest,
-  type WireResponse,
-} from "./network-contract.js";
+import { jsonExchange } from "./network-contract.js";
 import {
   type DemandRange,
   type DemandRow,
@@ -127,74 +120,17 @@ function isPreviewResult(value: unknown): value is ServicePreviewResult {
   return fields(value, { outcome: literal("ready"), preview: isPreview }) || isRejection(value);
 }
 
-const jsonHeaders = { "content-type": "application/json; charset=utf-8" };
-
-function parseJson(wire: WireRequest | WireResponse): ContractParseResult<unknown> {
-  const contentType = wire.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
-  if (contentType !== "application/json") {
-    return contractFailure("INVALID_CONTENT_TYPE", "The Service Scheduling body must be JSON.");
-  }
-  try {
-    return { ok: true, value: JSON.parse(wire.body) as unknown };
-  } catch {
-    return contractFailure("INVALID_JSON", "The Service Scheduling body must contain valid JSON.");
-  }
-}
-
-function schedulingContract<Request, Result>(
-  method: "POST" | "PUT",
-  path: string,
-  isRequest: (value: unknown) => value is Request,
-  isResult: (value: unknown) => value is Result,
-): FirstPartyNetworkContract<Request, Result> {
-  return {
-    method,
-    path,
-    allowedMethods: [method],
-    encodeRequest: (request) => ({
-      method,
-      path,
-      headers: jsonHeaders,
-      body: JSON.stringify(request),
-    }),
-    parseRequest(request) {
-      if (request.path !== path) return contractFailure("ROUTE_NOT_FOUND", "Route not found.");
-      if (request.method !== method)
-        return contractFailure("METHOD_NOT_ALLOWED", "Method not allowed.");
-      const parsed = parseJson(request);
-      if (!parsed.ok) return parsed;
-      return isRequest(parsed.value)
-        ? { ok: true, value: parsed.value }
-        : contractFailure(
-            "INVALID_REQUEST",
-            "The Service Scheduling request has an invalid shape.",
-          );
-    },
-    encodeResponse: (value) => ({ status: 200, headers: jsonHeaders, body: JSON.stringify(value) }),
-    parseResponse(response) {
-      const status = parseResponseStatus(response, [200]);
-      if (!status.ok) return status;
-      const parsed = parseJson(response);
-      if (!parsed.ok) return parsed;
-      return isResult(parsed.value)
-        ? { ok: true, value: parsed.value }
-        : contractFailure(
-            "INVALID_RESPONSE",
-            "The Service Scheduling response has an invalid shape.",
-          );
-    },
-  };
-}
-
-export const SERVICE_PREVIEW_CONTRACT = schedulingContract(
+export const SERVICE_PREVIEW_CONTRACT = jsonExchange(
   "POST",
   "/api/dated-demand",
+  "Service Scheduling",
   isDemandRange,
   isPreviewResult,
 );
-export const SAVE_SERVICE_SCHEDULE_CONTRACT = schedulingContract(
+export const SAVE_SERVICE_SCHEDULE_CONTRACT = jsonExchange(
   "PUT",
   "/api/service-schedules",
+  "Service Scheduling",
   isSaveCommand,
   isSaveResult,
 );

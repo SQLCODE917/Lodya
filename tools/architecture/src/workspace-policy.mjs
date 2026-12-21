@@ -53,6 +53,7 @@ const CORE_OWNED_ROUTE_LITERALS = [
   "/api/service-schedules",
   "/api/settings",
   "/api/settings/update",
+  "/api/soup-menu-preview",
   "/api/status",
 ];
 
