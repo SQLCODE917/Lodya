@@ -521,7 +521,7 @@ Meal Plan Day counts service deliveries, not elapsed calendar days.
 Pauses, skipped deliveries, and non-service dates do not advance it.
 If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday is Day 4.
 The first leaf uses an operator-confirmed delivery count for one purchased unit.
-The real source of package entitlements remains unconfirmed.
+The purchase uses service days. The receipt encoding and slot and portion rules remain unconfirmed.
 Use its verified demand as the input for the generator's first leaf.
 
 ### Protected business acceptance scenarios
@@ -595,7 +595,7 @@ Packet 0A code trace: [Order Lines](../packages/core/src/order-ledger.ts) retain
 [Editable Settings](../packages/core/src/editable-settings.ts) groups SKUs for existing views.
 [Healthy Meals](../packages/core/src/healthy-meals.ts) uses purchase dates, and [Free Tastings](../packages/core/src/free-tastings.ts) uses line delivery dates.
 Neither view maps a postpartum purchase unit to the number of deliveries, covered slots, or portions.
-Keep real unmapped packages unresolved until the Kitchen User confirms one representative package source.
+Keep ambiguous receipt quantities unresolved until an approved mapping or operator confirmation.
 Use the synthetic mapping to verify that one purchased unit can grant four deliveries without assigning real entitlements.
 
 The [scheduling leaf](2026-12-21-service-scheduling.md) includes the synthetic shadow roster for packet 0B.
@@ -622,6 +622,47 @@ If a change fails verification, keep the last good checkpoint and record the fai
 If a business rule is ambiguous, isolate it and continue only independent packets.
 Escalate only a decision that changes kitchen behavior, package entitlements, or approved scope.
 A private worksheet, real orders, and customer details never become repository fixtures.
+
+### Purchased days and menu weeks (draft)
+
+The Kitchen User confirmed that customers buy 1 to 40 postpartum service days.
+Thirty days is the most common purchase.
+One purchased day grants one scheduled delivery, not one elapsed calendar day.
+The Order Ledger still owns source SKU and quantity.
+Service Scheduling owns the confirmed total of purchased days and the separate first Service Date.
+Keep source Order Lines unchanged.
+Do not assume the Squarespace quantity field is a day count.
+First compare a sanitized 30-day receipt with the corresponding confirmed purchase.
+If the receipt does not unambiguously express the total, require an explicit operator confirmation.
+
+Represent a full-day menu as eleven placements, not eleven distinct dishes.
+Matching rice at lunch and dinner is one Recipe chosen for two placements.
+The menu spreadsheets confirm the weekday layout and the prep view's shared rice entry.
+They illustrate a full day but do not establish that every purchase includes all placements or their portion sizes.
+Get those facts from package policy; do not derive them from workbook cell counts.
+
+The Menu Generator selects from Recipe identities in the canonical catalog.
+A Recipe can be shared across all confirmed menu weeks or restricted to explicitly named weeks.
+An exact Meal Plan Day restriction can narrow the week's eligible set.
+Use an explicit unclassified state rather than treating every unlabeled Recipe as shared.
+A menu rotation can serve multiple weeks only where each placement satisfies the policy for each recipient.
+If eligibility differs, keep shared placements and show the week-specific substitution.
+The user's Week 1 text is the first policy source; the spreadsheets provide shape and candidate examples.
+A prepared menu or assistant draft is not authority for an eligibility rule.
+Store week mapping as explicit policy. Do not guess when Week 2 begins or which menu covers days past Week 4.
+
+| Candidate acceptance case | Observable outcome |
+| --- | --- |
+| Purchase 1, 30, or 40 verified service days | The schedule permits exactly that many delivery dates. A skip does not consume one; the next eligible date does. A confirmed 0 or 41 is rejected. |
+| One 30-day purchase, ambiguous receipt encoding | The ledger retains the source SKU and quantity. Demand remains unresolved until an operator confirms the purchased days or a verified mapping resolves them. |
+| A shared Recipe and a Week-1-only Recipe | The shared Recipe can appear in both test weeks. The Week-1-only Recipe never appears for a Week 2 recipient, even on the same Service Date. |
+| Week 1 Day 3 versus Day 4 | Week eligibility alone does not allow silkie chicken soup on Day 3. Day 4 permits it unless another applicable rule excludes it. |
+| A delivery with an unclassified week or portion rule | The draft identifies the missing rule rather than choosing a week or claiming a prep quantity. |
+
+Do not change the verified scheduling branch until the receipt representation is understood.
+The next generator leaf can prove week-specific and shared eligibility with synthetic policies.
+Before real-menu validation, confirm the menu-week boundaries and policy for late-plan days up to 40.
+Keep private order and workbook values out of repository fixtures.
 
 ## Halt Conditions
 
