@@ -649,7 +649,11 @@ A menu rotation can serve multiple weeks only where each placement satisfies the
 If eligibility differs, keep shared placements and show the week-specific substitution.
 The user's Week 1 text is the first policy source; the spreadsheets provide shape and candidate examples.
 A prepared menu or assistant draft is not authority for an eligibility rule.
-Store week mapping as explicit policy. Do not guess when Week 2 begins or which menu covers days past Week 4.
+Store week mapping as explicit policy.
+Week 2 starts on the eighth day after birth, independent of when delivery starts or how many deliveries the Customer skips.
+Meal Plan Day still counts deliveries and does not determine the menu week.
+Use a local date for the postpartum boundary. Do not infer it from the Order or first Service Date.
+Do not guess which menu covers days past Week 4.
 
 | Candidate acceptance case | Observable outcome |
 | --- | --- |
@@ -657,6 +661,7 @@ Store week mapping as explicit policy. Do not guess when Week 2 begins or which 
 | One 30-day purchase, ambiguous receipt encoding | The ledger retains the source SKU and quantity. Demand remains unresolved until an operator confirms the purchased days or a verified mapping resolves them. |
 | A shared Recipe and a Week-1-only Recipe | The shared Recipe can appear in both test weeks. The Week-1-only Recipe never appears for a Week 2 recipient, even on the same Service Date. |
 | Week 1 Day 3 versus Day 4 | Week eligibility alone does not allow silkie chicken soup on Day 3. Day 4 permits it unless another applicable rule excludes it. |
+| First delivery on the eighth day after birth | The resolver shows Meal Plan Day 1, while the generator selects Week 2. A skip on the preceding date cannot move the Week 2 boundary. |
 | A delivery with an unclassified week or portion rule | The draft identifies the missing rule rather than choosing a week or claiming a prep quantity. |
 
 For the 30- and 40-day cases, start January 4, 2027, and skip Saturday, January 9.
@@ -671,7 +676,7 @@ Keep the original receipt and buyer details local; retain only the verified fiel
 
 Do not change the verified scheduling branch until the receipt representation is understood.
 The next generator leaf can prove week-specific and shared eligibility with synthetic policies.
-Before real-menu validation, confirm the menu-week boundaries and policy for late-plan days up to 40.
+Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
 Keep private order and workbook values out of repository fixtures.
 
 ## Halt Conditions
