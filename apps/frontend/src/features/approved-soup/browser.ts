@@ -1,11 +1,18 @@
+import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import { APPROVED_SOUP_CONTRACT } from "@lodya/core";
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
 import { projectApprovedSoup } from "./view-model.js";
 import { renderApprovedSoup, renderApprovedSoupForm } from "./view.js";
 
 /* v8 ignore start -- Playwright exercises the dated panels against the Local Runtime. */
-export function mountApprovedSoup(root: ParentNode, execute: NetworkExecutor) {
+export function mountApprovedSoup(
+  root: ParentNode,
+  execute: NetworkExecutor,
+  calendar: PlanningCalendar,
+) {
   let active: HTMLDetailsElement | undefined;
+  let changeWeek: (() => void) | undefined;
+  calendar.onChange(() => changeWeek?.());
   let refresh: ((date: string) => void) | undefined;
   for (const panel of root.querySelectorAll<HTMLDetailsElement>("details[data-approved-soup]")) {
     const region = panel.querySelector<HTMLElement>("[data-approved-region]");
@@ -17,6 +24,7 @@ export function mountApprovedSoup(root: ParentNode, execute: NetworkExecutor) {
         if (active === panel) {
           active = undefined;
           refresh = undefined;
+          changeWeek = undefined;
         }
         return;
       }
@@ -36,6 +44,11 @@ export function mountApprovedSoup(root: ParentNode, execute: NetworkExecutor) {
         revision++;
         status.value = "";
         result.replaceChildren();
+      };
+      input.value = calendar.active.from;
+      changeWeek = () => {
+        clear();
+        input.value = calendar.active.from;
       };
       const load = async () => {
         clear();

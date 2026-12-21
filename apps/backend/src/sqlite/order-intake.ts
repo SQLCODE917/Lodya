@@ -56,7 +56,25 @@ export class SqliteOrderIntake implements OrderAppendPort {
     this.writeOrder = createOrderWriter(database);
   }
 
+  lastSync(): number | null {
+    const row = this.database.prepare("SELECT through_ms FROM squarespace_sync WHERE id = 1").get();
+    return row ? Number(row.through_ms) : null;
+  }
+
+  completeSync(through: number): void {
+    this.database
+      .prepare(`
+      INSERT INTO squarespace_sync (id, through_ms) VALUES (1, ?)
+      ON CONFLICT(id) DO UPDATE SET through_ms = MAX(through_ms, excluded.through_ms)
+    `)
+      .run(through);
+  }
+
   archive(body: string): number {
+    const exact = this.database
+      .prepare("SELECT id FROM squarespace_responses WHERE body = ?")
+      .get(body);
+    if (exact) return Number(exact.id);
     return this.transaction(() => {
       const stored = this.database
         .prepare(`

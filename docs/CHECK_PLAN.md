@@ -47,8 +47,9 @@
 - Verify one clean Workbook Seed transaction writes Recipes and Editable Settings.
 - Run Order grouping, Workbook mapping, SQLite, HTTP, table, and private conformance checks.
 - Verify that Order Ledger rows remain read-only after imports.
-- Verify Fetch orders ignores repeated clicks and keystrokes while showing indeterminate progress.
-- Verify success and failure restore the button, including partial results and failed ledger refreshes.
+- Verify one automatic order sync on any landing section with shared progress across navigation.
+- Verify failure and retry preserve saved orders and prevent duplicate requests.
+- Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
 - Run `npx vitest run packages/core/src/order-intake.test.ts apps/backend/src/import-orders.test.ts apps/backend/src/orders/squarespace-order.test.ts`.
 - Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
@@ -56,6 +57,8 @@
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.
 - Verify that credentials and raw fields stay outside logs and the Order Ledger response.
 - Run Customer Meal Plan Day validation, Workbook mapping, SQLite, HTTP, matrix, and private conformance checks.
+- Check the initial planning week, past-week read-only behavior, configuration defaults and overrides, week changes across reports, and reset on reload.
+- Run `npx playwright test weekly-schedule.spec.ts` after building. Check the shared Monday, name selection, saved skips, renumbering and allowance limits.
 - Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.
 - Verify A1 and A2 through the built manual importer and Local Runtime with disposable SQLite.
 - Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.

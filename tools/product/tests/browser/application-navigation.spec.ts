@@ -69,7 +69,10 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await page.goto("/");
 
   const navigation = page.getByRole("navigation", { name: "Workbook sections" });
-  await expect(navigation.getByRole("link")).toHaveCount(11);
+  await expect(navigation.getByRole("link")).toHaveCount(12);
+  await expect(page).toHaveURL(/#week$/);
+  await expect(page.locator("#week")).toBeVisible();
+  await navigation.getByRole("link", { name: "Recipes" }).click();
   await expect(page).toHaveURL(/#recipes$/);
   await expect(navigation.getByRole("link", { name: "Recipes" })).toHaveAttribute(
     "aria-current",
@@ -77,7 +80,7 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   );
   await expect(page.locator("#recipes")).toBeVisible();
   await expect(page.locator("#settings")).toBeHidden();
-  const tableFrame = page.locator("[data-table-frame]").first();
+  const tableFrame = page.locator("#recipes [data-table-frame]").first();
   await expect(tableFrame).toHaveCSS("overflow-x", "auto");
   await expect(tableFrame).toHaveCSS("margin-left", "0px");
   await expect(tableFrame).toHaveCSS("margin-right", "0px");
@@ -87,7 +90,7 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await page.getByRole("textbox", { name: /Chinese name ingredient 1/ }).fill("未保存的粥");
   await navigation.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/#settings$/);
-  await expect(page.getByRole("heading", { name: "Editable Settings" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeFocused();
   await expect(page.locator("#recipes")).toBeHidden();
   await expect(page.locator("#settings")).toBeVisible();
 
@@ -107,8 +110,8 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await expect(page.locator("#orders")).toBeVisible();
 
   await page.goto("/#unknown");
-  await expect(page).toHaveURL(/#recipes$/);
-  await expect(page.locator("#recipes")).toBeVisible();
+  await expect(page).toHaveURL(/#week$/);
+  await expect(page.locator("#week")).toBeVisible();
 });
 
 test("keeps fixed navigation outside the main column at wide and narrow widths", async ({

@@ -1,3 +1,4 @@
+import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import { FREE_TASTINGS_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
@@ -9,6 +10,7 @@ import { projectFreeTastings } from "./view-model.js";
 export async function mountFreeTastings(
   root: ParentNode,
   execute: NetworkExecutor,
+  calendar: PlanningCalendar,
 ): Promise<{ refresh(): Promise<boolean> } | null> {
   const container = root.querySelector<HTMLElement>("#free-tastings-view");
   if (container === null) return null;
@@ -22,14 +24,21 @@ export async function mountFreeTastings(
     render();
   };
   render();
+  calendar.onChange(() => {
+    state = startFreeTastings().state;
+    render();
+  });
   let refreshing = false;
   const refresh = async (): Promise<boolean> => {
     if (refreshing) return false;
     refreshing = true;
+    const week = calendar.active;
     try {
-      dispatch({ type: "loaded", rows: await execute(FREE_TASTINGS_CONTRACT, undefined) });
+      const rows = await execute(FREE_TASTINGS_CONTRACT, week.from);
+      if (week === calendar.active) dispatch({ type: "loaded", rows });
       return true;
     } catch {
+      if (week !== calendar.active) return true;
       dispatch({ type: "failed" });
       return false;
     } finally {

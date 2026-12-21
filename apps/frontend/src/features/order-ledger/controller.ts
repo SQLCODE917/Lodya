@@ -3,7 +3,7 @@ import type { Order, OrderFetchReport } from "@lodya/core";
 export type OrderLedgerState = Readonly<{
   orders: readonly Order[];
   phase: "loading" | "ready" | "failed";
-  intake?: "pending" | { report: OrderFetchReport | null; refreshFailed: boolean };
+  intake?: "pending" | { report: OrderFetchReport | null };
 }>;
 
 export type OrderLedgerAction =
@@ -13,7 +13,6 @@ export type OrderLedgerAction =
   | Readonly<{
       type: "finished";
       report: OrderFetchReport | null;
-      orders: readonly Order[] | null;
     }>;
 
 export const INITIAL_ORDER_LEDGER_STATE: OrderLedgerState = Object.freeze({
@@ -27,16 +26,12 @@ export function reduceOrderLedger(
 ): OrderLedgerState {
   switch (action.type) {
     case "loaded":
-      return { orders: action.orders, phase: "ready" };
+      return { ...state, orders: action.orders, phase: "ready" };
     case "failed":
       return { ...state, phase: "failed" };
     case "fetching":
       return { ...state, intake: "pending" };
     case "finished":
-      return {
-        orders: action.orders ?? state.orders,
-        phase: action.orders === null ? state.phase : "ready",
-        intake: { report: action.report, refreshFailed: action.orders === null },
-      };
+      return { ...state, intake: { report: action.report } };
   }
 }

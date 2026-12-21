@@ -1,6 +1,7 @@
 import type { RequestListener } from "node:http";
 
 import {
+  serviceWeek,
   approveSoupMenu,
   listApprovedSoup,
   type OrderFetchReport,
@@ -20,6 +21,7 @@ import { SqliteMenuPositions } from "./sqlite/menu-assignments.js";
 import { SqliteRecipeCatalog } from "./sqlite/recipe-catalog.js";
 import { SqliteRuntimeState } from "./sqlite/runtime-state.js";
 import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
+import { tastingConfiguration, kitchenDate } from "./runtime-config.js";
 import { WriteQueue } from "./write-queue.js";
 
 export type LodyaApplication = Readonly<{
@@ -33,11 +35,14 @@ export async function openLodyaApplication(
   squarespace: SquarespaceOptions = { apiKey: "" },
   packageRules?: ReadonlyMap<string, PackageRule>,
   soupApprovalEnabled = false,
+  tasting = tastingConfiguration({}),
+  today = kitchenDate(squarespace.timeZone),
 ): Promise<LodyaApplication> {
   const database = await openDatabase(databasePath);
   const writes = new WriteQueue(logger);
   const recipeCatalog = new SqliteRecipeCatalog(database);
-  const editableSettings = new SqliteEditableSettings(database);
+  const currentWeek = () => serviceWeek(today());
+  const editableSettings = new SqliteEditableSettings(database, currentWeek, tasting);
   const orderLedger = new SqliteOrderLedger(database);
   const customerDays = new SqliteCustomerDays(database);
   const menuPositions = new SqliteMenuPositions(database);
@@ -47,11 +52,14 @@ export async function openLodyaApplication(
 
   let activeFetch: Promise<OrderFetchReport> | undefined;
   function fetchPurchases() {
-    activeFetch ??= fetchOrders(new SqliteOrderIntake(database), squarespace, writes).finally(
-      () => {
-        activeFetch = undefined;
-      },
-    );
+    activeFetch ??= fetchOrders(
+      new SqliteOrderIntake(database),
+      squarespace,
+      "incremental",
+      writes,
+    ).finally(() => {
+      activeFetch = undefined;
+    });
     return activeFetch;
   }
 
@@ -78,12 +86,14 @@ export async function openLodyaApplication(
               scheduleReads,
               recipeCatalog,
               approvedSoup,
+              currentWeek().from,
             ),
           ),
         list: (date) => listApprovedSoup(date, approvedSoup),
       },
       logger,
       writes,
+      currentWeek,
     ),
     async close() {
       if (closed) return;

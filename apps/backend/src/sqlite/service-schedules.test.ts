@@ -23,6 +23,7 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
   try {
     using database = await openDatabase(path);
     database.exec(`
+      DROP TABLE squarespace_sync;
       DROP TABLE approved_soup_placements;
       DROP TABLE service_schedules;
       DELETE FROM schema_migrations WHERE version > ${ORDER_INTAKE_SCHEMA_VERSION};
@@ -55,6 +56,61 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
     expect(reopened.prepare("SELECT quantity FROM order_lines WHERE source_row = 2").get()).toEqual(
       { quantity: 1 },
     );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it("matches order-wide names on imported and manual lines without promoting notes or test purchases", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "lodya-aliases-"));
+  try {
+    using db = await openDatabase(join(directory, "test.sqlite"));
+    db.exec(`
+      INSERT INTO orders (order_number,first_source_row,customer_email,first_name,last_name,billing_address,phone,created_on,origin)
+      VALUES ('12',2,'','Primary','Buyer','','','2026-12-21','workbook'),('13',3,'','Manual','Buyer','','','2026-12-21','manual');
+      INSERT INTO order_lines (source_row,order_number,quantity,product_name,sku,recurring_customer_name)
+      VALUES (2,'12',1,'Plan','A',NULL),(3,'13',1,'Plan','B',NULL),(4,'13',1,'Plan','C','Another Person');
+      INSERT INTO squarespace_responses(body) VALUES ('broken');
+    `);
+    const reads = new SqliteScheduleReads(db);
+    const match = (search: string) =>
+      reads.discover({ search, page: 0, status: "all", selectedLineId: null }).lines;
+    expect(match("parent")).toHaveLength(0);
+    db.prepare("INSERT INTO squarespace_responses(body) VALUES (?)").run(
+      JSON.stringify({
+        result: [
+          {
+            id: "archived",
+            orderNumber: 12,
+            billingAddress: { firstName: "Paying", lastName: "Parent" },
+            shippingAddress: { firstName: "Receiving", lastName: "Family" },
+            formSubmission: [{ label: "姓名", value: "包子" }],
+            lineItems: [
+              {
+                customizations: [
+                  { label: "Recipient Name", value: "Ada  Chan" },
+                  { label: "Notes", value: "Private" },
+                ],
+              },
+            ],
+          },
+          { id: "test", orderNumber: 12, testmode: true, customerName: "Private" },
+          { id: "manual", orderNumber: 13, customerName: "Private" },
+        ],
+      }),
+    );
+    for (const name of ["parent", "receiving family", "包子", "ada chan", "primary buyer"])
+      expect(match(name).map((line) => line.lineId)).toEqual([2]);
+    expect(match("private")).toEqual([]);
+    expect(match("another person")).toHaveLength(2);
+    expect(match("manual buyer")).toHaveLength(2);
+    const store = new SqliteServiceSchedules(db);
+    const schedule = { ...proposed, customerId: "order-line:2" };
+    expect(store.save(schedule, null, "Ada Chan")).toBe(true);
+    expect(store.save({ ...schedule, customerId: "orphan" }, null, "Another Person")).toBe(false);
+    expect(db.prepare("SELECT display_name FROM customers").all()).toEqual([
+      { display_name: "Ada Chan" },
+    ]);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

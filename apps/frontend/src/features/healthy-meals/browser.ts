@@ -1,3 +1,4 @@
+import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import { HEALTHY_MEALS_CONTRACT } from "@lodya/core";
 
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
@@ -9,6 +10,7 @@ import { projectHealthyMeals } from "./view-model.js";
 export async function mountHealthyMeals(
   root: ParentNode,
   execute: NetworkExecutor,
+  calendar: PlanningCalendar,
 ): Promise<{ refresh(): Promise<boolean> } | null> {
   const container = root.querySelector<HTMLElement>("#healthy-meals-view");
   if (container === null) return null;
@@ -22,14 +24,21 @@ export async function mountHealthyMeals(
     render();
   };
   render();
+  calendar.onChange(() => {
+    state = startHealthyMeals().state;
+    render();
+  });
   let refreshing = false;
   const refresh = async (): Promise<boolean> => {
     if (refreshing) return false;
     refreshing = true;
+    const week = calendar.active;
     try {
-      dispatch({ type: "loaded", rows: await execute(HEALTHY_MEALS_CONTRACT, undefined) });
+      const rows = await execute(HEALTHY_MEALS_CONTRACT, week.from);
+      if (week === calendar.active) dispatch({ type: "loaded", rows });
       return true;
     } catch {
+      if (week !== calendar.active) return true;
       dispatch({ type: "failed" });
       return false;
     } finally {

@@ -1,4 +1,10 @@
-import { ConfigurationRequiredError, type EditableSettingsPort } from "./editable-settings.js";
+import {
+  planningHeaders,
+  parsePlanningWeek,
+  settingsForWeek,
+  ConfigurationRequiredError,
+  type EditableSettingsPort,
+} from "./editable-settings.js";
 import {
   contractFailure,
   parseResponseStatus,
@@ -22,11 +28,13 @@ export type HealthyMealRow = Readonly<{
 export async function deriveHealthyMeals(
   orderLedger: OrderLedgerPort,
   editableSettings: EditableSettingsPort,
+  monday?: string,
 ): Promise<readonly HealthyMealRow[]> {
   const orders = await orderLedger.list();
   if (orders.length === 0) return [];
-  const settings = await editableSettings.load();
-  if (settings === null) throw new ConfigurationRequiredError();
+  const stored = await editableSettings.load();
+  if (stored === null) throw new ConfigurationRequiredError();
+  const settings = settingsForWeek(stored, monday);
   const skus = new Set(settings.healthyMealSkus);
   return orders
     .flatMap((order) => {
@@ -126,40 +134,42 @@ function jsonType(headers: Readonly<Record<string, string>>): boolean {
 
 const PATH = "/api/healthy-meals";
 
-export const HEALTHY_MEALS_CONTRACT: FirstPartyNetworkContract<void, readonly HealthyMealRow[]> =
-  Object.freeze({
+export const HEALTHY_MEALS_CONTRACT: FirstPartyNetworkContract<
+  string | undefined,
+  readonly HealthyMealRow[]
+> = Object.freeze({
+  method: "GET",
+  path: PATH,
+  allowedMethods: Object.freeze(["GET", "HEAD"]),
+  encodeRequest: (monday: string | undefined) => ({
     method: "GET",
     path: PATH,
-    allowedMethods: Object.freeze(["GET", "HEAD"]),
-    encodeRequest: () => ({
-      method: "GET",
-      path: PATH,
-      headers: { accept: "application/json" },
-      body: "",
-    }),
-    parseRequest(request) {
-      if (request.path !== PATH)
-        return contractFailure("ROUTE_NOT_FOUND", "The Healthy Meals path is invalid.");
-      if (!this.allowedMethods.includes(request.method))
-        return contractFailure("METHOD_NOT_ALLOWED", "The Healthy Meals method is invalid.");
-      if (request.body)
-        return contractFailure("BODY_NOT_ALLOWED", "The Healthy Meals body must be empty.");
-      return { ok: true, value: undefined };
-    },
-    encodeResponse: (value) => ({
-      status: 200,
-      headers: { "content-type": "application/json; charset=utf-8" },
-      body: `${JSON.stringify(value)}\n`,
-    }),
-    parseResponse(response) {
-      const status = parseResponseStatus(response, [200]);
-      if (!status.ok) return status;
-      if (!jsonType(response.headers))
-        return contractFailure("INVALID_RESPONSE", "The Healthy Meals response is invalid.");
-      const parsed = parse(response.body);
-      if (!parsed.ok) return parsed;
-      return Array.isArray(parsed.value) && parsed.value.every(isHealthyMealRow)
-        ? { ok: true, value: parsed.value }
-        : contractFailure("INVALID_RESPONSE", "The Healthy Meals body has an invalid shape.");
-    },
-  });
+    headers: planningHeaders(monday),
+    body: "",
+  }),
+  parseRequest(request) {
+    if (request.path !== PATH)
+      return contractFailure("ROUTE_NOT_FOUND", "The Healthy Meals path is invalid.");
+    if (!this.allowedMethods.includes(request.method))
+      return contractFailure("METHOD_NOT_ALLOWED", "The Healthy Meals method is invalid.");
+    if (request.body)
+      return contractFailure("BODY_NOT_ALLOWED", "The Healthy Meals body must be empty.");
+    return parsePlanningWeek(request.headers);
+  },
+  encodeResponse: (value) => ({
+    status: 200,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    body: `${JSON.stringify(value)}\n`,
+  }),
+  parseResponse(response) {
+    const status = parseResponseStatus(response, [200]);
+    if (!status.ok) return status;
+    if (!jsonType(response.headers))
+      return contractFailure("INVALID_RESPONSE", "The Healthy Meals response is invalid.");
+    const parsed = parse(response.body);
+    if (!parsed.ok) return parsed;
+    return Array.isArray(parsed.value) && parsed.value.every(isHealthyMealRow)
+      ? { ok: true, value: parsed.value }
+      : contractFailure("INVALID_RESPONSE", "The Healthy Meals body has an invalid shape.");
+  },
+});

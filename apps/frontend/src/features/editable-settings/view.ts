@@ -7,5 +7,10 @@ export function renderEditableSettings(vm: EditableSettingsViewModel): string {
   if (vm.phase === "loading") return "<p>Loading Editable Settings…</p>";
   if (vm.phase === "failed") return '<p role="alert">Unable to load Editable Settings.</p>';
   if (vm.rows.length === 0) return renderEmptyState("No Editable Settings are available.");
-  return `${renderEditStatus()}${renderTableFrame({ caption: "Workbook settings", headings: ["Setting", "Value"], rows: vm.rows.map((row) => `<tr data-record-row="settings"><th scope="row">${escapeHtml(row.label)}</th>${renderEditableCell(row.cell)}</tr>`) })}`;
+  const configured =
+    vm.tasting?.map(
+      ({ label, sku }) =>
+        `<tr><th scope="row">${escapeHtml(label)}</th><td><code>${escapeHtml(sku)}</code></td></tr>`,
+    ) ?? [];
+  return `${renderTableFrame({ caption: "Order filters", headings: ["Setting", "Value"], rows: [...configured, ...vm.rows.map((row) => `<tr data-record-row="settings"><th scope="row">${escapeHtml(row.label)}</th>${renderEditableCell(row.cell)}</tr>`)] })}${renderEditStatus()}`;
 }

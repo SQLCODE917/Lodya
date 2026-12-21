@@ -31,3 +31,15 @@ export function lodyaRuntimeConfiguration(
     port,
   };
 }
+
+export function tastingConfiguration(environment: NodeJS.ProcessEnv) {
+  return {
+    freeTastingSku: environment.LODYA_FREE_TASTING_SKU?.trim() || "SQ6072850",
+    oneDayTastingSku: environment.LODYA_ONE_DAY_TASTING_SKU?.trim() || "SQ5664035",
+  };
+}
+
+export function kitchenDate(timeZone = "America/New_York") {
+  const calendar = new Intl.DateTimeFormat("sv-SE", { timeZone });
+  return () => calendar.format(new Date());
+}

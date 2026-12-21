@@ -1,3 +1,4 @@
+import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import {
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
@@ -24,6 +25,7 @@ import {
 export async function mountServiceScheduling(
   root: ParentNode,
   execute: NetworkExecutor,
+  calendar: PlanningCalendar,
   onSaved: (revisionChanged: boolean) => void,
 ) {
   const container = root.querySelector<HTMLElement>("#service-scheduling-view");
@@ -69,6 +71,8 @@ export async function mountServiceScheduling(
   };
   const renderEditor = () => {
     editor.innerHTML = renderScheduleEditor(projectScheduleEditor(state, page.lines));
+    const start = editor.querySelector<HTMLInputElement>('[name="start"]');
+    if (start && !start.value) start.min = calendar.current.from;
     updateAllocation();
   };
   const showPage = async (index: number, rebuild = false): Promise<boolean> => {
@@ -134,9 +138,26 @@ export async function mountServiceScheduling(
     }
   };
 
+  let demandRequest = 0;
+  function setWeek(week: DemandRange) {
+    demandRequest++;
+    for (const key of ["from", "through"] as const) {
+      const field = filter?.querySelector<HTMLInputElement>(`[name="${key}"]`);
+      if (field) field.value = week[key];
+    }
+    range = null;
+    demand = { customers: [], lines: [], demand: [] };
+    if (demandStatus) demandStatus.value = "";
+    renderTables();
+    if (!dirty) renderEditor();
+  }
+  setWeek(calendar.active);
+  calendar.onChange(setWeek);
   const loadDemand = async (requestedRange: DemandRange): Promise<boolean> => {
     try {
+      const request = ++demandRequest;
       const result = await execute(SERVICE_PREVIEW_CONTRACT, requestedRange);
+      if (request !== demandRequest) return false;
       if (result.outcome === "rejected") {
         demandStatus.value = result.reason;
         return false;

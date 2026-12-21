@@ -7,11 +7,11 @@ The Workbook Seed supplies a fixed list of purchases.
 A manual Order represents an in-person purchase.
 A response represents the complete body of a successful Squarespace Orders request.
 
-1. The Kitchen User fetches Orders or supplies a manual Order.
+1. Lodya starts a sync on application load. The Kitchen User can also import a manual Order.
 2. Backend stores each response before it maps purchases from Squarespace.
 3. Core validates the same Order fields for either source.
 4. SQLite appends new purchases and preserves existing purchases.
-5. The Orders page shows import counts and refreshes the Order Ledger after a fetch.
+5. The application shows sync progress and refreshes affected views.
 
 ## Goals
 
@@ -23,21 +23,26 @@ A response represents the complete body of a successful Squarespace Orders reque
 
 ### Backend
 
-- BE-01. Backend requests all pages from the Squarespace Orders endpoint with a private API key.
+- BE-01. Backend reads all pages on the first sync and every full command-line import.
+  Later browser loads request the modification window since the last complete sync.
+  A five-minute overlap protects boundary timestamps and a cursor continues the same window.
 - BE-02. Backend maps purchased items and delivery fields using the kitchen's form labels.
 - BE-03. Backend accepts manual purchases without vendor credentials or vendor fields.
 - BE-04. Backend reports counts and positions of failures without printing private values.
-- BE-05. Backend checks every purchase on each fetch, including pages already in the archive.
+- BE-05. Backend checks every returned purchase, including pages already in the archive.
+  Only a completed fetch without rejected purchases advances the SQLite checkpoint.
+  Use the start time so changes during pagination remain eligible on the next load.
 - BE-06. Backend shares one running fetch across concurrent requests in the same runtime.
 - BE-07. Backend queues each page write and keeps network waits outside the Write Queue.
 
 ### Frontend
 
-- FE-01. Orders disables Fetch orders immediately and shows indeterminate progress through the ledger refresh.
-  Orders ignores repeat activations and restores the button after success or failure.
-- FE-02. Orders shows counts, warnings, rejected purchases and interruptions.
-- FE-03. Orders refreshes after each attempt and preserves visible rows if the refresh fails.
-- FE-04. Healthy Meals and Free Tastings refresh when selected after the fetch.
+- FE-01. Every application load starts one background sync regardless of the initial section.
+  Section changes preserve the shared indeterminate progress and never start a sync.
+- FE-02. The application shows counts, warnings and failures and allows one retry at a time.
+- FE-03. Orders reads the ledger on demand and preserves visible rows if a refresh fails.
+- FE-04. Added purchases invalidate Service Scheduling, Healthy Meals and Free Tastings.
+  A lost response also requires a refresh because the import can have committed.
 
 ### Core
 
@@ -92,12 +97,12 @@ New Order Lines take successive ledger positions after existing Workbook rows.
 
 ## APIs / Interfaces
 
-The Kitchen User selects Fetch orders on Orders or runs a local import command.
+The app starts a sync at startup or on retry. The operator can also run a full import command.
 The browser sends an empty JSON object to `POST /api/orders/fetch`.
 Backend returns counts and diagnostics, including any interruption after a partial import.
 Backend keeps vendor credentials and raw responses private.
 The existing Order Ledger query exposes only the kitchen fields.
-The Squarespace adapter follows the [Orders API](https://developers.squarespace.com/commerce-apis/v1/orders).
+The Squarespace adapter follows the [Orders API](https://developers.squarespace.com/commerce-apis/orders).
 The manual adapter reads one JSON file with a stable receipt number and nested Order Lines.
 The Kitchen User provides a first name and UTC timestamp.
 The adapter accepts optional contact and delivery details.

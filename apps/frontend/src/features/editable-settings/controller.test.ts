@@ -9,19 +9,21 @@ const settings: EditableSettings = {
   planningDateTo: "2026-01-07",
 };
 describe("Settings cell actions", () => {
-  it("maps multiline SKUs, empty lists, and dates without changing other fields", () => {
+  it("only accepts edits to Healthy Meal SKUs", () => {
     expect(changeSettingsCell(settings, "healthyMealSkus", "ONE\r\nTWO").healthyMealSkus).toEqual([
       "ONE",
       "TWO",
     ]);
-    expect(changeSettingsCell(settings, "freeTastingSkus", "").freeTastingSkus).toEqual([]);
-    expect(changeSettingsCell(settings, "planningDateFrom", "2026-02-01")).toEqual({
-      ...settings,
-      planningDateFrom: "2026-02-01",
-    });
-    expect(changeSettingsCell(settings, "planningDateTo", "2026-02-07").planningDateTo).toBe(
-      "2026-02-07",
-    );
+    for (const key of [
+      "freeTastingSkus",
+      "oneDayTastingSkus",
+      "planningDateFrom",
+      "planningDateTo",
+    ])
+      expect(changeSettingsCell(settings, key, "override")).toBe(settings);
+    expect(
+      changeSettingsCell({ ...settings, healthyMealSkus: ["A"] }, "healthyMealSkus", ""),
+    ).toEqual(settings);
   });
   it("deduplicates unchanged and unknown fields", () => {
     expect(changeSettingsCell(settings, "freeTastingSkus", "FREE")).toBe(settings);

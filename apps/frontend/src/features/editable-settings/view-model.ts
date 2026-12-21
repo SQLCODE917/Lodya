@@ -3,6 +3,7 @@ import { recordStatus, type RecordEdit } from "../../shared/editing/record-state
 import type { EditableCell } from "../../shared/presentation/editable-cell.js";
 export type EditableSettingsViewModel = Readonly<{
   phase: "loading" | "ready" | "failed";
+  tasting?: readonly { label: string; sku: string }[];
   rows: readonly Readonly<{ label: string; cell: EditableCell }>[];
 }>;
 export function projectEditableSettings(
@@ -12,41 +13,24 @@ export function projectEditableSettings(
   const state = states[0];
   if (state === undefined) return { phase, rows: [] };
   const settings = state.record;
-  const skuFields = [
-    ["freeTastingSkus", "Free Tastings"],
-    ["oneDayTastingSkus", "1-Day Tasting"],
-    ["healthyMealSkus", "Healthy Meals"],
-  ] as const;
-  const dateFields = [
-    ["planningDateFrom", "Planning date from"],
-    ["planningDateTo", "Planning date to"],
-  ] as const;
   return {
     phase,
+    tasting: [
+      { label: "Free Tasting SKU", sku: settings.freeTastingSkus[0] ?? "" },
+      { label: "1-Day Tasting SKU", sku: settings.oneDayTastingSkus[0] ?? "" },
+    ],
     rows: [
-      ...skuFields.map(([key, label]) => ({
-        label,
+      {
+        label: "Healthy Meal SKUs",
         cell: {
           recordKey: "settings",
-          key,
-          label: `${label} SKUs`,
-          value: settings[key].join("\n"),
-          kind: "multiline" as const,
+          key: "healthyMealSkus",
+          label: "Healthy Meal SKUs",
+          value: settings.healthyMealSkus.join("\n"),
+          kind: "multiline",
           status: recordStatus(state),
         },
-      })),
-      ...dateFields.map(([key, label]) => ({
-        label,
-        cell: {
-          recordKey: "settings",
-          key,
-          label,
-          value: settings[key],
-          kind: "date" as const,
-          required: true,
-          status: recordStatus(state),
-        },
-      })),
+      },
     ],
   };
 }

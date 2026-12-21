@@ -9,6 +9,7 @@ import {
 describe("Application Navigation Controller", () => {
   it("owns the ordered section identifiers and labels", () => {
     expect(APPLICATION_SECTIONS).toEqual([
+      { id: "week", label: "Weekly schedule" },
       { id: "status", label: "Status" },
       { id: "recipes", label: "Recipes" },
       { id: "settings", label: "Settings" },
@@ -23,9 +24,9 @@ describe("Application Navigation Controller", () => {
     ]);
   });
 
-  it("defaults empty and unknown fragments to Recipes", () => {
-    expect(createApplicationNavigationState("")).toEqual({ selected: "recipes" });
-    expect(createApplicationNavigationState("#unknown")).toEqual({ selected: "recipes" });
+  it("defaults empty and unknown fragments to Weekly schedule", () => {
+    expect(createApplicationNavigationState("")).toEqual({ selected: "week" });
+    expect(createApplicationNavigationState("#unknown")).toEqual({ selected: "week" });
   });
 
   it("selects known fragments during initialization and navigation", () => {

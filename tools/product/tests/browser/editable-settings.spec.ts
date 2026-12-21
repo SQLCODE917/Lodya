@@ -46,7 +46,7 @@ async function seededSettings() {
 
 async function mockSettings(page: Page) {
   let stored = await seededSettings();
-  const requests: EditableSettings[] = [];
+  const requests: Pick<EditableSettings, "healthyMealSkus">[] = [];
   const list = LOAD_SETTINGS_CONTRACT.encodeResponse({ state: "available", settings: stored });
   await page.route(`**${LOAD_SETTINGS_CONTRACT.path}`, (route) =>
     route.fulfill({ status: list.status, headers: list.headers, body: list.body }),
@@ -78,7 +78,7 @@ async function mockSettings(page: Page) {
     });
   });
   await page.goto("/#settings");
-  await expect(page.getByRole("table", { name: "Workbook settings" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Order filters" })).toBeVisible();
   return { requests };
 }
 async function edit(page: Page, key: string, value: string) {
@@ -89,27 +89,15 @@ async function edit(page: Page, key: string, value: string) {
   await input.press("Enter");
 }
 
-test("edits every Settings field and repairs a cross-field date failure", async ({ page }) => {
+test("shows configured tasting SKUs and sends only Healthy Meal edits", async ({ page }) => {
   const { requests } = await mockSettings(page);
-  await edit(page, "freeTastingSkus", "FREE-NEW\nFREE-SECOND");
-  await edit(page, "oneDayTastingSkus", "ONE-NEW");
+  const settings = page.locator("#settings");
+  await expect(settings.locator("code")).toHaveText(["FREE-SEED", "ONE-SEED"]);
+  await expect(settings.locator('[type="date"]')).toHaveCount(0);
+  await expect(settings.locator("[data-edit-cell]")).toHaveCount(1);
   await edit(page, "healthyMealSkus", "HEALTHY-NEW");
-  await edit(page, "planningDateFrom", "2026-02-01");
-  await expect(page.locator("#editable-settings-view [data-edit-message]")).toContainText(
-    "on or after",
-  );
-  await edit(page, "planningDateTo", "2026-02-08");
-  await expect(page.locator("#editable-settings-view [data-edit-message]")).toHaveText(
-    "All changes saved.",
-  );
-  expect(requests.at(-1)).toEqual({
-    freeTastingSkus: ["FREE-NEW", "FREE-SECOND"],
-    oneDayTastingSkus: ["ONE-NEW"],
-    healthyMealSkus: ["HEALTHY-NEW"],
-    planningDateFrom: "2026-02-01",
-    planningDateTo: "2026-02-08",
-  });
-  expect(requests).toHaveLength(5);
+  await expect(settings.locator("[data-edit-message]")).toHaveText("All changes saved.");
+  expect(requests).toEqual([{ healthyMealSkus: ["HEALTHY-NEW"] }]);
   await expect(page.getByRole("button", { name: "Save Editable Settings" })).toHaveCount(0);
 });
 

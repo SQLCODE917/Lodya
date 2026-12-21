@@ -216,6 +216,12 @@ export function bindEditableCells(
         values.set(element, cell.value);
         const draft = drafts.get(element);
         if (draft !== undefined && draftChanged(draft)) continue;
+        // A schedule edit can move the day under a focused, untouched cell.
+        if (active?.cell === element && active.input.value !== cell.value) {
+          active.input.value = cell.value;
+          drafts.set(element, beginDraft(cell.value));
+          active.input.select();
+        }
         if (previous.status !== (cell.status ?? "saved"))
           element.dataset.saveState = cell.status ?? "saved";
         if (previous.label !== cell.label) {

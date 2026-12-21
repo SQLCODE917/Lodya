@@ -4,10 +4,7 @@ export function changeSettingsCell(
   field: string,
   value: string,
 ): EditableSettings {
-  if (field === "planningDateFrom" || field === "planningDateTo")
-    return settings[field] === value ? settings : { ...settings, [field]: value };
-  if (field !== "freeTastingSkus" && field !== "oneDayTastingSkus" && field !== "healthyMealSkus")
-    return settings;
+  if (field !== "healthyMealSkus") return settings;
   const values = value === "" ? [] : value.replaceAll("\r", "").split("\n");
   return JSON.stringify(settings[field]) === JSON.stringify(values)
     ? settings

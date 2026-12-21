@@ -12,7 +12,11 @@ export type ServiceSchedule = Readonly<{
 }>;
 
 export type SaveServiceSchedule = Omit<ServiceSchedule, "revision"> &
-  Readonly<{ expectedRevision: number | null; allocationConfirmed?: true }>;
+  Readonly<{
+    expectedRevision: number | null;
+    allocationConfirmed?: true;
+    orderRecipient?: string;
+  }>;
 
 export type SaveServiceScheduleResult =
   | Readonly<{ outcome: "saved"; schedule: ServiceSchedule }>
@@ -26,12 +30,21 @@ export type ScheduleLine = Readonly<{
   lineId: number;
   orderNumber: string;
   orderName: string;
+  otherNames?: readonly string[];
   sku: string;
   productName: string;
   quantity: number;
   entitlement: EntitlementDecision;
   schedule: ServiceSchedule | null;
 }>;
+
+export function orderNames(line: ScheduleLine) {
+  return [line.orderName, ...(line.otherNames ?? [])].filter(Boolean);
+}
+
+export function orderRecipientId(lineId: number) {
+  return `order-line:${lineId}`;
+}
 
 export type DemandRow = Readonly<{
   date: string;
@@ -52,7 +65,11 @@ export type ServicePreviewResult =
   | Readonly<{ outcome: "rejected"; reason: string }>;
 
 export interface ServiceSchedulePort {
-  save(schedule: ServiceSchedule, expectedRevision: number | null): boolean;
+  save(
+    schedule: ServiceSchedule,
+    expectedRevision: number | null,
+    orderRecipient?: string,
+  ): boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -81,13 +98,34 @@ function sameSchedule(previous: ServiceSchedule, values: Omit<ServiceSchedule, "
   );
 }
 
+export const PAST_WEEK = "Previous weeks are read-only. Choose the current week or a future week.";
+
+function changesHistory(
+  previous: ServiceSchedule | null,
+  next: Omit<ServiceSchedule, "revision">,
+  monday: string,
+) {
+  if (next.firstServiceDate >= monday && (!previous || previous.firstServiceDate >= monday))
+    return false;
+  if (
+    !previous ||
+    next.firstServiceDate !== previous.firstServiceDate ||
+    next.customerId !== previous.customerId ||
+    next.deliveryAllowance !== previous.deliveryAllowance
+  )
+    return true;
+  const past = (dates: readonly string[]) => dates.filter((date) => date < monday).join(",");
+  return past(previous.skippedDates) !== past(next.skippedDates);
+}
+
 export async function saveServiceSchedule(
   command: SaveServiceSchedule,
   reads: Pick<ScheduleReadPort, "exact">,
   customers: Pick<CustomerDaysPort, "find">,
   schedules: ServiceSchedulePort,
+  currentMonday?: string,
 ): Promise<SaveServiceScheduleResult> {
-  const { expectedRevision, allocationConfirmed, ...values } = command;
+  const { expectedRevision, allocationConfirmed, orderRecipient, ...values } = command;
   const { lineId, customerId, firstServiceDate, deliveryAllowance, skippedDates } = values;
   const reject = (reason: string): SaveServiceScheduleResult => ({ outcome: "rejected", reason });
   if (!validServiceDate(firstServiceDate) || weekday(dateNumber(firstServiceDate)) === 0) {
@@ -113,16 +151,26 @@ export async function saveServiceSchedule(
   });
   if (decision.status === "rejected" || decision.status === "payment")
     return reject(decision.reason);
-  if ((await customers.find(customerId)) === null) return reject("Choose an existing Customer.");
+  if (orderRecipient !== undefined) {
+    if (
+      expectedRevision !== null ||
+      customerId !== orderRecipientId(lineId) ||
+      !orderNames(line).includes(orderRecipient)
+    )
+      return reject("Choose a recipient name from this Order.");
+  } else if ((await customers.find(customerId)) === null)
+    return reject("Choose an existing Customer.");
 
   const normalized = { ...values, skippedDates: [...new Set(skippedDates)].sort() };
   const previous = line.schedule;
+  if (currentMonday && changesHistory(previous, normalized, currentMonday))
+    return reject(PAST_WEEK);
   if (previous !== null && sameSchedule(previous, normalized)) {
     return { outcome: "saved", schedule: previous };
   }
   if ((previous?.revision ?? null) !== expectedRevision) return reject(STALE_SCHEDULE);
   const schedule = { ...normalized, revision: (expectedRevision ?? 0) + 1 };
-  return schedules.save(schedule, expectedRevision)
+  return schedules.save(schedule, expectedRevision, orderRecipient)
     ? { outcome: "saved", schedule }
     : reject(STALE_SCHEDULE);
 }
@@ -227,7 +275,10 @@ export async function discoverScheduleLines(
   customers: Pick<CustomerDaysPort, "list">,
   reads: Pick<ScheduleReadPort, "discover">,
 ): Promise<ScheduleDiscovery> {
-  const found = reads.discover({ ...query, search: query.search.trim().toLowerCase() });
+  const found = reads.discover({
+    ...query,
+    search: query.search.trim().replace(/\s+/g, " ").toLowerCase(),
+  });
   return { ...found, customers: await scheduleCustomers(customers) };
 }
 

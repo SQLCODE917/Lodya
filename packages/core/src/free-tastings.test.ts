@@ -143,7 +143,9 @@ describe("Free Tastings contract", () => {
   it("round trips ordered rows", async () => {
     const [orders, editableSettings] = ports([order()]);
     const rows = await deriveFreeTastings(orders, editableSettings);
-    expect(FREE_TASTINGS_CONTRACT.parseRequest(FREE_TASTINGS_CONTRACT.encodeRequest())).toEqual({
+    expect(
+      FREE_TASTINGS_CONTRACT.parseRequest(FREE_TASTINGS_CONTRACT.encodeRequest(undefined)),
+    ).toEqual({
       ok: true,
       value: undefined,
     });
@@ -157,7 +159,7 @@ describe("Free Tastings contract", () => {
   });
 
   it("rejects malformed syntax, fields, and primitive values", () => {
-    const request = FREE_TASTINGS_CONTRACT.encodeRequest();
+    const request = FREE_TASTINGS_CONTRACT.encodeRequest(undefined);
     for (const invalid of [
       { ...request, path: "/wrong" },
       { ...request, method: "POST" },

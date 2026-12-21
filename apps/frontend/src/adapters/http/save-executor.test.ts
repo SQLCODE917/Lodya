@@ -12,22 +12,14 @@ describe("Save Executor", () => {
     const save = createSaveExecutor(execute, createSaveSession("page"));
     await expect(
       save(UPDATE_SETTINGS_CONTRACT, {
-        freeTastingSkus: [],
-        oneDayTastingSkus: [],
         healthyMealSkus: [],
-        planningDateFrom: "2026-01-01",
-        planningDateTo: "2026-01-07",
       }),
     ).rejects.toThrow("does not match");
   });
   it("shares increasing page sequences across workflow executors through Core codecs", async () => {
     const sequences: number[] = [];
     const record = {
-      freeTastingSkus: [],
-      oneDayTastingSkus: [],
       healthyMealSkus: [],
-      planningDateFrom: "2026-01-01",
-      planningDateTo: "2026-01-07",
     };
     const execute = createFetchExecutor(async (_path, init) => {
       const parsed = UPDATE_SETTINGS_CONTRACT.parseRequest({

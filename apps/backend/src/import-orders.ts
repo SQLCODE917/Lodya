@@ -25,10 +25,14 @@ export async function runOrderImport(
     try {
       const store = new SqliteOrderIntake(database);
       if (source === "squarespace") {
-        const report = await fetchOrders(store, {
-          ...squarespaceConfiguration(environment),
-          request,
-        });
+        const report = await fetchOrders(
+          store,
+          {
+            ...squarespaceConfiguration(environment),
+            request,
+          },
+          "full",
+        );
         if (report.failure) throw new OrderInputError(report.failure);
         log(JSON.stringify(report));
         return report.errors.length ? 1 : 0;

@@ -6,7 +6,7 @@ Status: Complete.
 
 The visible Workbook `FreeTastings` sheet selects Order Lines for kitchen review.
 
-The sheet treats the first editable Free Tasting SKU as the Active Free Tasting SKU.
+The workbook uses the first Free Tasting SKU. Lodya supplies the configured Free Tasting SKU in that position.
 
 The sheet filters each Order Line Free Tasting Delivery Date through the inclusive planning range.
 

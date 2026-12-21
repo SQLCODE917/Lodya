@@ -2,28 +2,10 @@ import {
   validateEditableSettings,
   type EditableSettings,
   type EditableSettingsPort,
+  type DemandRange,
 } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
-
-type SettingsRow = Readonly<{
-  planning_date_from: string;
-  planning_date_to: string;
-}>;
-
-type SkuRow = Readonly<{
-  category: "free_tasting" | "healthy_meal" | "one_day_tasting";
-  position: number;
-  sku: string;
-}>;
-
-export class SettingsNotInitializedError extends Error {
-  readonly code = "SETTINGS_NOT_INITIALIZED";
-
-  constructor() {
-    super("Editable Settings have not been initialized.");
-    this.name = "SettingsNotInitializedError";
-  }
-}
+import type { tastingConfiguration } from "../runtime-config.js";
 
 export class MalformedStoredSettingsError extends Error {
   readonly code = "MALFORMED_STORED_SETTINGS";
@@ -34,60 +16,39 @@ export class MalformedStoredSettingsError extends Error {
   }
 }
 
-export function mapSettingsRows(row: SettingsRow, skuRows: readonly SkuRow[]): EditableSettings {
-  const values = (category: SkuRow["category"]) =>
-    skuRows
-      .filter((skuRow) => skuRow.category === category)
-      .sort((left, right) => left.position - right.position)
-      .map(({ sku }) => sku);
-  const candidate: EditableSettings = {
-    freeTastingSkus: values("free_tasting"),
-    oneDayTastingSkus: values("one_day_tasting"),
-    healthyMealSkus: values("healthy_meal"),
-    planningDateFrom: row.planning_date_from,
-    planningDateTo: row.planning_date_to,
-  };
-  const validation = validateEditableSettings(candidate);
-  if (!validation.ok) throw new MalformedStoredSettingsError();
-  return validation.settings;
-}
-
 export class SqliteEditableSettings implements EditableSettingsPort {
-  constructor(private readonly database: DatabaseSync) {}
+  constructor(
+    private readonly database: DatabaseSync,
+    private readonly currentWeek: () => DemandRange,
+    private readonly tasting: ReturnType<typeof tastingConfiguration>,
+  ) {}
 
-  load(): EditableSettings | null {
-    const row = this.database
-      .prepare("SELECT planning_date_from, planning_date_to FROM editable_settings WHERE id = 1")
-      .get() as SettingsRow | undefined;
-    if (row === undefined) return null;
-    const skuRows = this.database
-      .prepare("SELECT category, position, sku FROM setting_skus ORDER BY category, position")
-      .all() as unknown as SkuRow[];
-    return mapSettingsRows(row, skuRows);
+  load(): EditableSettings {
+    const week = this.currentWeek();
+    const rows = this.database
+      .prepare("SELECT sku FROM setting_skus WHERE category='healthy_meal' ORDER BY position")
+      .all();
+    const validation = validateEditableSettings({
+      freeTastingSkus: [this.tasting.freeTastingSku],
+      oneDayTastingSkus: [this.tasting.oneDayTastingSku],
+      healthyMealSkus: rows.map((row) => String(row.sku)),
+      planningDateFrom: week.from,
+      planningDateTo: week.through,
+    });
+    if (!validation.ok) throw new MalformedStoredSettingsError();
+    return validation.settings;
   }
 
-  replace(settings: EditableSettings): void {
+  replace({ healthyMealSkus }: Pick<EditableSettings, "healthyMealSkus">): void {
     this.database.exec("BEGIN IMMEDIATE");
     try {
-      const result = this.database
-        .prepare(
-          "UPDATE editable_settings SET planning_date_from = ?, planning_date_to = ? WHERE id = 1",
-        )
-        .run(settings.planningDateFrom, settings.planningDateTo);
-      if (result.changes !== 1) throw new SettingsNotInitializedError();
-      this.database.prepare("DELETE FROM setting_skus").run();
-      const insertSku = this.database.prepare(
-        "INSERT INTO setting_skus (category, position, sku) VALUES (?, ?, ?)",
+      this.database.prepare("DELETE FROM setting_skus WHERE category='healthy_meal'").run();
+      const insert = this.database.prepare(
+        "INSERT INTO setting_skus (category, position, sku) VALUES ('healthy_meal', ?, ?)",
       );
-      for (const [category, values] of [
-        ["free_tasting", settings.freeTastingSkus],
-        ["one_day_tasting", settings.oneDayTastingSkus],
-        ["healthy_meal", settings.healthyMealSkus],
-      ] as const) {
-        values.forEach((sku, position) => {
-          insertSku.run(category, position, sku);
-        });
-      }
+      healthyMealSkus.forEach((sku, position) => {
+        insert.run(position, sku);
+      });
       this.database.exec("COMMIT");
     } catch (error) {
       this.database.exec("ROLLBACK");

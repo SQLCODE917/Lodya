@@ -12,7 +12,13 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
+The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the weekly home screen.
+The kitchen edits confirmed Service Schedules directly through Dated Demand.
+The active Planning Week starts on the current kitchen Monday at application load.
+Selecting a current or future week updates the inclusive Monday-to-Monday planning range throughout the application.
+An earlier week is read-only and leaves the active Planning Week unchanged.
+The [Settings contract](2026-10-14-inline-settings-integration.md) owns runtime SKU configuration and planning filters.
+The Workbook's undated Customer Days matrix remains separate for parity.
 [Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
 The [Approved Dated Soup](2026-12-21-approved-dated-soup.md) TDD is the active implementation leaf.
 Ferro verified Service Schedule Entitlement at `29b35cbddf131756264dd5408977076984e388b0`.
@@ -170,7 +176,7 @@ Lodya will preserve Workbook behavior without copying every sheet into one table
 
 | Workbook area | MVP treatment |
 | --- | --- |
-| `Enum` | Editable SKU and planning-date settings |
+| `Enum` | Workbook SKU and date snapshot, including the initial Healthy Meal SKU list |
 | `Recipes` | Canonical Recipe and Recipe Component records |
 | `Orders` | Seeded Order and Order Line records |
 | `Input` | Editable Menu Assignment table |
@@ -197,7 +203,7 @@ Order customer details remain Order snapshots.
 ## MVP Outcomes
 
 - A local seed command can initialize Lodya from the operational Workbook export.
-- The Kitchen User can maintain SKU and planning-date settings.
+- The Kitchen User can maintain Healthy Meal SKUs and select a planning week.
 - The Kitchen User can maintain Recipes and Recipe Components in a semantic table.
 - The Kitchen User can maintain Customers and their Meal Plan Days in a semantic table.
 - The Kitchen User can review imported Orders and Order Lines in a semantic table.
@@ -240,7 +246,7 @@ Each seed-expansion slice extends the unified Workbook Seed transaction.
 | 1. Workbook Recipe Seed | Complete | Slice 0 | The operator initializes Recipes and Recipe Components from the private Workbook. | Seed tests and private conformance prove exact Recipe grouping, diagnostics, and atomic SQLite writes. |
 | 2. Shared Network Contract Foundation | Complete | Slice 1 | The Kitchen User sees runtime status through one Core-owned contract used by Backend and Frontend. | Contract tests prove shared request and response parsing, while browser and boundary tests reject integration drift. |
 | 3. Recipe Catalog | Complete | Slice 2 | The Kitchen User reads and edits Recipes and Recipe Components in semantic tables. | Browser and persistence tests prove explicit saves, translations, components, and missing-translation warnings. |
-| 4. Editable Settings | Complete | Slice 3 | The Kitchen User edits SKU filters and planning dates without editing source code. | Seed and browser tests prove every accepted `Enum` setting remains editable and persists in SQLite. |
+| 4. Editable Settings | Complete | Slice 3 | The Kitchen User edits Healthy Meal filters and selects planning dates in Weekly schedule. | The workbook seed preserves imported values. Runtime dates and tasting SKUs follow the Settings contract. |
 | 5. Order Ledger | Complete | Slice 4 | The Kitchen User reviews seeded Orders and Order Lines without manual Order entry. | Seed and browser tests prove Workbook Order values remain readable as Order snapshots. |
 | 6. Customer Meal Plan Days | Complete | Slice 5 | The Kitchen User edits each Customer's optional Meal Plan Day for each Planning Day. | Core, SQLite, browser, restart, seed, and private Workbook tests prove skipped days, nonsequential Meal Plan Days, and overlapping display names remain representable. |
 | 7. Menu Assignments | Complete | Slice 6 | The Kitchen User edits dishes and Display Groups in a Customer-by-day table. | Core, seed, SQLite, browser, restart, and private Workbook tests prove exact `Input` values, optional Recipe links, display order, and missing-Recipe warnings. |
@@ -263,13 +269,16 @@ Planner work starts after Slice 12 provides evidence from the implemented domain
 ## Order intake after Workbook Parity
 
 The Kitchen User can append Squarespace and in-person Orders to the same local Order Ledger.
-The Kitchen User can fetch Squarespace Orders from the Orders page or the command line.
+Each browser load starts one background Squarespace sync across all sections.
+The app shows shared progress and keeps local work available.
+After a complete import, startup requests changes since the previous successful sync.
+The command line retains a full import.
 Both entry points use the same Backend importer.
 Backend keeps complete Squarespace responses in SQLite before it maps Orders.
 Only the normalized Order and Order Lines feed kitchen views.
 Manual entry writes an Order directly.
 Overlapping imports preserve earlier purchases and append each new purchase once.
-The local application requires a network connection only for an explicit Squarespace fetch.
+Without a connection or key the kitchen can still use the local ledger.
 
 ## MVP Exclusions
 

@@ -73,12 +73,20 @@ export async function approveSoupMenu(
   reads: Pick<ScheduleReadPort, "candidates" | "exact">,
   recipes: Pick<RecipeCatalogPort, "list">,
   store: ApprovedSoupPort,
+  currentMonday?: string,
 ): Promise<ApproveSoupResult> {
   const reject = (reason: string): ApproveSoupResult => ({ outcome: "rejected", reason });
   if (!approvalEnabled)
     return reject("Soup approval needs a confirmed local mapping to prep portions.");
   const { query, review } = command;
-  const current = await previewSoupMenu(query, customers, reads, recipes, approvalEnabled);
+  const current = await previewSoupMenu(
+    query,
+    customers,
+    reads,
+    recipes,
+    approvalEnabled,
+    currentMonday,
+  );
   if (current.outcome === "rejected") return current;
   if (current.outcome !== "pair" || current.approval === undefined)
     return reject("Review a complete pair with one jointly eligible Soup and confirmed portions.");

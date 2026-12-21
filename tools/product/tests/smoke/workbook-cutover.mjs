@@ -152,7 +152,14 @@ try {
     find: () => null,
     replace: () => undefined,
   };
-  const settingsPort = { load: () => expectedSeed.settings, replace: () => undefined };
+  const activeSettings = {
+    ...expectedSeed.settings,
+    freeTastingSkus: ["SQ6072850"],
+    oneDayTastingSkus: ["SQ5664035"],
+    planningDateFrom: "2026-12-21",
+    planningDateTo: "2026-12-28",
+  };
+  const settingsPort = { load: () => activeSettings, replace: () => undefined };
   const orderPort = { list: () => expectedSeed.orders };
   const customerPort = {
     list: () => expectedSeed.customers,
@@ -165,12 +172,17 @@ try {
     replace: () => undefined,
   };
 
-  runtime = await startLodyaRuntime({ databasePath, host: "127.0.0.1", port: 0 });
+  runtime = await startLodyaRuntime({
+    databasePath,
+    today: () => "2026-12-24",
+    host: "127.0.0.1",
+    port: 0,
+  });
   assert.deepEqual(await request(RUNTIME_STATUS_CONTRACT), RUNTIME_STATUS);
   assert.deepEqual(await request(LIST_RECIPES_CONTRACT), await listRecipeCatalog(recipePort));
   assert.deepEqual(await request(LOAD_SETTINGS_CONTRACT), {
     state: "available",
-    settings: expectedSeed.settings,
+    settings: activeSettings,
   });
   assert.deepEqual(await request(ORDER_LEDGER_CONTRACT), await listOrderLedger(orderPort));
   assert.deepEqual(await request(LIST_CUSTOMERS_CONTRACT), await listCustomerDays(customerPort));

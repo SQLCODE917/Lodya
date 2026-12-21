@@ -331,7 +331,22 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  margin-block-end: 0.75rem;
+  margin-inline: 1rem;
+  padding: 0.65rem 1rem;
+  background: #e5eee1;
+  color: #23452e;
+  font-size: 0.93rem;
+}
+
+.application [data-order-fetch]:has(progress:not([hidden])) {
+  position: sticky;
+  inset-block-start: 4.25rem;
+  z-index: 9;
+}
+
+.application [data-order-fetch][data-attention] {
+  background: #fff2d9;
+  color: #694207;
 }
 
 .application [data-order-fetch] button {
@@ -350,7 +365,10 @@
 }
 
 .application [data-order-feedback] {
-  display: grid;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   flex: 1 1 18rem;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -363,6 +381,10 @@
 .application [data-order-feedback] progress {
   width: min(100%, 17rem);
   accent-color: #315b3d;
+}
+
+.application #order-fetch-details:empty {
+  display: none;
 }
 
 .application #order-fetch-details summary {
@@ -402,7 +424,7 @@
     inset-block-start: 2rem;
     inset-inline-start: 0.5rem;
     inset-inline-end: auto;
-    width: 7.5rem;
+    width: 8.25rem;
     max-height: calc(100vh - 4rem);
     overflow-x: hidden;
     overflow-y: auto;
@@ -412,14 +434,282 @@
   .application [aria-label="Workbook sections"] ul {
     display: grid;
     width: auto;
+    padding: 0.3rem;
   }
 
   .application [aria-label="Workbook sections"] a {
     white-space: normal;
+    padding: 0.48rem 0.24rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
   }
 
+  .application [data-order-fetch]:has(progress:not([hidden])) {
+    inset-block-start: 0;
+  }
+
+  .application [data-order-fetch],
   .application header,
   .application main {
     margin-inline: 9rem 1rem;
+  }
+}
+
+.application [data-week-bar],
+.application [data-week-controls],
+.application [data-week-search],
+.application [data-week-add] fieldset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+.application [data-week-bar],
+.application [data-week-search] {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.application [data-week-bar] h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.application [data-week-controls] button,
+.application [data-week-search] button {
+  background: white;
+  color: #315b3d;
+  border: 1px solid #bacbbe;
+  border-radius: 0.35rem;
+}
+.application [data-week-controls] button:hover,
+.application [data-week-search] button:hover {
+  background: #e3efe7;
+}
+.application [data-week-controls] button:not(:last-child) {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.application [data-week-range] {
+  text-align: center;
+  color: #284a32;
+  font-size: 1.1rem;
+}
+.application [data-week-search] input {
+  max-width: 24rem;
+  flex: 1 1 14rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.35rem;
+  border: 1px solid #9dab9e;
+}
+.application [data-week-search] a {
+  margin-left: auto;
+  color: #315b3d;
+  font-size: 0.9rem;
+}
+.application [data-week-results] {
+  max-height: 17rem;
+  overflow: auto;
+}
+.application [data-week-results] [data-line] {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  background: white;
+  color: #234932;
+  border: 1px solid #d8ded7;
+  gap: 0.65rem;
+}
+.application [data-week-results] [data-line]:enabled:hover {
+  background: #edf5ed;
+}
+.application [data-week-results] button:disabled {
+  cursor: default;
+  color: #666;
+}
+.application [id="week"] small {
+  display: block;
+  font-size: 0.77rem;
+  color: #526354;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.application [data-week-add] fieldset {
+  margin: 0;
+  align-items: end;
+  gap: 1rem;
+  border-color: #bbc9bd;
+  background: #f4f7f2;
+  padding: 1rem;
+}
+.application [data-week-add] select {
+  max-width: 100%;
+  margin: 0;
+}
+.application [data-week-add] input[type="checkbox"] {
+  width: auto;
+  min-width: 0;
+  min-height: 0;
+}
+.application [data-week-message]:not(:empty) {
+  display: block;
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+.application [data-week-grid] [data-table-frame] {
+  margin: 0.5rem 0;
+}
+.application [data-week-grid] table {
+  table-layout: fixed;
+  min-width: 52rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-top: 1px solid #cbd6cd;
+  border-right: 1px solid #cbd6cd;
+  font-variant-numeric: tabular-nums;
+}
+.application [data-week-grid] caption {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.application [data-week-grid] :is(th, td) {
+  vertical-align: middle;
+  padding: 0.35rem;
+  text-align: center;
+  line-height: 1.4;
+  white-space: normal;
+  border: 0;
+  border-bottom: 1px solid #cbd6cd;
+  border-left: 1px solid #cbd6cd;
+  background: #fff;
+}
+.application [data-week-grid] th:first-child {
+  width: 20%;
+  position: sticky;
+  left: 0;
+  text-align: left;
+  z-index: 1;
+  padding-inline: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.application [data-week-grid] thead th {
+  white-space: pre-line;
+  font-size: 0.85rem;
+  color: #365441;
+  background: #ebf1eb;
+  padding-block: 0.75rem;
+}
+.application [data-week-grid] thead th[aria-current="date"] {
+  background: #315b3d;
+  color: white;
+}
+.application [data-week-grid] tbody td:nth-child(8) {
+  background: #eeefec;
+}
+.application [data-week-grid] tbody tr:hover :is(th, [data-edit-cell]) {
+  background: #f4f8f1;
+}
+.application [data-week-grid] [data-edit-cell]:hover {
+  outline: 1px solid #548965;
+}
+.application [data-week-grid] [data-cell-content] {
+  height: auto;
+  min-height: 1.4em;
+}
+.application [data-week-grid] [data-edit-cell] input {
+  text-align: center;
+}
+.application [data-week-help] {
+  color: #526354;
+  font-size: 0.88rem;
+  margin: 0.75rem 0 0;
+}
+@media (max-width: 42rem) {
+  .application [id="week"] {
+    padding: 0.75rem;
+  }
+  .application [data-week-controls] {
+    gap: 0.25rem;
+  }
+  .application [data-week-controls] button {
+    padding-inline: 0.5rem;
+  }
+  .application [data-week-range] {
+    font-size: 0.95rem;
+    flex: 1;
+  }
+  .application [data-week-search] a {
+    margin: 0;
+  }
+  .application [data-week-grid] th:first-child {
+    width: 8.5rem;
+    padding-inline: 0.5rem;
+  }
+  .application [data-week-grid] thead th {
+    font-size: 0.78rem;
+    padding-inline: 0.1rem;
+  }
+}
+.application [data-planning-label] {
+  display: flex;
+  gap: 0.65rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.application [data-planning-label] a {
+  color: #315b3d;
+}
+.application [data-week-history] {
+  margin: 0;
+  color: #694207;
+  background: #fff2d9;
+  padding: 0.65rem;
+}
+.application [id="editable-settings-view"] {
+  max-width: 44rem;
+}
+.application [id="editable-settings-view"] [data-table-frame] table {
+  min-width: 0;
+}
+.application [id="editable-settings-view"] th {
+  width: 40%;
+}
+.application [id="editable-settings-view"] code {
+  overflow-wrap: anywhere;
+}
+
+.application [id="editable-settings-view"] [data-edit-cell] {
+  white-space: normal;
+  background: white;
+}
+.application [id="editable-settings-view"] [data-cell-value] {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.application [id="editable-settings-view"] [data-cell-value]:empty::before {
+  content: "Enter one SKU per line";
+  color: #596b5f;
+  font-size: 0.9rem;
+}
+.application [id="editable-settings-view"] [data-edit-status] {
+  font-size: 0.9rem;
+  color: #425c47;
+}
+@media (max-width: 42rem) {
+  .application [id="settings"] {
+    padding: 0.75rem;
+  }
+  .application [data-planning-label] {
+    gap: 0.25rem 0.6rem;
+  }
+  .application [data-planning-label] strong {
+    flex-basis: 100%;
+  }
+  .application [id="editable-settings-view"] [data-edit-cell] > textarea {
+    min-width: 0;
   }
 }

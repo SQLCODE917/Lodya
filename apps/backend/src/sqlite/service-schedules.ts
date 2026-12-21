@@ -26,7 +26,31 @@ export function mapSchedule(row: ScheduleRow): ServiceSchedule {
 export class SqliteServiceSchedules implements ServiceSchedulePort {
   constructor(private readonly database: DatabaseSync) {}
 
-  save(schedule: ServiceSchedule, expectedRevision: number | null): boolean {
+  save(
+    schedule: ServiceSchedule,
+    expectedRevision: number | null,
+    orderRecipient?: string,
+  ): boolean {
+    if (orderRecipient === undefined) return this.write(schedule, expectedRevision);
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const inserted = this.database
+        .prepare(`
+        INSERT INTO customers (customer_id, display_name, first_source_row)
+        SELECT ?, ?, COALESCE(MAX(first_source_row), 1) + 1 FROM customers
+        WHERE true ON CONFLICT(customer_id) DO NOTHING
+      `)
+        .run(schedule.customerId, orderRecipient);
+      const saved = inserted.changes === 1 && this.write(schedule, expectedRevision);
+      this.database.exec(saved ? "COMMIT" : "ROLLBACK");
+      return saved;
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  private write(schedule: ServiceSchedule, expectedRevision: number | null): boolean {
     const values = [
       schedule.customerId,
       schedule.firstServiceDate,

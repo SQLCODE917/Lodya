@@ -8,7 +8,7 @@ import { readSettingsSheet } from "../../../../apps/backend/dist/workbook/read-s
 import { LOAD_SETTINGS_CONTRACT, seedWorkbook } from "../../../../packages/core/dist/index.js";
 import type { EditableSettings } from "../../../../packages/core/dist/index.js";
 
-test("renders private Workbook settings without tracked scenario output", async ({ page }) => {
+test("renders private Order filters without tracked scenario output", async ({ page }) => {
   const workbookPath = resolve(".local/seed/lodya-workbook.xlsx");
   await access(workbookPath);
   const [recipeRows, sourceSettings] = await Promise.all([
@@ -29,17 +29,13 @@ test("renders private Workbook settings without tracked scenario output", async 
 
   await page.goto("/#settings");
 
-  await expect(page.getByRole("table", { name: "Workbook settings" })).toBeVisible();
-  const values = {
-    freeTastingSkus: settings.freeTastingSkus.join("\n"),
-    oneDayTastingSkus: settings.oneDayTastingSkus.join("\n"),
-    healthyMealSkus: settings.healthyMealSkus.join("\n"),
-    planningDateFrom: settings.planningDateFrom,
-    planningDateTo: settings.planningDateTo,
-  };
-  for (const [field, value] of Object.entries(values)) {
-    await expect(
-      page.locator(`#editable-settings-view [data-field-key="${field}"] [data-cell-value]`),
-    ).toHaveText(value);
-  }
+  await expect(page.getByRole("table", { name: "Order filters" })).toBeVisible();
+  await expect(page.locator("#editable-settings-view code")).toHaveText([
+    settings.freeTastingSkus[0] ?? "",
+    settings.oneDayTastingSkus[0] ?? "",
+  ]);
+  await expect(
+    page.locator('#editable-settings-view [data-field-key="healthyMealSkus"] [data-cell-value]'),
+  ).toHaveText(settings.healthyMealSkus.join("\n"));
+  await expect(page.locator("#editable-settings-view [data-edit-cell]")).toHaveCount(1);
 });

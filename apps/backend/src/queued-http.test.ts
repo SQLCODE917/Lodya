@@ -152,6 +152,7 @@ describe("Queued HTTP writes", () => {
       },
       logger,
       writes,
+      () => ({ from: "2026-12-21", through: "2026-12-28" }),
     );
     const runtime = await startHttpListener({
       handler,
@@ -184,7 +185,7 @@ describe("Queued HTTP writes", () => {
       const first = send(UPDATE_RECIPE_CONTRACT, recipe);
       await expect.poll(() => events.length).toBe(1);
       const others = [
-        send(UPDATE_SETTINGS_CONTRACT, initial.settings),
+        send(UPDATE_SETTINGS_CONTRACT, { healthyMealSkus: initial.settings.healthyMealSkus }),
         send(UPDATE_CUSTOMER_CONTRACT, customer),
         send(UPDATE_MENU_POSITION_CONTRACT, menu),
       ];

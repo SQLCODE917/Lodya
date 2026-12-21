@@ -671,3 +671,61 @@ it("imports distinct purchases and payments and grants only verified service day
     await runtime.close();
   }
 });
+
+it("resumes the last complete Squarespace window across restarts and partial failures", async () => {
+  const urls: URL[] = [];
+  const page = (result: unknown[], nextPageCursor?: string) =>
+    Response.json({ result, pagination: { hasNextPage: !!nextPageCursor, nextPageCursor } });
+  const replies = [
+    page([remote(20)]),
+    page([remote(21)], "next"),
+    new Response("", { status: 503 }),
+    page([remote(21), { id: "invalid" }]),
+    page([remote(21), remote(22)]),
+    page([]),
+  ];
+  const request: typeof fetch = async (input) => {
+    urls.push(new URL(String(input)));
+    const reply = replies.shift();
+    if (!reply) throw Error("Unexpected page");
+    return reply;
+  };
+  async function sync() {
+    const runtime = await startLodyaRuntime({
+      databasePath: dbPath,
+      port: 0,
+      webRoot: dir,
+      squarespace: { apiKey: key, request },
+    });
+    try {
+      const command = FETCH_ORDERS_CONTRACT.encodeRequest();
+      return await (await fetch(runtime.origin + command.path, command)).json();
+    } finally {
+      await runtime.close();
+    }
+  }
+  const before = Date.now();
+  expect(await sync()).toMatchObject({ added: 1 });
+  const after = Date.now();
+  expect(await sync()).toMatchObject({ added: 1, failure: "Squarespace HTTP 503 on page 2" });
+  expect(await sync()).toMatchObject({
+    existing: 1,
+    errors: [expect.stringContaining("orderNumber")],
+  });
+  expect(await sync()).toMatchObject({ added: 1, existing: 1, errors: [] });
+  expect(await sync()).toMatchObject({ added: 0 });
+  expect(urls[0]?.search).toBe("");
+  expect(urls[2]?.search).toBe("?cursor=next");
+  const lower = (index: number) => Date.parse(urls[index]?.searchParams.get("modifiedAfter") ?? "");
+  const upper = (index: number) =>
+    Date.parse(urls[index]?.searchParams.get("modifiedBefore") ?? "");
+  expect(lower(1)).toBeGreaterThanOrEqual(before - 300000);
+  expect(lower(1)).toBeLessThanOrEqual(after - 300000);
+  expect(upper(1)).toBeGreaterThanOrEqual(after);
+  expect(lower(3)).toBe(lower(1));
+  expect(lower(4)).toBe(lower(1));
+  expect(lower(5)).toBe(upper(4) - 300000);
+  const full = vi.fn<typeof fetch>().mockResolvedValueOnce(page([remote(20)]));
+  expect(await run(["squarespace"], full)).toBe(0);
+  expect(new URL(String(full.mock.calls[0]?.[0])).search).toBe("");
+});

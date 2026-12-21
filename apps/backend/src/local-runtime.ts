@@ -1,3 +1,4 @@
+import type { tastingConfiguration } from "./runtime-config.js";
 import type { PackageRule } from "@lodya/core";
 import { access, readFile } from "node:fs/promises";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
@@ -37,6 +38,8 @@ export type StartLodyaRuntimeOptions = Readonly<{
   squarespace?: SquarespaceOptions;
   packageRules?: ReadonlyMap<string, PackageRule>;
   soupApprovalEnabled?: boolean;
+  tasting?: ReturnType<typeof tastingConfiguration>;
+  today?: () => string;
 }>;
 
 export type LodyaRuntime = LodyaHttpRuntime;
@@ -177,6 +180,8 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
       options.squarespace,
       options.packageRules,
       options.soupApprovalEnabled,
+      options.tasting,
+      options.today,
     );
   } catch (error) {
     throw new LodyaStartupError(options.databasePath, { cause: error });

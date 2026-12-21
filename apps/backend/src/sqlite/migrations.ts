@@ -14,6 +14,7 @@ export const MENU_SCHEMA_VERSION = 5;
 export const ORDER_INTAKE_SCHEMA_VERSION = 6;
 export const SERVICE_SCHEDULE_SCHEMA_VERSION = 7;
 export const APPROVED_SOUP_SCHEMA_VERSION = 8;
+export const ORDER_SYNC_SCHEMA_VERSION = 9;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -191,6 +192,16 @@ const MIGRATIONS: readonly Migration[] = [
         menu_week INTEGER NOT NULL CHECK (menu_week IN (1, 2)),
         review_basis TEXT NOT NULL CHECK (json_valid(review_basis)),
         PRIMARY KEY (service_date, customer_id, slot)
+      ) STRICT;
+    `,
+  },
+  {
+    version: ORDER_SYNC_SCHEMA_VERSION,
+    name: "squarespace_sync",
+    sql: `
+      CREATE TABLE squarespace_sync (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        through_ms INTEGER NOT NULL CHECK (through_ms > 0)
       ) STRICT;
     `,
   },

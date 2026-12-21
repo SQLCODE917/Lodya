@@ -137,6 +137,7 @@ try {
       "service_schedules",
       "setting_skus",
       "squarespace_responses",
+      "squarespace_sync",
     ],
   );
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM recipes").get().count, 0);

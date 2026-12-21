@@ -2,7 +2,7 @@ import { type EditableSettings, updateEditableSettings } from "@lodya/core";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { SqliteEditableSettings, SettingsNotInitializedError } from "./editable-settings.js";
+import { SqliteEditableSettings } from "./editable-settings.js";
 import { runMigrations } from "./migrations.js";
 
 const SETTINGS: EditableSettings = {
@@ -30,7 +30,14 @@ function openSettings(initialized = true) {
     insert.run("healthy_meal", 0, "HEALTHY-A");
   }
   databases.push(database);
-  return { database, settings: new SqliteEditableSettings(database) };
+  return {
+    database,
+    settings: new SqliteEditableSettings(
+      database,
+      () => ({ from: "2026-12-21", through: "2026-12-28" }),
+      { freeTastingSku: "FREE-CONFIG", oneDayTastingSku: "ONE-CONFIG" },
+    ),
+  };
 }
 
 afterEach(() => {
@@ -38,28 +45,36 @@ afterEach(() => {
 });
 
 describe("SqliteEditableSettings", () => {
-  it("maps ordered rows and replaces all settings transactionally", async () => {
-    const { settings } = openSettings();
-    expect(settings.load()).toEqual(SETTINGS);
-    const changed = {
-      ...SETTINGS,
-      freeTastingSkus: ["FREE-NEW", "FREE-SECOND"],
-      planningDateTo: "2026-01-08",
-    };
-    await expect(updateEditableSettings(changed, settings)).resolves.toEqual({
+  const active = {
+    ...SETTINGS,
+    freeTastingSkus: ["FREE-CONFIG"],
+    oneDayTastingSkus: ["ONE-CONFIG"],
+    planningDateFrom: "2026-12-21",
+    planningDateTo: "2026-12-28",
+  };
+  it("loads current dates and configuration while preserving workbook data on healthy SKU edits", async () => {
+    const { database, settings } = openSettings();
+    expect(settings.load()).toEqual(active);
+    const changed = { ...active, healthyMealSkus: ["NEW"] };
+    await expect(updateEditableSettings({ healthyMealSkus: ["NEW"] }, settings)).resolves.toEqual({
       outcome: "updated",
       settings: changed,
     });
     expect(settings.load()).toEqual(changed);
+    expect(database.prepare("SELECT planning_date_from FROM editable_settings").get()).toEqual({
+      planning_date_from: SETTINGS.planningDateFrom,
+    });
+    expect(
+      database.prepare("SELECT sku FROM setting_skus WHERE category='free_tasting'").get(),
+    ).toEqual({ sku: "FREE" });
   });
-
-  it("returns an empty read and rejects a replacement when settings are absent", () => {
+  it("works without seeding a workbook", () => {
     const { settings } = openSettings(false);
-    expect(settings.load()).toBeNull();
-    expect(() => settings.replace(SETTINGS)).toThrowError(SettingsNotInitializedError);
+    expect(settings.load()).toEqual({ ...active, healthyMealSkus: [] });
+    settings.replace(SETTINGS);
+    expect(settings.load()).toEqual(active);
   });
-
-  it("rolls back the date and SKU replacement after a write failure", () => {
+  it("rolls back the healthy SKU replacement after a write failure", () => {
     const { database, settings } = openSettings();
     database.exec(`
       CREATE TRIGGER reject_setting_sku
@@ -72,12 +87,14 @@ describe("SqliteEditableSettings", () => {
     expect(() => settings.replace({ ...SETTINGS, healthyMealSkus: ["REJECT"] })).toThrow(
       /injected settings failure/,
     );
-    expect(settings.load()).toEqual(SETTINGS);
+    expect(settings.load()).toEqual(active);
   });
 
   it("rejects malformed deterministic stored settings", () => {
     const { database, settings } = openSettings();
-    database.prepare("UPDATE editable_settings SET planning_date_from = 'bad'").run();
+    database
+      .prepare("UPDATE setting_skus SET sku=' ' WHERE category='healthy_meal' AND position=0")
+      .run();
     expect(() => settings.load()).toThrow("Stored Editable Settings are invalid.");
   });
 });

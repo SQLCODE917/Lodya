@@ -1,3 +1,4 @@
+import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import {
   APPROVE_SOUP_CONTRACT,
   LIST_RECIPES_CONTRACT,
@@ -26,6 +27,7 @@ export function mountSoupMenuPreview(
   root: ParentNode,
   execute: NetworkExecutor,
   onApproved: (date: string) => void,
+  calendar: PlanningCalendar,
 ) {
   const container = root.querySelector<HTMLElement>("#soup-menu-preview-view");
   if (container === null) return () => {};
@@ -46,6 +48,15 @@ export function mountSoupMenuPreview(
     const submit = formRegion.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submit) submit.disabled = false;
   };
+  const setWeek = () => {
+    const date = formRegion.querySelector<HTMLInputElement>('[name="date"]');
+    if (date) {
+      invalidate();
+      date.min = calendar.current.from;
+      date.value = calendar.active.from;
+    }
+  };
+  calendar.onChange(setWeek);
   const searchRequests = new WeakMap<HTMLInputElement, number>();
   formRegion.addEventListener("input", async (event) => {
     const input = event.target;
@@ -113,6 +124,7 @@ export function mountSoupMenuPreview(
       ]);
       if (request !== revision) return;
       formRegion.innerHTML = renderSoupForm(projectSoupOptions(service.lines, catalog));
+      setWeek();
       status.value = "";
     } catch {
       if (request === revision)

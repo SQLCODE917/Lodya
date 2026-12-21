@@ -12,7 +12,37 @@
       <h1>Lodya</h1>
     </header>
     <nav id="application-navigation" aria-label="Workbook sections"></nav>
+    <aside data-order-fetch aria-label="Squarespace order sync">
+      <div data-order-feedback>
+        <output aria-live="polite"><span id="order-fetch-status">Fetching orders from Squarespace…</span></output>
+        <progress id="order-fetch-progress" aria-labelledby="order-fetch-status"></progress>
+      </div>
+      <button type="button" id="retry-order-sync" hidden disabled>Retry order sync</button>
+      <div id="order-fetch-details"></div>
+    </aside>
     <main>
+      <section id="week" data-application-section aria-labelledby="week-heading">
+        <div data-week-bar>
+          <h2 id="week-heading" tabindex="-1">Weekly schedule</h2>
+          <div data-week-controls>
+            <button type="button" data-step="-1" aria-label="Previous week">‹</button>
+            <strong data-week-range aria-live="polite"></strong>
+            <button type="button" data-step="1" aria-label="Next week">›</button>
+            <button type="button" data-step="0">Today</button>
+          </div>
+        </div>
+        <div data-week-search>
+          <input type="search" aria-label="Find a customer or order" placeholder="Find a customer or order number…" autocomplete="off">
+          <p data-week-history hidden>Read-only history. Planning stays on <strong data-planning-week></strong>.</p>
+          <button type="button" data-cancel hidden>Cancel</button>
+          <a href="#service-scheduling">Schedule details &amp; soup preview</a>
+        </div>
+        <div data-week-results></div>
+        <form data-week-add></form>
+        <div data-week-grid></div>
+        <output data-week-message aria-live="polite"></output>
+        <p data-week-help>Clear a cell to skip a delivery. Enter a meal day to move the start date. Sundays are closed.</p>
+      </section>
       <section id="status" data-application-section aria-labelledby="baseline-heading" hidden>
         <h2 id="baseline-heading" tabindex="-1">Workbook migration</h2>
         <p>The local runtime is ready for spreadsheet-parity work.</p>
@@ -21,7 +51,7 @@
           <output id="runtime-status" aria-live="polite">Checking…</output>
         </p>
       </section>
-      <section id="recipes" data-application-section aria-labelledby="recipe-catalog-heading">
+      <section id="recipes" data-application-section aria-labelledby="recipe-catalog-heading" hidden>
         <h2 id="recipe-catalog-heading" tabindex="-1">Recipe Catalog</h2>
         <p>Review and edit the Recipes imported from the Workbook.</p>
         <article id="recipe-catalog-view" aria-busy="true">
@@ -34,29 +64,21 @@
         aria-labelledby="editable-settings-heading"
         hidden
       >
-        <h2 id="editable-settings-heading" tabindex="-1">Editable Settings</h2>
-        <p>Maintain SKU filters and the inclusive planning date range.</p>
+        <h2 id="editable-settings-heading" tabindex="-1">Settings</h2>
+        <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
         <article id="editable-settings-view" aria-busy="true">
           <p>Loading Editable Settings…</p>
         </article>
       </section>
       <section id="orders" data-application-section aria-labelledby="order-ledger-heading" hidden>
         <h2 id="order-ledger-heading" tabindex="-1">Order Ledger</h2>
-        <div data-order-fetch>
-          <button type="button" id="fetch-orders" disabled>Fetch orders from Squarespace</button>
-          <div data-order-feedback>
-            <output aria-live="polite"><span id="order-fetch-status"></span></output>
-            <progress id="order-fetch-progress" aria-labelledby="order-fetch-status" hidden></progress>
-          </div>
-        </div>
-        <div id="order-fetch-details"></div>
         <article id="order-ledger-view" aria-busy="true">
           <p>Loading Orders…</p>
         </article>
       </section>
       <section id="service-scheduling" data-application-section aria-labelledby="service-scheduling-heading" hidden>
         <h2 id="service-scheduling-heading" tabindex="-1">Service Scheduling</h2>
-        <p>Link an Order Line to its recipient and preview deliveries by date.</p>
+        <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
         <article id="soup-menu-preview-view"></article>
         <article id="service-scheduling-view"></article>
       </section>
@@ -123,7 +145,7 @@
         hidden
       >
         <h2 id="healthy-meals-heading" tabindex="-1">Healthy Meals</h2>
-        <p>Review Order Lines selected by the Healthy Meal SKUs and planning date range.</p>
+        <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
         <article id="healthy-meals-view" aria-busy="true">
           <p>Loading Healthy Meals…</p>
         </article>
@@ -135,7 +157,7 @@
         hidden
       >
         <h2 id="free-tastings-heading" tabindex="-1">Free Tastings</h2>
-        <p>Review Order Lines selected by the active Free Tasting SKU and planning date range.</p>
+        <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
         <article id="free-tastings-view" aria-busy="true">
           <p>Loading Free Tastings…</p>
         </article>

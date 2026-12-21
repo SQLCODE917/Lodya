@@ -28,7 +28,7 @@ Navigation uses native fragment links and browser Back and Forward behavior.
 
 The selected link uses `aria-current="page"`.
 
-An empty or unknown fragment selects Recipes.
+An empty or unknown fragment selects Weekly schedule.
 
 Unselected sections remain mounted in the DOM with the `hidden` attribute.
 

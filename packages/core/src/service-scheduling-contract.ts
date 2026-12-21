@@ -54,7 +54,13 @@ const scheduleFields = {
 };
 
 function isSaveCommand(value: unknown): value is SaveServiceSchedule {
-  const checks = { ...scheduleFields, expectedRevision: optional(positiveInteger) };
+  const checks = {
+    ...scheduleFields,
+    expectedRevision: optional(positiveInteger),
+    ...(value && typeof value === "object" && "orderRecipient" in value
+      ? { orderRecipient: text }
+      : {}),
+  };
   return (
     fields(value, checks) ||
     fields(value, { ...checks, allocationConfirmed: (confirmed) => confirmed === true })
@@ -139,6 +145,9 @@ function isScheduleLine(value: unknown): value is ScheduleLine {
     lineId: positiveInteger,
     orderNumber: text,
     orderName: text,
+    ...(value && typeof value === "object" && "otherNames" in value
+      ? { otherNames: list(text) }
+      : {}),
     sku: text,
     productName: text,
     quantity: positiveInteger,

@@ -94,15 +94,23 @@ function fixture() {
     weekOneRecipeKeys: [shared.sourceKey],
     weekTwoRecipeKeys: [shared.sourceKey],
   };
-  const preview = (input: SoupMenuPairQuery, enabled = true) =>
-    previewSoupMenu(input, customers, reads, catalog, enabled);
+  const preview = (input: SoupMenuPairQuery, enabled = true, currentMonday?: string) =>
+    previewSoupMenu(input, customers, reads, catalog, enabled, currentMonday);
 
   return {
     query,
     preview,
     alternate: alternate.sourceKey,
-    approve: (input: SoupMenuPairQuery, review: string, enabled = true) =>
-      approveSoupMenu({ query: input, review }, enabled, customers, reads, catalog, store),
+    approve: (input: SoupMenuPairQuery, review: string, enabled = true, currentMonday?: string) =>
+      approveSoupMenu(
+        { query: input, review },
+        enabled,
+        customers,
+        reads,
+        catalog,
+        store,
+        currentMonday,
+      ),
     snapshot: () => listApprovedSoup(date, store),
   };
 }
@@ -228,4 +236,16 @@ it("validates the approval and dated placement contracts, including prep units",
       }),
     ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_RESPONSE" } });
   }
+});
+
+it("blocks a historical draft and a previously reviewed draft submitted after the week closes", async () => {
+  const { query, preview, approve, snapshot } = fixture();
+  const review = await reviewFrom(preview(query));
+  const denied = {
+    outcome: "rejected",
+    reason: "Previous weeks are read-only. Choose the current week or a future week.",
+  };
+  await expect(preview(query, true, "2027-01-11")).resolves.toEqual(denied);
+  await expect(approve(query, review, true, "2027-01-11")).resolves.toEqual(denied);
+  expect(snapshot().placements).toHaveLength(0);
 });

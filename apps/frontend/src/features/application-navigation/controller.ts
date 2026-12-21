@@ -1,4 +1,5 @@
 export const APPLICATION_SECTIONS = [
+  { id: "week", label: "Weekly schedule" },
   { id: "status", label: "Status" },
   { id: "recipes", label: "Recipes" },
   { id: "settings", label: "Settings" },
@@ -23,7 +24,7 @@ export type ApplicationNavigationAction = Readonly<{
   fragment: string;
 }>;
 
-const DEFAULT_SECTION: ApplicationSectionId = "recipes";
+const DEFAULT_SECTION: ApplicationSectionId = "week";
 
 function sectionFromFragment(fragment: string): ApplicationSectionId {
   const sectionId = fragment.startsWith("#") ? fragment.slice(1) : fragment;

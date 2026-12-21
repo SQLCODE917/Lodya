@@ -1,6 +1,7 @@
 import type { CustomerDaysPort } from "./customer-days.js";
 import type { RecipeCatalogPort } from "./recipe-catalog.js";
 import {
+  PAST_WEEK,
   previewServiceDemand,
   type ScheduleReadPort,
   type ServicePreview,
@@ -201,7 +202,10 @@ export async function previewSoupMenu(
   reads: Pick<ScheduleReadPort, "candidates" | "exact">,
   catalog: Pick<RecipeCatalogPort, "list">,
   approvalEnabled = false,
+  currentMonday?: string,
 ): Promise<SoupMenuResponse> {
+  if (currentMonday && validServiceDate(query.date) && query.date < currentMonday)
+    return reject(PAST_WEEK);
   const { first: firstInput, second: secondInput } =
     "first" in query ? query : { first: query, second: null };
   if (firstInput.lineId === secondInput?.lineId) return reject("Choose two different Order Lines.");

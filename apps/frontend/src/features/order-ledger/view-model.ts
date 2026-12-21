@@ -61,7 +61,10 @@ export function projectOrderLedger(orders: readonly Order[]): readonly OrderLedg
 }
 
 export function projectOrderLedgerView(state: OrderLedgerState): OrderLedgerViewModel {
-  return { phase: state.phase, rows: projectOrderLedger(state.orders) };
+  return {
+    phase: state.orders.length ? "ready" : state.phase,
+    rows: projectOrderLedger(state.orders),
+  };
 }
 
 export function projectOrderFetch(state: OrderLedgerState) {
@@ -73,14 +76,17 @@ export function projectOrderFetch(state: OrderLedgerState) {
   if (report === null) messages.push("Could not confirm the fetch. Try again.");
   if (report) {
     if (report.failure === "SQUARESPACE_API_KEY required") {
-      messages.push("Set SQUARESPACE_API_KEY in .local/squarespace.env and restart Lodya.");
+      messages.push(
+        "Orders are local only. Set SQUARESPACE_API_KEY in .local/squarespace.env and restart Lodya.",
+      );
     } else {
       if (report.failure) messages.push(`Fetch interrupted. ${report.failure}. Try again.`);
       const added =
         report.added === 0 && !report.failure && !report.errors.length
           ? "No new orders"
           : `${report.added} ${report.added === 1 ? "order" : "orders"} added`;
-      const counts = [added, `${report.existing} already saved`];
+      const counts = [`Squarespace · ${added}`];
+      if (report.existing) counts.push(`${report.existing} already saved`);
       if (report.testOrders > 0)
         counts.push(
           `${report.testOrders} test ${report.testOrders === 1 ? "order" : "orders"} skipped`,
@@ -88,10 +94,17 @@ export function projectOrderFetch(state: OrderLedgerState) {
       messages.push(counts.join(" · "));
     }
   }
-  if (result?.refreshFailed) messages.push("Could not refresh the ledger. Reload Orders.");
+  if (!pending && state.phase === "failed")
+    messages.push("Could not refresh the ledger. Retry the sync.");
+  const missingKey = report?.failure === "SQUARESPACE_API_KEY required";
+  const attention =
+    !pending &&
+    (state.phase === "failed" || report === null || !!report?.failure || !!report?.errors.length);
+  if (report?.errors.length) messages.push("Some purchases could not be imported.");
   return {
     pending,
-    disabled: state.phase === "loading" || pending,
+    attention,
+    retry: attention && (!missingKey || state.phase === "failed"),
     message: messages.join(" "),
     errors: report?.errors ?? [],
     warnings: report?.warnings ?? [],

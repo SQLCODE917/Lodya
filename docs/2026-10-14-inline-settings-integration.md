@@ -6,17 +6,14 @@ Status: Complete.
 
 Recipes, Customer Days, and Menu Assignments now use the shared Editable Cell.
 
-Settings still requires a form save and dependent views retain their initial snapshots.
+The kitchen needs the weekly sheet, menu drafts and order reports to use the same planning dates.
+Imported calendar dates describe the workbook snapshot. Reusing them at runtime can silently show old orders.
 
-An Invalidated View is a view whose dependencies changed after its last accepted read.
-
-The planned Primary Flow is:
-
-1. The Kitchen User edits a SKU list or planning date directly.
-2. The shared editor submits the complete Settings record through the queue.
-3. Core validates dates and SKUs and SQLite commits accepted settings.
-4. Application composition invalidates dependent views.
-5. Selecting an Invalidated View refreshes its records while retaining unsaved edits elsewhere.
+1. Load the current kitchen week, inclusive of the following Monday.
+2. Select a current or future week in Weekly schedule. Keep this choice for the open application only.
+3. Show the active range and configured tasting SKUs in Settings.
+4. Edit the Healthy Meal SKU list inline. Save only this list in SQLite.
+5. Refresh reports after the week or filters change.
 
 ## Goals
 
@@ -29,11 +26,13 @@ The planned Primary Flow is:
 
 ### Settings
 
-- S-01: Three SKU lists use multiline Editable Cells and two dates use native date cells.
-- S-02: Enter or blur sends the complete Settings record.
-- S-03: Cross-field errors retain edits so another field can repair the record.
-- S-04: Empty settings retain the existing normative empty state.
-- S-05: The separate form and Save button are removed.
+- S-01. Healthy Meals uses a multiline Editable Cell with duplicate and blank validation.
+- S-02. Enter or blur sends only the Healthy Meal SKU list through the write queue.
+- S-03. Local configuration can override each tasting SKU separately. Whitespace-only values use the defaults.
+- S-04. Runtime settings work without a workbook. Imported dates and tasting SKUs remain seed data only.
+- S-05. Report reads use the selected Monday and derive the inclusive end date in Core.
+  Previous weeks are available for inspection in Weekly schedule without changing planning state.
+  A page reload returns to the current week. Different browser tabs can plan different weeks.
 
 ### Composition
 
@@ -41,7 +40,7 @@ The planned Primary Flow is:
 - A-02: Recipe writes invalidate Menu Assignments and Production List.
 - A-03: Customer writes invalidate Menu Assignments and Customer Menus.
 - A-04: Menu Position writes invalidate Customer Menus and Production List.
-- A-05: Settings writes invalidate Healthy Meals and Free Tastings.
+- A-05: Healthy Meal SKU writes invalidate Healthy Meals. Week changes invalidate both order reports.
 - A-06: Invalidated Views refresh when selected or when a dependency commits while they are selected.
 - A-07: Editable views defer refresh while they contain drafts, pending saves, or failures.
 - A-08: A refresh preserves active text and ignores acknowledgements from a replaced snapshot generation.
@@ -77,8 +76,8 @@ Refresh registry -> Selected Derived or Editable View
 
 ```text
 User             Settings           Backend          Composition        Report
- | edit dates       |                  |                  |                |
- |----------------->| whole Settings   |                  |                |
+ | edit SKUs        |                  |                  |                |
+ |----------------->| Healthy SKUs     |                  |                |
  |                  |----------------->|                  |                |
  |                  |<-----------------| committed        |                |
  |                  |------------------------------------>| invalidate     |
@@ -90,7 +89,7 @@ User             Settings           Backend          Composition        Report
 
 ## Data Model
 
-SQLite remains the sole canonical store.
+SQLite owns Healthy Meal SKUs. Local configuration supplies the tasting codes. The application owns the active week.
 
 Drafts, save sequences, and invalidation generations remain transient memory values.
 
@@ -106,7 +105,7 @@ Read-only Features expose refresh while retaining local filter selection.
 
 SKU lists preserve one value per line.
 
-Native dates retain intrinsic validation and Core owns the inclusive range rule.
+Core derives the week from a Monday. Report requests carry this date in the `x-lodya-planning-week` header. Omitting it uses the current kitchen week.
 
 The browser registers its leave warning only while unsaved work exists.
 

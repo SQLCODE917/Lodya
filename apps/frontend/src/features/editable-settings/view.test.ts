@@ -19,7 +19,7 @@ const vm: EditableSettingsViewModel = {
 describe("Settings Renderer", () => {
   it("renders semantic setting rows without a separate form", () => {
     const html = renderEditableSettings(vm);
-    expect(html).toContain("<caption>Workbook settings</caption>");
+    expect(html).toContain("<caption>Order filters</caption>");
     expect(html).toContain("&lt;SKU&gt;");
     expect(html).toContain("data-edit-cell");
     expect(html).not.toContain("<form");

@@ -9,7 +9,11 @@ const record = {
   planningDateFrom: "2026-01-01",
   planningDateTo: "2026-01-07",
 };
-const envelope = { editSessionId: "page", sequence: 2, record };
+const envelope = {
+  editSessionId: "page",
+  sequence: 2,
+  record: { healthyMealSkus: record.healthyMealSkus },
+};
 
 describe("Queued Write contracts", () => {
   it("round trips whole records and sequence acknowledgements", () => {

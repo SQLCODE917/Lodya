@@ -5,7 +5,22 @@ import { squarespaceOrder } from "./squarespace-order.js";
 
 const endpoint = "https://api.squarespace.com/1.0/commerce/orders";
 
-type Archive = { archive(body: string): number };
+type Archive = {
+  archive(body: string): number;
+  lastSync(): number | null;
+  completeSync(through: number): void;
+};
+
+const OVERLAP_MS = 5 * 60 * 1000;
+
+function firstPage(previous: number | null, through: number): URL {
+  const url = new URL(endpoint);
+  if (previous !== null && previous <= through) {
+    url.searchParams.set("modifiedAfter", new Date(previous - OVERLAP_MS).toISOString());
+    url.searchParams.set("modifiedBefore", new Date(through).toISOString());
+  }
+  return url;
+}
 
 function nextCursor(value: unknown): string | null {
   if (value == null) return null;
@@ -52,11 +67,19 @@ function emptyReport() {
 export async function fetchOrders(
   store: OrderAppendPort & Archive,
   options: SquarespaceOptions,
+  mode: "full" | "incremental",
   writes?: WriteQueue,
 ): Promise<OrderFetchReport> {
   const report = emptyReport();
   try {
-    await fetchPages(store, options, report, writes);
+    const through = Date.now();
+    const start = firstPage(mode === "incremental" ? store.lastSync() : null, through);
+    await fetchPages(store, options, report, start, writes);
+    if (report.errors.length === 0) {
+      const complete = () => store.completeSync(through);
+      if (writes) await writes.enqueue(complete);
+      else complete();
+    }
     return report;
   } catch (error) {
     if (!(error instanceof OrderInputError)) throw error;
@@ -68,6 +91,7 @@ async function fetchPages(
   store: OrderAppendPort & Archive,
   { apiKey, timeZone = "America/New_York", request = fetch }: SquarespaceOptions,
   report: ReturnType<typeof emptyReport>,
+  start: URL,
   writes?: WriteQueue,
 ) {
   if (!apiKey.trim()) throw new OrderInputError("SQUARESPACE_API_KEY required");
@@ -115,7 +139,7 @@ async function fetchPages(
   const seen = new Set<string>();
   let cursor: string | null = null;
   do {
-    const url = new URL(endpoint);
+    const url = cursor === null ? start : new URL(endpoint);
     if (cursor !== null) url.searchParams.set("cursor", cursor);
     let response: Response;
     let body: string;

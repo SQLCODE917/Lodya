@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lodyaRuntimeConfiguration } from "./runtime-config.js";
+import { tastingConfiguration, lodyaRuntimeConfiguration } from "./runtime-config.js";
 
 describe("Lodya Runtime configuration", () => {
   it("defaults to a repository-local database and loopback listener", () => {
@@ -28,5 +28,19 @@ describe("Lodya Runtime configuration", () => {
     expect(() => lodyaRuntimeConfiguration({ LODYA_PORT: port })).toThrow(
       `LODYA_PORT must be an integer from 0 through 65535; received "${port}".`,
     );
+  });
+});
+
+it("uses the kitchen defaults and allows either tasting SKU to be configured independently", () => {
+  expect(tastingConfiguration({})).toEqual({
+    freeTastingSku: "SQ6072850",
+    oneDayTastingSku: "SQ5664035",
+  });
+  expect(
+    tastingConfiguration({ LODYA_FREE_TASTING_SKU: "  OTHER ", LODYA_ONE_DAY_TASTING_SKU: " " }),
+  ).toEqual({ freeTastingSku: "OTHER", oneDayTastingSku: "SQ5664035" });
+  expect(tastingConfiguration({ LODYA_ONE_DAY_TASTING_SKU: "DAY" })).toEqual({
+    freeTastingSku: "SQ6072850",
+    oneDayTastingSku: "DAY",
   });
 });

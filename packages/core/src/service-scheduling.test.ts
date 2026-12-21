@@ -88,7 +88,7 @@ function fixture(seed: readonly ServiceSchedule[] = [], acceptWrites = true) {
   return {
     records,
     rules,
-    save: (changes: Partial<SaveServiceSchedule> = {}) =>
+    save: (changes: Partial<SaveServiceSchedule> = {}, currentMonday?: string) =>
       saveServiceSchedule(
         {
           lineId: 2,
@@ -102,6 +102,7 @@ function fixture(seed: readonly ServiceSchedule[] = [], acceptWrites = true) {
         { exact: (ids) => discover().filter((line) => ids.includes(line.lineId)) },
         customers,
         store,
+        currentMonday,
       ),
     preview: (from: string, through: string) =>
       previewServiceDemand({ from, through }, customers, {
@@ -371,4 +372,44 @@ it("keeps purchased days independent of the chosen start and rejects a second co
   await expect(preview("2027-02-27", "2027-03-01")).resolves.toMatchObject({
     preview: { demand: [{ status: "empty" }, { status: "sunday" }, { mealPlanDay: 1 }] },
   });
+});
+
+it("rejects invented order names and recipient IDs before creating a schedule", async () => {
+  const { save, records } = fixture();
+  expect(await save({ orderRecipient: "Invented", customerId: "order-line:2" })).toEqual({
+    outcome: "rejected",
+    reason: "Choose a recipient name from this Order.",
+  });
+  expect(await save({ orderRecipient: "Buyer", customerId: "order-line:3" })).toEqual({
+    outcome: "rejected",
+    reason: "Choose a recipient name from this Order.",
+  });
+  expect(records.size).toBe(0);
+  expect(await save({ orderRecipient: "Buyer", customerId: "order-line:2" })).toMatchObject({
+    outcome: "saved",
+    schedule: { customerId: "order-line:2" },
+  });
+});
+
+it("protects past service even when a current cell would move Day 1 back", async () => {
+  const { save, records } = fixture();
+  const denied = {
+    outcome: "rejected",
+    reason: "Previous weeks are read-only. Choose the current week or a future week.",
+  };
+  const monday = "2027-01-11";
+  await expect(save({}, monday)).resolves.toEqual(denied);
+  expect(records.size).toBe(0);
+  await save({}, "2027-01-04");
+  for (const change of [
+    { firstServiceDate: monday, skippedDates: [] },
+    { deliveryAllowance: 3 },
+    { customerId: recipient(1).customerId },
+    { skippedDates: [] },
+  ]) {
+    await expect(save({ expectedRevision: 1, ...change }, monday)).resolves.toEqual(denied);
+  }
+  await expect(
+    save({ expectedRevision: 1, skippedDates: ["2027-01-09", monday] }, monday),
+  ).resolves.toMatchObject({ outcome: "saved", schedule: { revision: 2 } });
 });

@@ -9,11 +9,11 @@ A Service Schedule links one Order Line to a local Customer and a first Service 
 A Delivery Allowance is the number of deliveries owed for that purchase.
 Dated Demand reports planned deliveries and unresolved issues for selected Service Dates.
 
-1. Open Service Scheduling and select an Order Line.
-2. Choose the recipient by local Customer ID and enter the first Service Date.
-3. Check the purchased days or confirm an unknown Delivery Allowance and enter the dates to skip.
-4. Save the Service Schedule.
-5. Enter a date range and preview Dated Demand.
+1. Open Weekly schedule for the current local Monday through the following Monday.
+2. Search Orders by name and choose the purchase line and recipient.
+3. Confirm the first delivery and any unverified allowance.
+4. Edit delivery dates in the sheet. Navigate seven dates at a time in either direction.
+5. Use Service Scheduling for existing Customer links, exceptions and detailed demand.
 
 ## Goals
 
@@ -32,6 +32,11 @@ Dated Demand reports planned deliveries and unresolved issues for selected Servi
   The default includes unknown packages and both confirmed and unresolved lines.
   The operator can filter by review status and page through 25 matches at a time.
   The line filter leaves dated demand and any unsaved schedule intact.
+- UI-05. Both Monday cells for the same date show the same saved demand.
+  Show active lines including skips and overlaps. Sunday is closed.
+  A purchase may name different people in billing, shipping, checkout and recurring delivery fields.
+  Match those names across the whole Order, including Manual Orders, and let the operator select a name.
+  The first save creates the recipient and schedule together, keyed by line to avoid merging namesakes.
 - CORE-01. Core validates the Order Line, Customer, first Service Date, and skipped dates.
 - CORE-02. Core counts planned deliveries and reports excluded dates and unresolved Order Lines.
 - CORE-03. Core reports same-Customer delivery overlaps with their source Order Lines.
@@ -112,6 +117,15 @@ The query returns the Service Dates, confirmed deliveries, exclusions, and unres
 - BR-09. Each later delivery advances Meal Plan Day by one until the Delivery Allowance is exhausted.
 - BR-10. A recipient-date overlap withholds that date's conflicting rows and identifies the Order Lines for correction.
 - BR-11. Other dates retain their planned Meal Plan Days until the Kitchen User corrects the Service Schedule.
+- BR-14. Weeks before the current kitchen Monday are read-only, including the shared Monday in that view.
+  A new schedule, a change to historical service, a menu draft or an approval cannot backdate planning.
+  A schedule that began earlier can still skip a current or future delivery.
+  Past demand and existing approvals remain available for inspection.
+- BR-13. Clearing a delivery skips it and shifts later deliveries forward.
+  Clearing Day 1 moves the first Service Date to the next available date.
+  Entering a number places that Meal Plan Day on the chosen date by recalculating Day 1.
+  Keep other exclusions after the new start and remove the chosen date from exclusions.
+  This preserves the consecutive sequence and purchased count across weeks without storing a second calendar.
 - BR-12. The existing workbook matrix, Customer Menus, and Production List continue to use their existing inputs.
 
 ## Acceptance Criteria

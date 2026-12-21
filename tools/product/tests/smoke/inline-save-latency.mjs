@@ -48,7 +48,7 @@ try {
     [
       "Settings",
       UPDATE_SETTINGS_CONTRACT,
-      (index) => ({ ...snapshot.settings, healthyMealSkus: [`LATENCY-SAMPLE-${index}`] }),
+      (index) => ({ healthyMealSkus: [`LATENCY-SAMPLE-${index}`] }),
     ],
   ];
   const measurements = [];

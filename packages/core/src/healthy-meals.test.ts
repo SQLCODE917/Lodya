@@ -148,7 +148,9 @@ describe("Healthy Meals contract", () => {
   it("round trips ordered rows", async () => {
     const [orders, editableSettings] = ports([order()]);
     const rows = await deriveHealthyMeals(orders, editableSettings);
-    expect(HEALTHY_MEALS_CONTRACT.parseRequest(HEALTHY_MEALS_CONTRACT.encodeRequest())).toEqual({
+    expect(
+      HEALTHY_MEALS_CONTRACT.parseRequest(HEALTHY_MEALS_CONTRACT.encodeRequest(undefined)),
+    ).toEqual({
       ok: true,
       value: undefined,
     });
@@ -162,7 +164,7 @@ describe("Healthy Meals contract", () => {
   });
 
   it("rejects malformed syntax, fields, and primitive values", () => {
-    const request = HEALTHY_MEALS_CONTRACT.encodeRequest();
+    const request = HEALTHY_MEALS_CONTRACT.encodeRequest(undefined);
     for (const invalid of [
       { ...request, path: "/wrong" },
       { ...request, method: "POST" },

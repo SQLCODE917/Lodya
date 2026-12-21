@@ -111,10 +111,17 @@ describe("Editable Settings contracts", () => {
         UPDATE_SETTINGS_CONTRACT.encodeRequest({
           editSessionId: "test",
           sequence: 1,
-          record: SETTINGS,
+          record: { healthyMealSkus: SETTINGS.healthyMealSkus },
         }),
       ),
-    ).toEqual({ ok: true, value: { editSessionId: "test", sequence: 1, record: SETTINGS } });
+    ).toEqual({
+      ok: true,
+      value: {
+        editSessionId: "test",
+        sequence: 1,
+        record: { healthyMealSkus: SETTINGS.healthyMealSkus },
+      },
+    });
     for (const result of [
       { outcome: "updated", settings: SETTINGS },
       {
@@ -171,7 +178,7 @@ describe("Editable Settings contracts", () => {
     const update = UPDATE_SETTINGS_CONTRACT.encodeRequest({
       editSessionId: "test",
       sequence: 1,
-      record: SETTINGS,
+      record: { healthyMealSkus: SETTINGS.healthyMealSkus },
     });
     expect(UPDATE_SETTINGS_CONTRACT.parseRequest({ ...update, path: "/wrong" })).toMatchObject({
       ok: false,

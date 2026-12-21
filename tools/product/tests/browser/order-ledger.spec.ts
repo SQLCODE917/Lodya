@@ -5,6 +5,7 @@ import {
   HEALTHY_MEALS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
+  SCHEDULE_DISCOVERY_CONTRACT,
   buildOrderSeed,
 } from "../../../../packages/core/dist/index.js";
 
@@ -52,7 +53,7 @@ test("renders the seeded Order Ledger as a read-only semantic table", async ({ p
   await expect(page.locator("#order-ledger-view button")).toHaveCount(0);
 });
 
-test("fetches once by keyboard, refreshes the ledger and dependent views, and reports repeats", async ({
+test("syncs once from any landing section with global progress, lazy ledger and dependent refreshes", async ({
   page,
 }) => {
   let calls = 0;
@@ -61,9 +62,16 @@ test("fetches once by keyboard, refreshes the ledger and dependent views, and re
     release = resolve;
   });
   const orders = buildOrderSeed(SOURCE_ROWS);
-  await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
-    route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(calls ? orders : [])),
-  );
+  let ledgerReads = 0;
+  let discoveryReads = 0;
+  await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) => {
+    ledgerReads++;
+    return route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(orders));
+  });
+  await page.route(`**${SCHEDULE_DISCOVERY_CONTRACT.path}`, (route) => {
+    discoveryReads++;
+    return route.continue();
+  });
   let meals = 0;
   let tastings = 0;
   await page.route(`**${HEALTHY_MEALS_CONTRACT.path}`, (route) => {
@@ -90,27 +98,25 @@ test("fetches once by keyboard, refreshes the ledger and dependent views, and re
       }),
     );
   });
-  await page.goto("/#orders");
-  const button = page.getByRole("button", { name: "Fetch orders from Squarespace" });
+  await page.goto("/#recipes");
   const status = page.locator("#order-fetch-status");
   const progress = page.getByRole("progressbar", { name: "Fetching orders from Squarespace…" });
-  await expect(button).toBeEnabled();
-  await expect(progress).toBeHidden();
-  await button.focus();
-  await page.keyboard.press("Enter");
-  await expect(button).toBeDisabled();
-  await expect(status).toContainText("Fetching");
   await expect(progress).toBeVisible();
   await expect(progress).toHaveJSProperty("position", -1);
-  await page.keyboard.press("Enter");
-  const box = await button.boundingBox();
-  if (!box) throw new Error("Fetch button is missing");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount: 10 });
+  await expect(page.getByRole("button", { name: /Fetch orders|Retry order sync/ })).toHaveCount(0);
+  await page.getByRole("link", { name: "Service Scheduling" }).click();
+  await expect(progress).toBeVisible();
+  await expect.poll(() => discoveryReads).toBe(1);
+  expect(ledgerReads).toBe(0);
+  expect(calls).toBe(1);
   release();
   await expect(status).toContainText("1 order added");
-  await expect(page.getByRole("progressbar")).toBeHidden();
-  await expect(button).toBeEnabled();
+  await expect(progress).toBeHidden();
+  await expect.poll(() => discoveryReads).toBe(2);
+  expect(ledgerReads).toBe(0);
+  await page.getByRole("link", { name: "Orders" }).click();
   await expect(page.getByRole("table")).toContainText("1001");
+  expect(ledgerReads).toBe(1);
   expect(calls).toBe(1);
   await page.getByText("1 warning", { exact: true }).click();
   await expect(page.getByText("Corrected delivery date")).toBeVisible();
@@ -119,8 +125,10 @@ test("fetches once by keyboard, refreshes the ledger and dependent views, and re
   await page.getByRole("link", { name: "Free Tastings" }).click();
   await expect.poll(() => tastings).toBe(2);
   await page.getByRole("link", { name: "Orders" }).click();
-  await button.click();
+  expect(calls).toBe(1);
+  await page.reload();
   await expect(status).toContainText("No new orders");
+  expect(calls).toBe(2);
   await expect(page.getByRole("row")).toHaveCount(2);
   await expect(page.getByText("Corrected delivery date")).toHaveCount(0);
 });
@@ -153,8 +161,7 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
         );
   });
   await page.goto("/#orders");
-  const button = page.getByRole("button", { name: "Fetch orders from Squarespace" });
-  await button.click();
+  const button = page.getByRole("button", { name: "Retry order sync" });
   const status = page.locator("#order-fetch-status");
   await expect(status).toContainText("Squarespace HTTP 503 on page 2");
   await expect(page.getByRole("progressbar")).toBeHidden();
@@ -163,9 +170,50 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
   await expect(page.getByRole("table")).toContainText("1001");
   await page.getByText("1 error", { exact: true }).click();
   await expect(page.getByText("response 1 result[2]: id")).toBeVisible();
-  await button.click();
+  await button.focus();
+  await page.keyboard.press("Enter");
   await expect(status).toContainText("Could not refresh");
   await expect(page.getByRole("progressbar")).toBeHidden();
   await expect(page.getByRole("table")).toContainText("1001");
   await expect(button).toBeEnabled();
+});
+
+test("a failed startup sync keeps local orders available and coalesces retry clicks", async ({
+  page,
+}) => {
+  let calls = 0;
+  let done!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  await page.route(`**${FETCH_ORDERS_CONTRACT.path}`, async (route) => {
+    if (++calls === 1) return route.abort();
+    await gate;
+    await route.fulfill(
+      FETCH_ORDERS_CONTRACT.encodeResponse({
+        pages: 1,
+        added: 0,
+        existing: 1,
+        testOrders: 0,
+        warnings: [],
+        errors: [],
+      }),
+    );
+  });
+  await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
+    route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(buildOrderSeed(SOURCE_ROWS))),
+  );
+  await page.goto("/#production-list");
+  const status = page.locator("#order-fetch-status");
+  await expect(status).toContainText("Could not confirm");
+  await page.getByRole("link", { name: "Orders" }).click();
+  await expect(page.getByRole("table")).toContainText("1001");
+  const retry = page.getByRole("button", { name: "Retry order sync" });
+  await retry.click({ clickCount: 10 });
+  await expect(page.getByRole("progressbar")).toBeVisible();
+  await expect.poll(() => calls).toBe(2);
+  done();
+  await expect(status).toContainText("No new orders");
+  await expect(retry).toHaveCount(0);
+  expect(calls).toBe(2);
 });

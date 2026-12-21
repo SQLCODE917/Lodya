@@ -1,3 +1,5 @@
+import { serviceWeek } from "./weekly-schedule.js";
+import { validServiceDate } from "./service-scheduling.js";
 import { validCalendarDate } from "./calendar-date.js";
 import { queuedWriteContract } from "./queued-write.js";
 import {
@@ -15,6 +17,8 @@ export type EditableSettings = Readonly<{
   planningDateFrom: string;
   planningDateTo: string;
 }>;
+
+export type SettingsUpdate = Pick<EditableSettings, "healthyMealSkus">;
 
 export type EditableSettingsSnapshot =
   | Readonly<{ state: "empty" }>
@@ -131,10 +135,15 @@ export async function loadEditableSettings(
 }
 
 export async function updateEditableSettings(
-  candidate: EditableSettings,
+  candidate: SettingsUpdate,
   port: EditableSettingsPort,
 ): Promise<UpdateSettingsResult> {
-  const validation = validateEditableSettings(candidate);
+  const current = await port.load();
+  if (!current) throw new ConfigurationRequiredError();
+  const validation = validateEditableSettings({
+    ...current,
+    healthyMealSkus: candidate.healthyMealSkus,
+  });
   if (!validation.ok) return { outcome: "invalid", diagnostics: validation.diagnostics };
   await port.replace(validation.settings);
   return { outcome: "updated", settings: validation.settings };
@@ -220,6 +229,34 @@ function hasJsonContentType(headers: Readonly<Record<string, string>>): boolean 
   );
 }
 
+const WEEK_HEADER = "x-lodya-planning-week";
+
+export function planningHeaders(monday: string | undefined): Record<string, string> {
+  return monday === undefined
+    ? { accept: "application/json" }
+    : { accept: "application/json", [WEEK_HEADER]: monday };
+}
+
+export function parsePlanningWeek(
+  headers: Readonly<Record<string, string>>,
+): ContractParseResult<string | undefined> {
+  const monday = headers[WEEK_HEADER];
+  if (
+    monday !== undefined &&
+    (!validServiceDate(monday) ||
+      serviceWeek(monday).from !== monday ||
+      !validServiceDate(serviceWeek(monday).through))
+  )
+    return contractFailure("INVALID_REQUEST", "The planning week must begin on a valid Monday.");
+  return { ok: true, value: monday };
+}
+
+export function settingsForWeek(settings: EditableSettings, monday: string | undefined) {
+  if (monday === undefined) return settings;
+  const week = serviceWeek(monday);
+  return { ...settings, planningDateFrom: week.from, planningDateTo: week.through };
+}
+
 const SETTINGS_PATH = "/api/settings";
 const SETTINGS_METHODS = Object.freeze(["GET", "HEAD"]);
 
@@ -263,7 +300,7 @@ export const LOAD_SETTINGS_CONTRACT: FirstPartyNetworkContract<void, EditableSet
 
 const UPDATE_SETTINGS_PATH = "/api/settings/update";
 
-const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<EditableSettings, UpdateSettingsResult> =
+const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<SettingsUpdate, UpdateSettingsResult> =
   Object.freeze({
     method: "PUT",
     path: UPDATE_SETTINGS_PATH,
@@ -288,8 +325,12 @@ const RECORD_UPDATE_CONTRACT: FirstPartyNetworkContract<EditableSettings, Update
         );
       const parsed = parseJson(request.body, "settings update request");
       if (!parsed.ok) return parsed;
-      return isEditableSettings(parsed.value)
-        ? { ok: true, value: parsed.value }
+      const value = parsed.value;
+      return isRecord(value) &&
+        hasExactKeys(value, ["healthyMealSkus"]) &&
+        Array.isArray(value.healthyMealSkus) &&
+        value.healthyMealSkus.every((sku) => typeof sku === "string")
+        ? { ok: true, value: { healthyMealSkus: value.healthyMealSkus } }
         : contractFailure(
             "INVALID_REQUEST",
             "The settings update request body has an invalid shape.",

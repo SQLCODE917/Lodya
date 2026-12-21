@@ -1,6 +1,7 @@
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 
 import {
+  type DemandRange,
   encodeApiFailure,
   CONFIGURATION_REQUIRED_FAILURE,
   ConfigurationRequiredError,
@@ -141,6 +142,7 @@ export function createApiHandler(
   }>,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
+  currentWeek: () => DemandRange,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -250,6 +252,7 @@ export function createApiHandler(
                 scheduleReads,
                 recipeCatalog,
                 approvedSoup.enabled,
+                currentWeek().from,
               ),
             )
           : diagnosticResponse(parsed.diagnostic, SOUP_MENU_PREVIEW_CONTRACT.allowedMethods);
@@ -279,7 +282,13 @@ export function createApiHandler(
         const result = parsed.ok
           ? SAVE_SERVICE_SCHEDULE_CONTRACT.encodeResponse(
               await writes.enqueue(() =>
-                saveServiceSchedule(parsed.value, scheduleReads, customerDays, serviceSchedules),
+                saveServiceSchedule(
+                  parsed.value,
+                  scheduleReads,
+                  customerDays,
+                  serviceSchedules,
+                  currentWeek().from,
+                ),
               ),
             )
           : diagnosticResponse(parsed.diagnostic, SAVE_SERVICE_SCHEDULE_CONTRACT.allowedMethods);
@@ -288,9 +297,13 @@ export function createApiHandler(
       }
       if (wireRequest.path === HEALTHY_MEALS_CONTRACT.path) {
         const parsed = HEALTHY_MEALS_CONTRACT.parseRequest(wireRequest);
+        if (parsed.ok && parsed.value && parsed.value < currentWeek().from) {
+          sendWireResponse(response, encodeApiFailure(INVALID_REQUEST_FAILURE), wireRequest.method);
+          return;
+        }
         const result = parsed.ok
           ? HEALTHY_MEALS_CONTRACT.encodeResponse(
-              await deriveHealthyMeals(orderLedger, editableSettings),
+              await deriveHealthyMeals(orderLedger, editableSettings, parsed.value),
             )
           : diagnosticResponse(parsed.diagnostic, HEALTHY_MEALS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -298,9 +311,13 @@ export function createApiHandler(
       }
       if (wireRequest.path === FREE_TASTINGS_CONTRACT.path) {
         const parsed = FREE_TASTINGS_CONTRACT.parseRequest(wireRequest);
+        if (parsed.ok && parsed.value && parsed.value < currentWeek().from) {
+          sendWireResponse(response, encodeApiFailure(INVALID_REQUEST_FAILURE), wireRequest.method);
+          return;
+        }
         const result = parsed.ok
           ? FREE_TASTINGS_CONTRACT.encodeResponse(
-              await deriveFreeTastings(orderLedger, editableSettings),
+              await deriveFreeTastings(orderLedger, editableSettings, parsed.value),
             )
           : diagnosticResponse(parsed.diagnostic, FREE_TASTINGS_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);

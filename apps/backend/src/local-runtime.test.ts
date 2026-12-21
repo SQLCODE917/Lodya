@@ -116,7 +116,14 @@ describe("Local Runtime", () => {
       expect(response.status, contract.path).toBe(200);
     }
     expect(await (await fetch(`${runtime.origin}${LOAD_SETTINGS_CONTRACT.path}`)).json()).toEqual({
-      state: "empty",
+      state: "available",
+      settings: {
+        freeTastingSkus: ["SQ6072850"],
+        oneDayTastingSkus: ["SQ5664035"],
+        healthyMealSkus: [],
+        planningDateFrom: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        planningDateTo: expect.any(String),
+      },
     });
     expect(await (await fetch(`${runtime.origin}${HEALTHY_MEALS_CONTRACT.path}`)).json()).toEqual(
       [],
@@ -143,7 +150,7 @@ describe("Local Runtime", () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
-    database.prepare("INSERT INTO editable_settings VALUES (1, 'bad', '2026-01-01')").run();
+    database.prepare("INSERT INTO setting_skus VALUES ('healthy_meal',0,'  ')").run();
     database.close();
     const debug: Record<string, unknown>[] = [];
     const errors: Readonly<{ fields: Record<string, unknown>; error: unknown }>[] = [];
@@ -204,7 +211,7 @@ describe("Local Runtime", () => {
     });
   });
 
-  it("reports missing settings only when Orders require configured filters", async () => {
+  it("provides default filters even with orders and no workbook", async () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
@@ -227,13 +234,8 @@ describe("Local Runtime", () => {
 
     for (const contract of [HEALTHY_MEALS_CONTRACT, FREE_TASTINGS_CONTRACT]) {
       const response = await fetch(`${runtime.origin}${contract.path}`);
-      expect(response.status).toBe(409);
-      expect(await response.json()).toEqual({
-        error: {
-          code: "CONFIGURATION_REQUIRED",
-          message: "Editable Settings are required for this view.",
-        },
-      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual([]);
     }
   });
 
@@ -421,20 +423,28 @@ describe("Local Runtime", () => {
       databasePath: values.databasePath,
       webRoot: values.webRoot,
       port: 0,
+      today: () => "2026-02-04",
+      tasting: { freeTastingSku: "FREE-NEW", oneDayTastingSku: "ONE-NEW" },
     });
     runtimes.push(first);
     const candidate = {
       freeTastingSkus: ["FREE-NEW"],
       oneDayTastingSkus: ["ONE-NEW"],
       healthyMealSkus: ["HEALTHY-A", "HEALTHY-B"],
-      planningDateFrom: "2026-02-01",
-      planningDateTo: "2026-02-08",
+      planningDateFrom: "2026-02-02",
+      planningDateTo: "2026-02-09",
     };
     const request = UPDATE_SETTINGS_CONTRACT.encodeRequest({
       editSessionId: "test",
       sequence: 1,
-      record: candidate,
+      record: { healthyMealSkus: candidate.healthyMealSkus },
     });
+    const tampered = await fetch(`${first.origin}${request.path}`, {
+      method: request.method,
+      headers: request.headers,
+      body: JSON.stringify({ editSessionId: "old", sequence: 1, record: candidate }),
+    });
+    expect(tampered.status).toBe(400);
     const response = await fetch(`${first.origin}${request.path}`, {
       method: request.method,
       headers: request.headers,
@@ -448,10 +458,25 @@ describe("Local Runtime", () => {
       databasePath: values.databasePath,
       webRoot: values.webRoot,
       port: 0,
+      today: () => "2026-02-04",
+      tasting: { freeTastingSku: "FREE-NEW", oneDayTastingSku: "ONE-NEW" },
     });
     runtimes.push(second);
     const persisted = await fetch(`${second.origin}${LOAD_SETTINGS_CONTRACT.path}`);
     expect(await persisted.json()).toEqual({ state: "available", settings: candidate });
+    for (const contract of [HEALTHY_MEALS_CONTRACT, FREE_TASTINGS_CONTRACT]) {
+      for (const [date, status] of [
+        ["2026-02-09", 200],
+        ["2026-02-03", 400],
+        ["2026-01-26", 400],
+        ["not-a-date", 400],
+      ] as const) {
+        const request = contract.encodeRequest(date);
+        const result = await fetch(second.origin + request.path, { headers: request.headers });
+        expect(result.status).toBe(status);
+        if (status === 200) expect(await result.json()).toEqual([]);
+      }
+    }
     const healthyMeals = await fetch(`${second.origin}${HEALTHY_MEALS_CONTRACT.path}`);
     expect(await healthyMeals.json()).toEqual([
       expect.objectContaining({
@@ -686,6 +711,7 @@ describe("Local Runtime", () => {
       { name: "service_schedules" },
       { name: "setting_skus" },
       { name: "squarespace_responses" },
+      { name: "squarespace_sync" },
     ]);
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipes").get()).toEqual({ count: 0 });
     expect(database.prepare("SELECT COUNT(*) AS count FROM recipe_components").get()).toEqual({
