@@ -1,6 +1,6 @@
 import { escapeHtml } from "../../shared/presentation/html.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
-import type { projectSoupDraft, projectSoupOptions } from "./view-model.js";
+import type { projectSoupDraft, projectSoupOptions, projectSoupTotals } from "./view-model.js";
 
 type Options = ReturnType<typeof projectSoupOptions>;
 
@@ -19,22 +19,37 @@ export function renderSoupPreview(): string {
   </details>`;
 }
 
+function recipientInputs(lines: Options["lines"], field: "first" | "second"): string {
+  const second = field === "second";
+  return `
+    <label><span id="soup-${field}-line-label">${second ? "Second Menu Order Line" : "Menu Order Line"}</span>
+      <select name="${field}-lineId" aria-labelledby="soup-${field}-line-label" required>
+        <option value="">Choose an Order Line</option>
+        ${options(lines)}
+      </select>
+    </label>
+    <label>${second ? "Second Week 2 start date" : "Week 2 start date"} <input type="date" name="${field}-weekTwoStart" aria-describedby="soup-week-help"></label>
+    <label data-soup-week-checkbox><input type="checkbox" name="${field}-weekOne"> ${second ? "Second Week 1 confirmed for this date" : "Week 1 confirmed for this date"}</label>
+    <label>${second ? "Second confirmed soup portions" : "Confirmed soup portions"} <input type="number" name="${field}-portions" min="1" step="1"></label>`;
+}
+
 export function renderSoupForm(model: Options): string {
   const recipes = options(model.recipes);
   return `<form>
     <fieldset>
-      <legend>One soup for one delivery</legend>
-      <label><span id="soup-line-label">Menu Order Line</span>
-        <select name="lineId" aria-labelledby="soup-line-label" required>
-          <option value="">Choose an Order Line</option>
-          ${options(model.lines)}
-        </select>
-      </label>
+      <legend>Soup for one Service Date</legend>
       <label>Menu Service Date <input type="date" name="date" required></label>
-      <label>Week 2 start date <input type="date" name="weekTwoStart" aria-describedby="soup-week-help"></label>
-      <small id="soup-week-help">The Week 2 start classifies that date. Use the effective date from the kitchen schedule.</small>
-      <label data-soup-week-checkbox><input type="checkbox" name="weekOne"> Week 1 confirmed for this date</label>
-      <label>Confirmed soup portions <input type="number" name="portions" min="1" step="1"></label>
+      ${recipientInputs(model.lines, "first")}
+      <small id="soup-week-help">Enter the confirmed Week 2 start for the recipient. This date classifies their Week 2 start.</small>
+      <details data-soup-pair>
+        <summary>Preview two recipients</summary>
+        <template>
+          <fieldset>
+            <legend>Second recipient</legend>
+            ${recipientInputs(model.lines, "second")}
+          </fieldset>
+        </template>
+      </details>
       <small id="soup-approvals-help">Select approved soup Recipes for each week. Select a shared Recipe in both lists.</small>
       <label><span id="soup-week-one-label">Week 1 soups</span>
         <select name="weekOneRecipes" aria-labelledby="soup-week-one-label" aria-describedby="soup-approvals-help" multiple size="4">${recipes}</select>
@@ -47,7 +62,11 @@ export function renderSoupForm(model: Options): string {
   </form>`;
 }
 
-export function renderSoupDraft(model: ReturnType<typeof projectSoupDraft>): string {
+function renderRow(cells: readonly string[], warning = false): string {
+  return `<tr${warning ? ' data-status="warning"' : ""}>${cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`;
+}
+
+export function renderSoupDraft(...drafts: ReturnType<typeof projectSoupDraft>[]): string {
   return renderTableFrame({
     caption: "Soup menu draft",
     headings: [
@@ -59,8 +78,15 @@ export function renderSoupDraft(model: ReturnType<typeof projectSoupDraft>): str
       "Portions",
       "Recipe or issue",
     ],
-    rows: [
-      `<tr${model.warning ? ' data-status="warning"' : ""}>${model.cells.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`,
-    ],
+    rows: drafts.map(({ cells, warning }) => renderRow(cells, warning)),
+  });
+}
+
+export function renderSoupTotals(totals: ReturnType<typeof projectSoupTotals>): string {
+  if (totals.length === 0) return "";
+  return renderTableFrame({
+    caption: "Soup portion totals",
+    headings: ["Recipe", "Portions"],
+    rows: totals.map((cells) => renderRow(cells)),
   });
 }

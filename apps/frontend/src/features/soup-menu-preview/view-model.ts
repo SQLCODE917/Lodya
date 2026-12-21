@@ -1,4 +1,9 @@
-import type { RecipeCatalogSnapshot, ServicePreview, SoupMenuDraft } from "@lodya/core";
+import type {
+  RecipeCatalogSnapshot,
+  ServicePreview,
+  SoupMenuDraft,
+  SoupMenuPair,
+} from "@lodya/core";
 
 export function projectSoupOptions(service: ServicePreview, catalog: RecipeCatalogSnapshot) {
   return {
@@ -13,7 +18,7 @@ export function projectSoupOptions(service: ServicePreview, catalog: RecipeCatal
   };
 }
 
-export function projectSoupDraft(draft: SoupMenuDraft) {
+export function projectSoupDraft(draft: SoupMenuDraft, showRecipeKey = false) {
   return {
     warning: draft.issue !== null,
     cells: [
@@ -23,7 +28,15 @@ export function projectSoupDraft(draft: SoupMenuDraft) {
       draft.week === null ? "" : `Week ${draft.week}`,
       "Soup",
       draft.portions === null ? "" : String(draft.portions),
-      draft.recipe?.name ?? draft.issue ?? "",
+      draft.recipe === null
+        ? (draft.issue ?? "")
+        : showRecipeKey
+          ? `${draft.recipe.name} (${draft.recipe.key})`
+          : draft.recipe.name,
     ],
   };
+}
+
+export function projectSoupTotals(totals: SoupMenuPair["totals"]) {
+  return totals.map(({ recipe, portions }) => [`${recipe.name} (${recipe.key})`, String(portions)]);
 }

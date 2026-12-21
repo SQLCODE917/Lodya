@@ -4,18 +4,32 @@ import type { RecipeCatalogPort } from "./recipe-catalog.js";
 import {
   previewServiceDemand,
   type ServiceSchedulePort,
+  type ServicePreview,
   validServiceDate,
 } from "./service-scheduling.js";
 
-export type SoupMenuQuery = Readonly<{
-  lineId: number;
+type SoupDatePolicy = Readonly<{
   date: string;
-  weekTwoStart: string | null;
-  weekOneConfirmed: boolean;
-  portions: number | null;
   weekOneRecipeKeys: readonly string[];
   weekTwoRecipeKeys: readonly string[];
 }>;
+
+export type SoupRecipientInput = Readonly<{
+  lineId: number;
+  weekTwoStart: string | null;
+  weekOneConfirmed: boolean;
+  portions: number | null;
+}>;
+
+export type SoupMenuQuery = SoupDatePolicy & SoupRecipientInput;
+
+export type SoupMenuPairQuery = SoupDatePolicy &
+  Readonly<{
+    first: SoupRecipientInput;
+    second: SoupRecipientInput;
+  }>;
+
+type SoupRecipe = Readonly<{ key: string; name: string }>;
 
 export type SoupMenuDraft = Readonly<{
   date: string;
@@ -24,7 +38,7 @@ export type SoupMenuDraft = Readonly<{
   mealPlanDay: number;
   week: 1 | 2 | null;
   portions: number | null;
-  recipe: Readonly<{ key: string; name: string }> | null;
+  recipe: SoupRecipe | null;
   issue: string | null;
 }>;
 
@@ -32,24 +46,24 @@ export type SoupMenuResult =
   | Readonly<{ outcome: "ready"; draft: SoupMenuDraft }>
   | Readonly<{ outcome: "rejected"; reason: string }>;
 
-export async function previewSoupMenu(
-  query: SoupMenuQuery,
-  orders: OrderLedgerPort,
-  customers: Pick<CustomerDaysPort, "list">,
-  schedules: ServiceSchedulePort,
-  catalog: Pick<RecipeCatalogPort, "list">,
-): Promise<SoupMenuResult> {
-  const reject = (reason: string): SoupMenuResult => ({ outcome: "rejected", reason });
-  if (query.weekTwoStart !== null && !validServiceDate(query.weekTwoStart))
-    return reject("Enter a valid Week 2 start date.");
-  const resolved = await previewServiceDemand(
-    { from: query.date, through: query.date },
-    orders,
-    customers,
-    schedules,
-  );
-  if (resolved.outcome === "rejected") return reject(resolved.reason);
-  const { demand, lines, customers: recipients } = resolved.preview;
+export type SoupMenuPair = Readonly<{
+  outcome: "pair";
+  drafts: readonly [SoupMenuDraft, SoupMenuDraft];
+  totals: readonly Readonly<{ recipe: SoupRecipe; portions: number }>[];
+}>;
+
+export type SoupMenuResponse = SoupMenuResult | SoupMenuPair;
+
+function reject(reason: string): Extract<SoupMenuResult, { outcome: "rejected" }> {
+  return { outcome: "rejected", reason };
+}
+
+function prepareSoupDraft(
+  date: string,
+  query: SoupRecipientInput,
+  preview: ServicePreview,
+): SoupMenuResult {
+  const { demand, lines, customers: recipients } = preview;
   const line = lines.find((line) => line.lineId === query.lineId);
   if (line === undefined) return reject("Choose an existing Order Line.");
   if (line.unresolved !== null) return reject(line.unresolved);
@@ -81,28 +95,111 @@ export async function previewSoupMenu(
     values: Partial<Pick<SoupMenuDraft, "week" | "portions" | "recipe" | "issue">>,
   ): SoupMenuResult => ({ outcome: "ready", draft: { ...draft, ...values } });
 
-  if (query.weekOneConfirmed && query.weekTwoStart !== null && query.date >= query.weekTwoStart)
+  if (query.weekOneConfirmed && query.weekTwoStart !== null && date >= query.weekTwoStart)
     return ready({ issue: "Week 1 confirmation conflicts with the Week 2 start." });
 
-  const week = query.weekTwoStart === query.date ? 2 : query.weekOneConfirmed ? 1 : null;
+  const week = query.weekTwoStart === date ? 2 : query.weekOneConfirmed ? 1 : null;
   if (week === null) return ready({ issue: "Menu week is unclassified for this date." });
   const portions = query.portions;
   if (portions === null || !Number.isSafeInteger(portions) || portions <= 0)
     return ready({ week, issue: "Soup portions are unconfirmed. Enter a positive whole number." });
 
-  const approvedKeys = new Set(week === 1 ? query.weekOneRecipeKeys : query.weekTwoRecipeKeys);
-  const recipe = [...(await catalog.list())]
-    .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
-    .find((recipe) => approvedKeys.has(recipe.sourceKey));
-  if (recipe === undefined)
-    return ready({ week, portions, issue: `No approved soup Recipe for Week ${week}.` });
+  return ready({ week, portions });
+}
 
-  return ready({
-    week,
-    portions,
-    recipe: {
-      key: recipe.sourceKey,
-      name: recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey,
-    },
-  });
+function finishSoupDraft(
+  draft: SoupMenuDraft,
+  approvals: Readonly<Record<1 | 2, ReadonlySet<string>>>,
+  recipes: readonly SoupRecipe[],
+  shared?: SoupRecipe,
+): SoupMenuDraft {
+  if (draft.issue !== null || draft.week === null) return draft;
+  const approved = approvals[draft.week];
+  const recipe = shared ?? recipes.find((recipe) => approved.has(recipe.key));
+  return recipe === undefined
+    ? { ...draft, issue: `No approved soup Recipe for Week ${draft.week}.` }
+    : { ...draft, recipe };
+}
+
+function pairedSoupDraft(
+  first: SoupMenuDraft,
+  second: SoupMenuDraft,
+  approvals: Readonly<Record<1 | 2, ReadonlySet<string>>>,
+  recipes: readonly SoupRecipe[],
+): SoupMenuResponse {
+  if (first.customerId === second.customerId)
+    return reject("Choose deliveries for two distinct recipients.");
+  if (first.week !== null && first.week === second.week)
+    return reject("Confirm different Menu Weeks for the two recipients.");
+
+  const shared =
+    first.issue === null && second.issue === null
+      ? recipes.find(({ key }) => approvals[1].has(key) && approvals[2].has(key))
+      : undefined;
+  const a = finishSoupDraft(first, approvals, recipes, shared);
+  const b = finishSoupDraft(second, approvals, recipes, shared);
+  const drafts = [a, b] as const;
+  if (a.recipe === null || b.recipe === null || a.portions === null || b.portions === null)
+    return { outcome: "pair", drafts, totals: [] };
+  if (shared === undefined) {
+    return {
+      outcome: "pair",
+      drafts,
+      totals: [
+        { recipe: a.recipe, portions: a.portions },
+        { recipe: b.recipe, portions: b.portions },
+      ],
+    };
+  }
+  const portions = a.portions + b.portions;
+  if (!Number.isSafeInteger(portions))
+    return reject("The shared soup portion total exceeds the supported whole number range.");
+  return { outcome: "pair", drafts, totals: [{ recipe: shared, portions }] };
+}
+
+export async function previewSoupMenu(
+  query: SoupMenuQuery | SoupMenuPairQuery,
+  orders: OrderLedgerPort,
+  customers: Pick<CustomerDaysPort, "list">,
+  schedules: ServiceSchedulePort,
+  catalog: Pick<RecipeCatalogPort, "list">,
+): Promise<SoupMenuResponse> {
+  const firstInput = "first" in query ? query.first : query;
+  const secondInput = "second" in query ? query.second : null;
+  if (firstInput.lineId === secondInput?.lineId) return reject("Choose two different Order Lines.");
+  if (
+    [firstInput, secondInput].some(
+      (input) =>
+        input !== null && input.weekTwoStart !== null && !validServiceDate(input.weekTwoStart),
+    )
+  )
+    return reject("Enter a valid Week 2 start date.");
+
+  const resolved = await previewServiceDemand(
+    { from: query.date, through: query.date },
+    orders,
+    customers,
+    schedules,
+  );
+  if (resolved.outcome === "rejected") return reject(resolved.reason);
+  const first = prepareSoupDraft(query.date, firstInput, resolved.preview);
+  if (first.outcome === "rejected")
+    return secondInput === null ? first : reject(`First recipient. ${first.reason}`);
+  const second =
+    secondInput === null ? null : prepareSoupDraft(query.date, secondInput, resolved.preview);
+  if (second?.outcome === "rejected") return reject(`Second recipient. ${second.reason}`);
+
+  const approvals = { 1: new Set(query.weekOneRecipeKeys), 2: new Set(query.weekTwoRecipeKeys) };
+  const needsRecipe =
+    first.draft.issue === null || (second !== null && second.draft.issue === null);
+  const recipes = needsRecipe
+    ? [...(await catalog.list())]
+        .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
+        .map((recipe) => ({
+          key: recipe.sourceKey,
+          name: recipe.englishName ?? recipe.chineseName ?? recipe.sourceKey,
+        }))
+    : [];
+  if (second !== null) return pairedSoupDraft(first.draft, second.draft, approvals, recipes);
+  return { outcome: "ready", draft: finishSoupDraft(first.draft, approvals, recipes) };
 }

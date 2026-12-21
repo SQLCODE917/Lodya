@@ -1,9 +1,13 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { buildCustomerSeed } from "./customer-days.js";
 import { buildOrderSeed } from "./order-ledger.js";
 import { buildRecipeSeed } from "./recipe-seed.js";
 import type { ServiceSchedule } from "./service-scheduling.js";
-import { previewSoupMenu, type SoupMenuQuery } from "./soup-menu-preview.js";
+import {
+  previewSoupMenu,
+  type SoupMenuQuery,
+  type SoupMenuPairQuery,
+} from "./soup-menu-preview.js";
 
 const [customer] = buildCustomerSeed([
   {
@@ -88,14 +92,20 @@ const schedule: ServiceSchedule = {
   revision: 1,
 };
 
-function preview(
-  changes: Partial<SoupMenuQuery>,
-  subscribed: readonly ServiceSchedule[] = [schedule],
+function runPreview(
+  input: SoupMenuQuery | SoupMenuPairQuery,
+  subscribed: readonly ServiceSchedule[],
+  readOrders = () => orders,
 ) {
   return previewSoupMenu(
-    { ...query, ...changes },
-    { list: () => orders },
-    { list: () => (customer === undefined ? [] : [customer]) },
+    input,
+    { list: readOrders },
+    {
+      list: () =>
+        customer === undefined
+          ? []
+          : [customer, { ...customer, customerId: "customer:3", firstSourceRow: 3 }],
+    },
     {
       list: () => subscribed,
       find: () => null,
@@ -105,6 +115,13 @@ function preview(
     },
     { list: () => [...recipes].reverse() },
   );
+}
+
+function preview(
+  changes: Partial<SoupMenuQuery>,
+  subscribed: readonly ServiceSchedule[] = [schedule],
+) {
+  return runPreview({ ...query, ...changes }, subscribed);
 }
 
 it("chooses the first eligible Recipe by source order for a Week 2 Day 1 delivery", async () => {
@@ -174,5 +191,63 @@ it("rejects unresolved or excluded deliveries before picking a Recipe", async ()
   });
   await expect(preview({}, [schedule, { ...schedule, lineId: 3 }])).resolves.toMatchObject({
     reason: "Overlapping schedules require review for this Service Date.",
+  });
+});
+
+const pair: SoupMenuPairQuery = {
+  date,
+  first: { lineId: 2, weekTwoStart: null, weekOneConfirmed: true, portions: 2 },
+  second: { lineId: 3, weekTwoStart: date, weekOneConfirmed: false, portions: 3 },
+  weekOneRecipeKeys: query.weekOneRecipeKeys,
+  weekTwoRecipeKeys: query.weekTwoRecipeKeys,
+};
+
+const subscriptions = [schedule, { ...schedule, lineId: 3, customerId: "customer:3" }];
+
+it("reads the selected date's demand once and identifies both distinct recipients", async () => {
+  const readOrders = vi.fn(() => orders);
+  await expect(runPreview(pair, subscriptions, readOrders)).resolves.toMatchObject({
+    outcome: "pair",
+    drafts: [
+      { customerId: "customer:2", week: 1 },
+      { customerId: "customer:3", week: 2 },
+    ],
+    totals: [{ recipe: { key: recipeKey(2) }, portions: 5 }],
+  });
+  expect(readOrders).toHaveBeenCalledTimes(1);
+});
+
+it("rejects duplicate lines, a missing delivery, same-week evidence, and a shared sum beyond safe integers", async () => {
+  await expect(runPreview({ ...pair, second: pair.first }, subscriptions)).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Choose two different Order Lines.",
+  });
+  await expect(runPreview(pair, [schedule])).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Second recipient. Recipient and entitlement unconfirmed",
+  });
+  await expect(
+    runPreview(
+      {
+        ...pair,
+        second: { ...pair.second, weekTwoStart: null, weekOneConfirmed: true },
+      },
+      subscriptions,
+    ),
+  ).resolves.toEqual({
+    outcome: "rejected",
+    reason: "Confirm different Menu Weeks for the two recipients.",
+  });
+  await expect(
+    runPreview(
+      {
+        ...pair,
+        first: { ...pair.first, portions: Number.MAX_SAFE_INTEGER },
+      },
+      subscriptions,
+    ),
+  ).resolves.toEqual({
+    outcome: "rejected",
+    reason: "The shared soup portion total exceeds the supported whole number range.",
   });
 });
