@@ -10,8 +10,8 @@ Keep Lodya terminology and commercial-kitchen behavior consistent.
 | --- | --- |
 | Lodya | The local commercial-kitchen backoffice tool. |
 | Kitchen User | A kitchen worker who operates Lodya. |
-| Workbook | The Google Sheets tool that defines current kitchen operations. |
-| Workbook Parity | Preservation of the Workbook's operational inputs and outputs. |
+| Workbook | The optional source of historical kitchen records. |
+| Workbook Parity | Verification of the supported imports and reports. |
 | Workbook Seed | One validated initialization from a local Workbook export into empty SQLite. |
 | Customer | A postpartum meal recipient with a stable local identity and a display name. |
 | Recipe | One dish that the kitchen can prepare. |
@@ -21,11 +21,11 @@ Keep Lodya terminology and commercial-kitchen behavior consistent.
 | Order | One Customer purchase represented by a local business record. |
 | Order Line | One purchased product row within an Order. |
 | Planning Day | One ordered weekday from Monday through Sunday or Next Monday. |
-| Meal Plan Day | The manually selected day in a Customer's postpartum meal plan. |
-| Menu Position | An ordered Customer row containing a Display Group and eight optional Menu Assignments. |
-| Menu Assignment | One dish name selected for one Customer, Planning Day, and menu position. |
-| Display Group | The numeric group that orders dishes in the Production List. |
-| Production List | Dish quantities aggregated for one Planning Day and Display Group. |
+| Meal Plan Day | The ordinal of a delivery in a saved Service Schedule. |
+| Menu Position | An imported Customer row containing a Display Group and eight optional Menu Assignments. |
+| Menu Assignment | One imported dish name recorded for one Customer, Planning Day, and menu position. |
+| Display Group | An ordering value in the imported weekday snapshot. |
+| Production List | The planned view of portions from approved dated placements. |
 | Derived View | Values calculated from canonical SQLite records. |
 | Core | The package that owns domain records, use cases, Ports, and shared types. |
 | Port | An interface that Core defines for an external capability. |
@@ -58,17 +58,17 @@ Imported weekday values can be nonsequential. Weekly schedule derives dated Meal
 
 The Workbook Seed requires one exact, unambiguous Customer display-name match for each Menu Position.
 
-Menu Position edits preserve identity, Customer identity, Source Row, and position.
+Imported Menu Positions are read-only and separate from the automated planning workflow.
 
 Each Menu Position owns one positive integer Display Group and eight optional Menu Assignments.
 
-Core preserves exact dish text and resolves Recipe links during each Menu Position edit.
+Core preserves exact dish text and resolves Recipe links during import.
 
 One exact Chinese Recipe name match creates a Recipe link.
 
 A missing Recipe link produces a warning and preserves the dish.
 
-Blank dish text removes that Planning Day's Menu Assignment.
+An empty dish cell supplies no Menu Assignment.
 
 The Workbook Enum snapshot preserves three ordered SKU lists and an inclusive planning-date range. Runtime filters follow the [planning and catalog contract](../2026-10-14-inline-settings-integration.md).
 

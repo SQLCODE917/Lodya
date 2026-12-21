@@ -32,7 +32,7 @@ The Primary Flow is:
 
 1. The Kitchen User starts Lodya against a migrated SQLite database.
 2. The Backend inspects SQLite and reports its Runtime State.
-3. The Frontend loads every Workbook Parity query through Core contracts.
+3. The Frontend reads application data through Core contracts.
 4. Core queries return deterministic empty values when canonical records are absent.
 5. The Frontend displays an Empty State for each empty result.
 6. The Backend logs each request and preserves typed failures for actual faults.
@@ -74,7 +74,7 @@ The Primary Flow is:
 
 ### Frontend
 
-- FE-01: The Frontend displays the Runtime Status Data State.
+- FE-01: The Frontend displays workflow-specific empty states. Runtime Status remains an HTTP diagnostic.
 - FE-02: Each table workflow displays an informational Empty State for an empty result.
 - FE-03: An Empty State does not use an alert role.
 - FE-04: An empty table workflow hides controls that cannot act on a record.

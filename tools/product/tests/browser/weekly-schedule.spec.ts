@@ -51,7 +51,20 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     await week.getByRole("button", { name: /Sky Reed/ }).click();
     await week.getByLabel("Customer name").selectOption({ label: "Sky Reed" });
     await expect(week.getByText("8 deliveries")).toBeVisible();
+    const plan = week.locator("[data-plan]");
+    await expect(plan).toBeDisabled();
+    let release = () => {};
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/api/service-schedules", async (route) => {
+      await hold;
+      await route.continue();
+    });
     await week.getByRole("button", { name: "Add to schedule" }).click();
+    await expect(week.locator("[data-week-message]")).toHaveText("Saving schedule…");
+    await expect(plan).toBeDisabled();
+    release();
     const row = week.getByRole("row", { name: /Sky Reed/ });
     const cell = (date: string) => row.locator(`[data-field-key="${date}"]`);
     const value = (date: string) => cell(date).locator("[data-cell-value]");
@@ -61,10 +74,12 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
       await cell(date).getByRole("textbox").press("Enter");
     };
     await expect(row.locator("td")).toHaveCount(8);
+    await expect(plan).toBeEnabled();
     await expect(row.getByLabel("No Sunday service")).toBeEmpty();
     await expect(value("2026-12-21")).toHaveText("7");
     await cell("2026-12-15").click();
     await page.keyboard.press("Delete");
+    await expect(plan).toBeDisabled();
     await page.keyboard.press("Tab");
     await expect(cell("2026-12-16").getByRole("textbox")).toHaveValue("2");
     await page.keyboard.press("ArrowRight");
@@ -112,6 +127,7 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
       page.getByRole("navigation").getByRole("link", { name, exact: true }).click();
     await week.getByRole("button", { name: "Previous week" }).click();
     await expect(week.locator("[data-week-history]")).toBeVisible();
+    await expect(week.locator("[data-plan]")).toBeHidden();
     await expect(row.locator("td").last()).toHaveText("1");
     await expect(week.locator("[data-edit-cell]")).toHaveCount(0);
     await expect(week.locator('input[type="search"]')).toBeHidden();
@@ -133,11 +149,22 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
       await expect(page.getByRole("row", { name: /Guest1/ })).toBeVisible();
       await expect(page.getByRole("row", { name: /Guest0/ })).toHaveCount(0);
     }
-    await open("Service Scheduling");
-    await expect(page.getByLabel("Demand from")).toHaveValue("2026-12-21");
-    await expect(page.getByLabel("Demand through")).toHaveValue("2026-12-28");
-    await page.locator("#soup-menu-preview-view summary").first().click();
-    await expect(page.getByLabel("Menu Service Date")).toHaveValue("2026-12-21");
+    await open("Weekly schedule");
+    await week.getByRole("button", { name: "Plan", exact: true }).click();
+    await expect(page).toHaveURL(/#customer-menus$/);
+    await expect(page.locator("#customer-menus [data-planning-week]")).toHaveText(
+      "December 21 – December 28, 2026",
+    );
+    await expect(page.locator("[data-plan-result]")).toContainText("not implemented");
+    await open("Production List");
+    await expect(page.locator("#production-list [data-planning-week]")).toHaveText(
+      "December 21 – December 28, 2026",
+    );
+    await expect(page.getByRole("heading", { name: "No approved menu" })).toBeVisible();
+    await open("Weekly schedule");
+    await week.getByRole("button", { name: "Today" }).click();
+    await open("Customer Menus");
+    await expect(page.locator("[data-plan-result]")).toContainText("No draft for this week");
     await open("Healthy Meals");
     await page.reload();
     await expect(planning).toHaveText("December 14 – December 21, 2026");

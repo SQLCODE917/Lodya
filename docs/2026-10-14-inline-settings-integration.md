@@ -4,7 +4,7 @@ Status: Complete.
 
 ## Context & Problem
 
-Recipes, Weekly schedule and Menu Assignments use the shared Editable Cell.
+Recipes and Weekly schedule use the shared Editable Cell.
 
 The kitchen needs the weekly sheet, menu drafts and order reports to use the same planning dates.
 Imported calendar dates describe the workbook snapshot. Reusing them at runtime can silently show old orders.
@@ -39,9 +39,9 @@ Imported calendar dates describe the workbook snapshot. Reusing them at runtime 
 ### Composition
 
 - A-01: Navigation commits the active cell before hiding the previous section.
-- A-02: Recipe writes invalidate Menu Assignments and Production List.
-- A-03: Schedule changes refresh Weekly schedule and Service Scheduling and invalidate stale soup previews.
-- A-04: Menu Position writes invalidate Customer Menus and Production List.
+- A-02: Recipe writes reset the planning result.
+- A-03: Schedule changes refresh Weekly schedule and clear the planning result across open tabs.
+- A-04: Selecting a planning week updates Customer Menus and Production List.
 - A-05: Catalog refreshes invalidate Healthy Meals. Week changes invalidate both order reports.
 - A-06: Invalidated Views refresh when selected or when a dependency commits while they are selected.
 - A-07: Editable views defer refresh while they contain drafts, pending saves, or failures.
@@ -53,8 +53,8 @@ Imported calendar dates describe the workbook snapshot. Reusing them at runtime 
 
 - P-01: Core codecs correlate every save acknowledgement with its request sequence.
 - P-02: Browser tests verify all workflows against seeded mocks and the production runtime.
-- P-03: Private Workbook and cutover checks retain all approved sheet behavior.
-- P-04: A temporary seeded runtime reports warm median and 95th-percentile save latency for the Recipe and Menu Position record types.
+- P-03: Private Workbook and cutover checks verify the active import and report contracts.
+- P-04: A temporary seeded runtime reports warm median and 95th-percentile save latency for Recipe edits.
 
 ## Architecture
 

@@ -122,7 +122,7 @@ const test = base.extend<{
   },
 });
 
-const testWithErrors = test.extend<{ runtimeErrors: void }>({
+const testWithErrors = test.extend<{ runtimeErrors: undefined }>({
   runtimeErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
@@ -133,7 +133,7 @@ const testWithErrors = test.extend<{ runtimeErrors: void }>({
       page.on("response", (response) => {
         if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`);
       });
-      await use();
+      await use(undefined);
       expect(errors).toEqual([]);
     },
     { auto: true },
@@ -149,25 +149,6 @@ async function openLedger(page: Page, origin: string, orderNumber: string) {
   await expect(ledger).toContainText("Buyer");
 }
 
-async function openScheduling(page: Page) {
-  const link = page.getByRole("link", { name: "Service Scheduling" });
-  await expect(link).toBeVisible();
-  await link.click();
-}
-
-async function preview(page: Page, from: string, to: string) {
-  await page.getByLabel("Demand from").fill(from);
-  await page.getByLabel("Demand through").fill(to);
-  await page.getByRole("button", { name: "Preview demand" }).click();
-}
-
-function dateRow(page: Page, date: string) {
-  return page
-    .getByRole("table", { name: "Dated meal demand" })
-    .getByRole("row")
-    .filter({ has: page.getByRole("cell", { name: date, exact: true }) });
-}
-
 async function schedule(
   page: Page,
   orderNumber: string,
@@ -176,16 +157,21 @@ async function schedule(
   deliveries: string,
   skips = "",
 ) {
-  const line = page.getByLabel("Order Line", { exact: true });
-  const option = line.getByRole("option", { name: new RegExp(orderNumber) });
-  await expect(option).toHaveCount(1);
-  await line.selectOption((await option.getAttribute("value")) ?? "");
-  await page.getByLabel("Recipient", { exact: true }).selectOption({ label: recipient });
-  await page.getByLabel("First Service Date").fill(start);
+  await page.getByRole("link", { name: "Weekly schedule", exact: true }).click();
+  await page.getByRole("searchbox").fill(orderNumber);
+  await page.locator("[data-line]").click();
+  await page.getByLabel("Customer name").selectOption({ label: recipient });
+  await page.getByLabel("First delivery").fill(start);
   await page.getByLabel("Confirmed deliveries").fill(deliveries);
-  await page.getByLabel("Skipped dates").fill(skips);
-  await page.getByRole("button", { name: "Save schedule" }).click();
+  if (skips) {
+    await page.getByText("Skipped dates").click();
+    await page.getByLabel("Dates to skip").fill(skips);
+  }
+  await page.getByRole("button", { name: "Add to schedule" }).click();
   await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
+}
+function day(page: Page, date: string) {
+  return page.locator(`#week [data-field-key="${date}"] [data-cell-value]`);
 }
 
 testWithErrors(
@@ -199,38 +185,16 @@ testWithErrors(
   "A1 links a delayed delivery to the selected local recipient and survives reopening",
   async ({ page, runtime, order }) => {
     await openLedger(page, runtime.origin, order.number);
-    await openScheduling(page);
-    await preview(page, "2027-01-08", "2027-01-08");
-    const unresolved = page.getByRole("table", { name: "Unresolved Order Lines" });
-    await expect(unresolved).toContainText(order.number);
-    await expect(unresolved).toContainText("Recipient and entitlement unconfirmed");
-    await expect(dateRow(page, "2027-01-08")).toHaveText(/No demand/);
-
     await schedule(page, order.number, "Synthetic Recipient (synthetic-b)", "2027-01-08", "1");
-    await preview(page, "2026-12-21", "2026-12-21");
-    await expect(dateRow(page, "2026-12-21")).toHaveText(/No demand/);
-
-    await preview(page, "2027-01-08", "2027-01-08");
-    const delivery = dateRow(page, "2027-01-08");
-    await expect(delivery).toHaveCount(1);
-    await expect(delivery).toContainText("Synthetic Recipient (synthetic-b)");
-    await expect(delivery).toContainText("Day 1");
-    await expect(delivery).not.toContainText("synthetic-a");
-    await expect(delivery).not.toContainText("Buyer");
-
+    await expect(day(page, "2027-01-08")).toHaveText("1");
+    await expect(page.locator("#week tbody")).toContainText("Synthetic Recipient");
     await page.goto(await runtime.reopen());
-    await openScheduling(page);
-    await preview(page, "2027-01-08", "2027-01-08");
-    await expect(delivery).toHaveCount(1);
-    await expect(delivery).toContainText("Synthetic Recipient (synthetic-b)");
-    await expect(delivery).toContainText("Day 1");
-
-    await page.getByRole("link", { name: "Customer Menus", exact: true }).click();
-    await page.locator("#customer-menu-day").selectOption("friday");
-    const imported = page
-      .locator("#customer-menus-view tbody tr")
-      .filter({ hasText: "Synthetic Recipient" });
-    await expect(imported.locator("td:first-of-type")).toHaveText(["Day 8", "Day 9"]);
+    await page.getByRole("searchbox").fill(order.number);
+    await page.locator("[data-line]").click();
+    await expect(page.getByLabel("Customer name")).toHaveValue("synthetic-b");
+    await page.getByRole("button", { name: "Show first week" }).click();
+    await expect(day(page, "2027-01-08")).toHaveText("1");
+    await expect(day(page, "2027-01-09")).toBeEmpty();
   },
 );
 
@@ -241,7 +205,6 @@ testWithErrors.describe("A2", () => {
     "counts four deliveries across a skipped Saturday and expires on Monday",
     async ({ page, runtime, order }) => {
       await openLedger(page, runtime.origin, order.number);
-      await openScheduling(page);
       // Explicit synthetic entitlement of four deliveries for the single unit of TEST-PP-4.
       await schedule(
         page,
@@ -251,17 +214,19 @@ testWithErrors.describe("A2", () => {
         "4",
         "2027-01-09",
       );
-      await preview(page, "2027-01-06", "2027-01-10");
-      await expect(dateRow(page, "2027-01-06")).toContainText("Day 1");
-      await expect(dateRow(page, "2027-01-07")).toContainText("Day 2");
-      await expect(dateRow(page, "2027-01-08")).toContainText("Day 3");
-      await expect(dateRow(page, "2027-01-09")).toContainText("Skipped delivery");
-      await expect(dateRow(page, "2027-01-09")).not.toContainText("Day 4");
-      await expect(dateRow(page, "2027-01-10")).toContainText("No Sunday service");
-
-      await preview(page, "2027-01-11", "2027-01-12");
-      await expect(dateRow(page, "2027-01-11")).toContainText("Day 4");
-      await expect(dateRow(page, "2027-01-12")).toContainText("No demand");
+      for (const [date, value] of [
+        ["06", "1"],
+        ["07", "2"],
+        ["08", "3"],
+        ["09", ""],
+        ["11", "4"],
+      ] as const) {
+        await expect(day(page, `2027-01-${date}`)).toHaveText(value);
+      }
+      await expect(page.getByLabel("No Sunday service")).toBeEmpty();
+      await page.getByRole("button", { name: "Next week" }).click();
+      await expect(day(page, "2027-01-11")).toHaveText("4");
+      await expect(day(page, "2027-01-12")).toBeEmpty();
     },
   );
 });

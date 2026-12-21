@@ -3,7 +3,6 @@ import {
   isMenuPosition,
   type MenuAssignment,
   type MenuPosition,
-  type MenuPositionPort,
   type PlanningDay,
 } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
@@ -104,7 +103,7 @@ function load(database: DatabaseSync, menuPositionId?: string): MenuPosition[] {
   return positions.map((position) => mapMenuPositionRow(position, assignments));
 }
 
-export class SqliteMenuPositions implements MenuPositionPort {
+export class SqliteMenuPositions {
   constructor(private readonly database: DatabaseSync) {}
 
   list(): readonly MenuPosition[] {
@@ -113,36 +112,5 @@ export class SqliteMenuPositions implements MenuPositionPort {
 
   find(menuPositionId: string): MenuPosition | null {
     return load(this.database, menuPositionId)[0] ?? null;
-  }
-
-  replace(menuPosition: MenuPosition): void {
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const updated = this.database
-        .prepare("UPDATE menu_positions SET display_group = ? WHERE menu_position_id = ?")
-        .run(menuPosition.displayGroup, menuPosition.menuPositionId);
-      if (updated.changes !== 1) throw new Error("Menu Position update target disappeared.");
-      this.database
-        .prepare("DELETE FROM menu_assignments WHERE menu_position_id = ?")
-        .run(menuPosition.menuPositionId);
-      const insert = this.database.prepare(`
-        INSERT INTO menu_assignments (
-          menu_position_id, planning_day, dish_name, recipe_id
-        ) VALUES (?, ?, ?, (SELECT id FROM recipes WHERE source_key = ?))
-      `);
-      for (const assignment of Object.values(menuPosition.assignments)) {
-        if (assignment === null) continue;
-        insert.run(
-          menuPosition.menuPositionId,
-          assignment.planningDay,
-          assignment.dishName,
-          assignment.recipeSourceKey,
-        );
-      }
-      this.database.exec("COMMIT");
-    } catch (error) {
-      this.database.exec("ROLLBACK");
-      throw error;
-    }
   }
 }

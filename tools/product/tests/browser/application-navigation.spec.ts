@@ -68,8 +68,8 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
 
   await page.goto("/");
 
-  const navigation = page.getByRole("navigation", { name: "Workbook sections" });
-  await expect(navigation.getByRole("link")).toHaveCount(10);
+  const navigation = page.getByRole("navigation", { name: "Kitchen navigation" });
+  await expect(navigation.getByRole("link")).toHaveCount(7);
   await expect(page).toHaveURL(/#week$/);
   await expect(page.locator("#week")).toBeVisible();
   await navigation.getByRole("link", { name: "Recipes" }).click();
@@ -127,7 +127,7 @@ test("keeps fixed navigation outside the main column at wide and narrow widths",
 }) => {
   await page.goto("/#recipes");
 
-  const navigation = page.getByRole("navigation", { name: "Workbook sections" });
+  const navigation = page.getByRole("navigation", { name: "Kitchen navigation" });
   const main = page.locator("main");
   await expect(navigation).toHaveCSS("position", "fixed");
   await expect(navigation.locator("ul")).toHaveCSS("display", "grid");

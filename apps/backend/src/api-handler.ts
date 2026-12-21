@@ -5,12 +5,10 @@ import {
   encodeApiFailure,
   CONFIGURATION_REQUIRED_FAILURE,
   ConfigurationRequiredError,
-  CUSTOMER_MENUS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   INVALID_REQUEST_FAILURE,
   INTERNAL_ERROR_FAILURE,
-  LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   PLANNING_WEEK_CONTRACT,
   ORDER_LEDGER_CONTRACT,
@@ -19,13 +17,6 @@ import {
   SCHEDULE_DISCOVERY_CONTRACT,
   discoverScheduleLines,
   type ScheduleReadPort,
-  SOUP_MENU_PREVIEW_CONTRACT,
-  APPROVE_SOUP_CONTRACT,
-  APPROVED_SOUP_CONTRACT,
-  type ApproveSoupQuery,
-  type ApproveSoupResult,
-  type ApprovedSoupSnapshot,
-  previewSoupMenu,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   previewServiceDemand,
   saveServiceSchedule,
@@ -33,21 +24,15 @@ import {
   type OrderFetchPort,
   type CatalogSyncReport,
   listOrderLedger,
-  deriveCustomerMenus,
   deriveFreeTastings,
   deriveHealthyMeals,
-  deriveProductionList,
-  listMenuPositions,
   listRecipeCatalog,
   METHOD_NOT_ALLOWED_FAILURE,
   PAYLOAD_TOO_LARGE_FAILURE,
-  PRODUCTION_LIST_CONTRACT,
   ROUTE_NOT_FOUND_FAILURE,
   RUNTIME_STATUS_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
   SYNC_CATALOG_CONTRACT,
-  UPDATE_MENU_POSITION_CONTRACT,
-  updateMenuPosition,
   updateRecipeCatalog,
   STORE_UNAVAILABLE_FAILURE,
   StoreUnavailableError,
@@ -55,7 +40,6 @@ import {
   type ContractDiagnostic,
   type CustomerDaysPort,
   type PlanningFiltersPort,
-  type MenuPositionPort,
   type OrderLedgerPort,
   type RecipeCatalogPort,
   type RuntimeStatePort,
@@ -126,16 +110,10 @@ export function createApiHandler(
   refreshCatalog: () => Promise<CatalogSyncReport>,
   orderLedger: OrderLedgerPort,
   customerDays: CustomerDaysPort,
-  menuPositions: MenuPositionPort,
   runtimeState: RuntimeStatePort,
   fetchPurchases: OrderFetchPort,
   serviceSchedules: ServiceSchedulePort,
   scheduleReads: ScheduleReadPort,
-  approvedSoup: Readonly<{
-    enabled: boolean;
-    approve: (command: ApproveSoupQuery) => Promise<ApproveSoupResult>;
-    list: (date: string) => ApprovedSoupSnapshot;
-  }>,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
   currentWeek: () => DemandRange,
@@ -234,41 +212,6 @@ export function createApiHandler(
         sendWireResponse(response, result, wireRequest.method);
         return;
       }
-      if (wireRequest.path === SOUP_MENU_PREVIEW_CONTRACT.path) {
-        const parsed = SOUP_MENU_PREVIEW_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? SOUP_MENU_PREVIEW_CONTRACT.encodeResponse(
-              await previewSoupMenu(
-                parsed.value,
-                customerDays,
-                scheduleReads,
-                recipeCatalog,
-                approvedSoup.enabled,
-                currentWeek().from,
-              ),
-            )
-          : diagnosticResponse(parsed.diagnostic, SOUP_MENU_PREVIEW_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === APPROVE_SOUP_CONTRACT.path) {
-        const parsed = APPROVE_SOUP_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? APPROVE_SOUP_CONTRACT.encodeResponse(
-              await writes.enqueue(() => approvedSoup.approve(parsed.value)),
-            )
-          : diagnosticResponse(parsed.diagnostic, APPROVE_SOUP_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === APPROVED_SOUP_CONTRACT.path) {
-        const parsed = APPROVED_SOUP_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? APPROVED_SOUP_CONTRACT.encodeResponse(approvedSoup.list(parsed.value))
-          : diagnosticResponse(parsed.diagnostic, APPROVED_SOUP_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
       if (wireRequest.path === SAVE_SERVICE_SCHEDULE_CONTRACT.path) {
         const parsed = SAVE_SERVICE_SCHEDULE_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
@@ -312,49 +255,6 @@ export function createApiHandler(
               await deriveFreeTastings(orderLedger, filters, parsed.value),
             )
           : diagnosticResponse(parsed.diagnostic, FREE_TASTINGS_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === LIST_MENU_POSITIONS_CONTRACT.path) {
-        const parsed = LIST_MENU_POSITIONS_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? LIST_MENU_POSITIONS_CONTRACT.encodeResponse(await listMenuPositions(menuPositions))
-          : diagnosticResponse(parsed.diagnostic, LIST_MENU_POSITIONS_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === CUSTOMER_MENUS_CONTRACT.path) {
-        const parsed = CUSTOMER_MENUS_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? CUSTOMER_MENUS_CONTRACT.encodeResponse(
-              await deriveCustomerMenus(customerDays, menuPositions),
-            )
-          : diagnosticResponse(parsed.diagnostic, CUSTOMER_MENUS_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === PRODUCTION_LIST_CONTRACT.path) {
-        const parsed = PRODUCTION_LIST_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? PRODUCTION_LIST_CONTRACT.encodeResponse(
-              await deriveProductionList(menuPositions, recipeCatalog),
-            )
-          : diagnosticResponse(parsed.diagnostic, PRODUCTION_LIST_CONTRACT.allowedMethods);
-        sendWireResponse(response, result, wireRequest.method);
-        return;
-      }
-      if (wireRequest.path === UPDATE_MENU_POSITION_CONTRACT.path) {
-        const parsed = UPDATE_MENU_POSITION_CONTRACT.parseRequest(wireRequest);
-        const result = parsed.ok
-          ? UPDATE_MENU_POSITION_CONTRACT.encodeResponse(
-              await writes.run(
-                "menuPositions",
-                parsed.value.record.menuPositionId,
-                parsed.value,
-                (record) => updateMenuPosition(record, menuPositions, recipeCatalog),
-              ),
-            )
-          : diagnosticResponse(parsed.diagnostic, UPDATE_MENU_POSITION_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
       }

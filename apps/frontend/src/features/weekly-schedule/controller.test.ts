@@ -26,7 +26,14 @@ it("uses verified days and the explicitly chosen order name, retaining confirmat
       { kind: "unscheduled" },
     ),
   };
-  expect(scheduleOrder(line, "Recipient", "2026-12-14", "1", false)).toEqual({
+  const edit = {
+    recipient: { orderRecipient: "Recipient" },
+    start: "2026-12-14",
+    allowance: "1",
+    confirmed: false,
+    skips: "",
+  };
+  expect(scheduleOrder(line, edit)).toEqual({
     lineId: 11,
     orderRecipient: "Recipient",
     customerId: "order-line:11",
@@ -43,7 +50,42 @@ it("uses verified days and the explicitly chosen order name, retaining confirmat
       { kind: "unscheduled" },
     ),
   };
-  expect(scheduleOrder(manual, "Buyer", "2026-12-14", "9", true)).toMatchObject({
+  expect(
+    scheduleOrder(
+      {
+        ...manual,
+        schedule: {
+          lineId: 11,
+          customerId: "recipient",
+          firstServiceDate: "2026-12-14",
+          deliveryAllowance: null,
+          skippedDates: [],
+          revision: 3,
+        },
+      },
+      {
+        ...edit,
+        recipient: { customerId: "recipient" },
+        allowance: "",
+        skips: "2026-12-15, 2026-12-16\n2026-12-17",
+      },
+    ),
+  ).toEqual({
+    lineId: 11,
+    customerId: "recipient",
+    firstServiceDate: "2026-12-14",
+    deliveryAllowance: null,
+    skippedDates: ["2026-12-15", "2026-12-16", "2026-12-17"],
+    expectedRevision: 3,
+  });
+  expect(
+    scheduleOrder(manual, {
+      ...edit,
+      recipient: { orderRecipient: "Buyer" },
+      allowance: "9",
+      confirmed: true,
+    }),
+  ).toMatchObject({
     deliveryAllowance: 9,
     allocationConfirmed: true,
   });

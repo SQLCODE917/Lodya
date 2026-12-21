@@ -94,38 +94,6 @@ describe("SqliteMenuPositions", () => {
     expect(adapter.find("missing")).toBeNull();
   });
 
-  it("replaces the Display Group and complete assignment set in one transaction", () => {
-    const { adapter, menuPositions } = openMenu();
-    const existing = menuPositions[0];
-    if (existing === undefined) throw new Error("Expected a Menu Position fixture.");
-    const updated = {
-      ...existing,
-      displayGroup: 4,
-      assignments: {
-        ...existing.assignments,
-        monday: null,
-        tuesday: {
-          planningDay: "tuesday" as const,
-          dishName: "Known",
-          recipeSourceKey: "zh:Known",
-        },
-      },
-    };
-    adapter.replace(updated);
-    expect(adapter.find(updated.menuPositionId)).toEqual(updated);
-  });
-
-  it("rolls back the full replacement when one assignment fails", () => {
-    const { database, adapter, menuPositions } = openMenu();
-    const existing = menuPositions[0];
-    if (existing === undefined) throw new Error("Expected a Menu Position fixture.");
-    database.exec(
-      "CREATE TRIGGER reject_menu_insert BEFORE INSERT ON menu_assignments BEGIN SELECT RAISE(ABORT, 'rejected menu'); END;",
-    );
-    expect(() => adapter.replace({ ...existing, displayGroup: 4 })).toThrow("rejected menu");
-    expect(adapter.find(existing.menuPositionId)).toEqual(existing);
-  });
-
   it("rolls back every canonical table when a Menu Assignment seed write fails", () => {
     const database = new DatabaseSync(":memory:");
     database.exec("PRAGMA foreign_keys = ON");

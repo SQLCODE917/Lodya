@@ -29,7 +29,7 @@
     "test:workspaces": "vitest run --coverage",
     "test:architecture": "node --test tools/architecture/tests/unit/architecture.test.mjs",
     "test:browser": "npm run build && playwright test",
-    "test:browser:workbook": "npm run build && LODYA_PRIVATE_CONFORMANCE=1 playwright test runtime-seeded.private.spec.ts recipe-catalog.private.spec.ts order-ledger.private.spec.ts menu-assignments.private.spec.ts customer-menus.private.spec.ts production-list.private.spec.ts healthy-meals.private.spec.ts free-tastings.private.spec.ts inline-runtime.private.spec.ts",
+    "test:browser:workbook": "npm run build && LODYA_PRIVATE_CONFORMANCE=1 playwright test runtime-seeded.private.spec.ts recipe-catalog.private.spec.ts order-ledger.private.spec.ts healthy-meals.private.spec.ts free-tastings.private.spec.ts inline-runtime.private.spec.ts",
     "test:browser:install": "playwright install chromium",
     "smoke:local-runtime": "npm run build && node tools/product/tests/smoke/local-runtime.mjs",
     "smoke:workbook-seed": "npm run build && node tools/product/tests/smoke/workbook-recipe-seed.mjs",

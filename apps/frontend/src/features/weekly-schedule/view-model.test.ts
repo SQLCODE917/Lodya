@@ -4,7 +4,7 @@ import {
   schedulePurchaseEvidence,
   type ScheduleLine,
 } from "@lodya/core";
-import { projectWeek, projectResults, projectNewSchedule } from "./view-model.js";
+import { projectWeek, projectResults, projectSchedule } from "./view-model.js";
 
 const manual: ScheduleLine = {
   lineId: 7,
@@ -22,7 +22,7 @@ const manual: ScheduleLine = {
 };
 
 it("offers the names but leaves a multi-unit manual purchase unallocated", () => {
-  expect(projectNewSchedule(manual, "2026-12-14")).toMatchObject({
+  expect(projectSchedule(manual, "2026-12-14")).toMatchObject({
     days: null,
     allocate: true,
     names: ["Alex Chen", "Chris Chen"],

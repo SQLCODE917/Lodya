@@ -5,17 +5,13 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import {
-  CUSTOMER_MENUS_CONTRACT,
   EMPTY_RUNTIME_STATUS,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
-  LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   PLANNING_WEEK_CONTRACT,
   ORDER_LEDGER_CONTRACT,
-  PRODUCTION_LIST_CONTRACT,
   UPDATE_RECIPE_CONTRACT,
-  UPDATE_MENU_POSITION_CONTRACT,
   SYNC_CATALOG_CONTRACT,
   buildRecipeSeed,
   buildOrderSeed,
@@ -101,9 +97,6 @@ describe("Local Runtime", () => {
     for (const contract of [
       LIST_RECIPES_CONTRACT,
       PLANNING_WEEK_CONTRACT,
-      LIST_MENU_POSITIONS_CONTRACT,
-      CUSTOMER_MENUS_CONTRACT,
-      PRODUCTION_LIST_CONTRACT,
       HEALTHY_MEALS_CONTRACT,
       FREE_TASTINGS_CONTRACT,
     ]) {
@@ -508,7 +501,7 @@ describe("Local Runtime", () => {
     ]);
   });
 
-  it("retires the undated customer routes and preserves workbook days for menus", async () => {
+  it("retires manual menus and the soup trial while preserving imported records", async () => {
     const values = await fixture();
     const database = new DatabaseSync(values.databasePath);
     runMigrations(database);
@@ -520,98 +513,23 @@ describe("Local Runtime", () => {
     runtimes.push(runtime);
     for (const [path, method] of [
       ["/api/customers", "GET"],
+      ["/api/menu-positions", "GET"],
+      ["/api/menu-positions/update", "PUT"],
+      ["/api/customer-menus", "GET"],
+      ["/api/production-list", "GET"],
+      ["/api/soup-menu-preview", "POST"],
+      ["/api/approve-soup-menu", "POST"],
+      ["/api/approved-soup", "GET"],
       ["/api/customers/update", "PUT"],
     ] as const) {
       const response = await fetch(runtime.origin + path, { method });
       expect(response.status).toBe(404);
       expect(await response.json()).toMatchObject({ error: { code: "ROUTE_NOT_FOUND" } });
     }
-    const menus = await fetch(runtime.origin + CUSTOMER_MENUS_CONTRACT.path);
-    expect(await menus.json()).toMatchObject({
-      menus: { friday: [{ customerId: "recipient", mealPlanDay: 9 }] },
-    });
-  });
-
-  it("updates a Menu Position and preserves resolved assignments across restart", async () => {
-    const values = await fixture();
-    const database = new DatabaseSync(values.databasePath);
-    database.exec("PRAGMA foreign_keys = ON");
-    runMigrations(database);
-    database
-      .prepare(
-        "INSERT INTO recipes (source_key, chinese_name, english_name, first_source_row) VALUES ('zh:Known', 'Known', 'Known', 2)",
-      )
-      .run();
-    database
-      .prepare(
-        "INSERT INTO customers VALUES ('customer:2', 'Customer', 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)",
-      )
-      .run();
-    database
-      .prepare("INSERT INTO menu_positions VALUES ('menu-position:2', 'customer:2', 2, 1, 1)")
-      .run();
-    database
-      .prepare("INSERT INTO menu_assignments VALUES ('menu-position:2', 'monday', 'Missing', NULL)")
-      .run();
-    database.close();
-
-    const first = await startLodyaRuntime({
-      databasePath: values.databasePath,
-      webRoot: values.webRoot,
-      port: 0,
-    });
-    runtimes.push(first);
-    const listed = await fetch(`${first.origin}${LIST_MENU_POSITIONS_CONTRACT.path}`);
-    const snapshot = await listed.json();
-    const existing = snapshot.menuPositions[0];
-    const candidate = {
-      ...existing,
-      displayGroup: 4,
-      assignments: {
-        ...existing.assignments,
-        monday: null,
-        tuesday: { planningDay: "tuesday", dishName: "Known", recipeSourceKey: null },
-      },
-    };
-    const request = UPDATE_MENU_POSITION_CONTRACT.encodeRequest({
-      editSessionId: "test",
-      sequence: 1,
-      record: candidate,
-    });
-    const response = await fetch(`${first.origin}${request.path}`, {
-      method: request.method,
-      headers: request.headers,
-      body: request.body,
-    });
-    expect(response.status).toBe(200);
-    await first.close();
-    runtimes.splice(runtimes.indexOf(first), 1);
-
-    const second = await startLodyaRuntime({
-      databasePath: values.databasePath,
-      webRoot: values.webRoot,
-      port: 0,
-    });
-    runtimes.push(second);
-    const persisted = await fetch(`${second.origin}${LIST_MENU_POSITIONS_CONTRACT.path}`);
-    expect((await persisted.json()).menuPositions[0]).toMatchObject({
-      displayGroup: 4,
-      assignments: { monday: null, tuesday: { dishName: "Known", recipeSourceKey: "zh:Known" } },
-    });
-    const menus = await fetch(`${second.origin}${CUSTOMER_MENUS_CONTRACT.path}`);
-    expect((await menus.json()).menus.tuesday[0]).toMatchObject({
-      mealPlanDay: null,
-      items: [{ dishName: "Known", position: 1, recipeSourceKey: "zh:Known" }],
-    });
-    const production = await fetch(`${second.origin}${PRODUCTION_LIST_CONTRACT.path}`);
-    expect((await production.json()).lists.tuesday).toEqual([
-      expect.objectContaining({
-        displayGroup: 4,
-        dishName: "Known",
-        englishName: "Known",
-        quantity: 1,
-      }),
-    ]);
+    using check = new DatabaseSync(values.databasePath, { readOnly: true });
+    expect(
+      check.prepare("SELECT friday FROM customers WHERE customer_id='recipient'").get(),
+    ).toEqual({ friday: 9 });
   });
 
   it("serves empty HEAD responses and unknown binary content", async () => {

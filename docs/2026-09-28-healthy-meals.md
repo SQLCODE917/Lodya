@@ -159,7 +159,7 @@ Core uses the selected Order Line for delivery, note, product, and quantity fiel
 
 ## Reference Implementations
 
-- Derived view and contract: follow `packages/core/src/production-list.ts`.
+- Derived view and contract: follow `packages/core/src/healthy-meals.ts`.
 - Order projection: follow `packages/core/src/order-ledger.ts`.
 - Read-only table: follow `apps/frontend/src/features/order-ledger/view.ts`.
 

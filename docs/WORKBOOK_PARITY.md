@@ -1,8 +1,7 @@
-# Workbook Parity Checklist
+# Workbook import coverage
 
-## Cutover Gate
-
-Run these commands before the operator retires the Workbook as the backoffice tool:
+These checks cover the optional Workbook seed and the reports still used by the kitchen.
+The automated planning workflow uses dated schedules. Workbook menu sheets cannot supply dated approvals.
 
 ```sh
 npm run check
@@ -19,24 +18,15 @@ The `.local` ignore rule keeps the Workbook and seeded SQLite database outside G
 | Workbook sheet | Lodya treatment | Repeatable evidence |
 | --- | --- | --- |
 | `Enum` | Workbook filter snapshot for seed parity | Enum mapping, SQLite and cutover checks. [Runtime filters](2026-10-14-inline-settings-integration.md) use the catalog, kitchen week and tasting configuration. |
-| `Input` | Canonical Menu Positions and Menu Assignments | Menu Assignment unit, browser, private, SQLite, and cutover checks |
+| `Input` | Imported positions and assignments only | Seed validation and SQLite readback |
 | `Orders` | Canonical Order and Order Line snapshots | Order Ledger unit, browser, private, SQLite, and cutover checks |
 | `HealthyMeals` | Derived Healthy Meal Rows | Healthy Meals unit, browser, private, HTTP, and cutover checks |
 | `FreeTastings` | Derived Free Tasting Rows | Free Tastings unit, browser, private, HTTP, and cutover checks |
-| `CustomerDays` | Imported Customers and weekday values for Customer Menus | Seed mapping, SQLite readback, private Customer Menus and cutover checks |
-| `DishesByDayEN` | English Production List projection | Production List unit and private formula checks |
+| `CustomerDays` | Imported recipients and weekday snapshot | Seed mapping and SQLite readback |
+| `DishesByDayEN` | Excluded weekday report | No active projection |
 | `Recipes` | Canonical Recipes and Recipe Components | Recipe Catalog unit, browser, private, SQLite, and cutover checks |
-| `DishesByDay` | Derived Production Lists | Production List unit, browser, private, HTTP, and cutover checks |
-| `Monday Menu` | Derived Monday Customer Menus | Customer Menus unit and private sheet checks |
-| `Tuesday Menu` | Derived Tuesday Customer Menus | Customer Menus unit and private sheet checks |
-| `Wednesday Menu` | Derived Wednesday Customer Menus | Customer Menus unit and private sheet checks |
-| `Thursday Menu` | Derived Thursday Customer Menus | Customer Menus unit and private sheet checks |
-| `Friday Menu` | Derived Friday Customer Menus | Customer Menus unit and private sheet checks |
-| `Saturday menu` | Derived Saturday Customer Menus | Customer Menus unit and private sheet checks |
-| `Sunday Menu ` | Derived Sunday Customer Menus | Customer Menus unit and private sheet checks |
-| `NextTuesdayMenus` | Derived Next Monday Customer Menus | Customer Menus unit and private sheet checks |
-
-The legacy `NextTuesdayMenus` sheet name represents Next Monday in Lodya.
+| `DishesByDay` | Excluded weekday report | No active projection |
+| `Monday Menu`, `Tuesday Menu`, `Wednesday Menu`, `Thursday Menu`, `Friday Menu`, `Saturday menu`, `Sunday Menu `, `NextTuesdayMenus` | Excluded weekday menus | Seeded browser test checks that the planning pages stay empty |
 
 ## Exclusions
 

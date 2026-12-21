@@ -12,16 +12,17 @@ test("renders the complete Workbook-seeded runtime without boundary errors", asy
   });
   page.on("pageerror", (error) => pageErrors.push(error.message));
 
-  await page.goto("/#status", { waitUntil: "networkidle" });
+  await page.goto("/#week", { waitUntil: "networkidle" });
 
-  await expect(page.locator("#runtime-status")).toHaveText("ready; sqlite; present");
+  await page.getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(page.locator("[data-plan-result]")).toContainText("not implemented");
+  await page.getByRole("link", { name: "Production List", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "No approved menu" })).toBeVisible();
+  await expect(page.locator("#customer-menus table,#production-list table")).toHaveCount(0);
   for (const [fragment, view] of [
     ["recipes", "recipe-catalog-view"],
 
     ["orders", "order-ledger-view"],
-    ["menu-assignments", "menu-assignments-view"],
-    ["customer-menus", "customer-menus-view"],
-    ["production-list", "production-list-view"],
     ["healthy-meals", "healthy-meals-view"],
     ["free-tastings", "free-tastings-view"],
   ]) {

@@ -11,12 +11,12 @@ The previous editor accepted the new count without an acknowledgment.
 2. The Local Runtime restarts with an updated exact SKU rule.
 3. The Kitchen User finds the Order Line under Needs review.
 4. The Kitchen User reviews the old and new counts and explicitly confirms the change.
-5. Dated Demand and Soup use the corrected schedule.
+5. Dated Demand uses the corrected schedule.
 
 ## Goals
 
 - The Kitchen User sees the saved count and the current verified count after a rule change.
-- Dated Demand and Soup withhold a conflicting schedule until the Kitchen User reviews it.
+- Dated Demand withholds a conflicting schedule until the Kitchen User reviews it.
 - The Kitchen User can still find manual, ambiguous, and classified payment lines.
 
 ## Requirements
@@ -30,7 +30,7 @@ The previous editor accepted the new count without an acknowledgment.
 ## Proposed Architecture
 
 ```text
-Browser editor, discovery, demand, and Soup
+Weekly schedule, discovery and demand
                     |
               Local Runtime
                |         |
@@ -75,24 +75,19 @@ The allowance confirmation field carries the acknowledgment for a saved conflict
 
 ## Acceptance Criteria
 
-- AC-CORE-01. A changed rule withholds Dated Demand and rejects an exact Soup preview for the conflicting schedule.
+- AC-CORE-01. A changed rule withholds Dated Demand for the conflicting schedule.
 - AC-CORE-02. Existing fixed, quantity, payment, manual, and ambiguous cases preserve their observed outcomes.
 - AC-CORE-03. A real save rejects the old count and rejects the new count until the conflict is acknowledged.
-- AC-DB-01. The protected restart test finds the same line under Needs review and sees it leave Confirmed.
+- AC-DB-01. The restart test finds the same line under Needs review and sees it leave Confirmed.
 - AC-UI-01. The editor presents both counts and accepts the repair after the Kitchen User acknowledges it.
 
 ## Verification Evidence
 
-The [protected browser case](../tools/product/tests/browser/schedule-entitlements.spec.ts) restarts the built Local Runtime with the same disposable SQLite database and a changed local synthetic rule.
+The [browser case](../tools/product/tests/browser/schedule-entitlements.spec.ts) restarts the built Local Runtime with the same disposable SQLite database and a changed local synthetic rule.
 It saves seven days before restart and verifies that discovery records the conflict after restart.
-It verifies that Dated Demand and Soup withhold the schedule.
+It verifies that Dated Demand withholds the schedule.
 The rejected saves preserve the seven-day allowance and revision.
 The acknowledged repair stores 30 days and keeps January 8 as Day 1.
-
-Red commit `4988f00bd63ebba56675193d16e60e1a36e20bb8` failed on the missing acknowledgment.
-Green commit `81c14ef691f5eca743b2ea14aa02d04f45ba352b` passed with the same protected test blob `a5d25ce34114fb4aa5e1422fefe09727b0b5f192`.
-A deliberate change that made Dated Demand rely on the saved allowance reproduced a delivery for line 2 while discovery showed the conflict.
-The unchanged protected test failed at the demand assertion.
 
 ## Reference Implementations
 
@@ -101,7 +96,4 @@ The unchanged protected test failed at the demand assertion.
 
 ## Constraints and Halt Conditions
 
-The editor and Soup still maintain separate bounded search requests.
-The editor has paging, a status filter, and an unsaved selection.
-Soup searches confirmed lines independently for each recipient.
-The two browser adapters own separate response freshness and selection handling.
+The weekly sheet uses one order finder. A filter change preserves the current edit.

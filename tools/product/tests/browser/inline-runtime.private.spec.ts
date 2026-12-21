@@ -2,10 +2,7 @@ import { expect, test } from "@playwright/test";
 import { resolve } from "node:path";
 import { fork } from "node:child_process";
 import { exchange } from "../smoke/contract-http.mjs";
-import {
-  LIST_RECIPES_CONTRACT,
-  LIST_MENU_POSITIONS_CONTRACT,
-} from "../../../../packages/core/dist/index.js";
+import { LIST_RECIPES_CONTRACT } from "../../../../packages/core/dist/index.js";
 
 test("persists native cell edits through production HTTP, refreshes reports, and survives restart", async ({
   page,
@@ -46,10 +43,8 @@ test("persists native cell edits through production HTTP, refreshes reports, and
   };
   try {
     const catalog = await exchange(runtime.origin, LIST_RECIPES_CONTRACT);
-    const menu = await exchange(runtime.origin, LIST_MENU_POSITIONS_CONTRACT);
     const recipe = catalog.recipes[0];
-    const position = menu.menuPositions[0];
-    if (recipe === undefined || position === undefined)
+    if (recipe === undefined)
       throw new Error("Expected Workbook records for the production edit flow.");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -59,7 +54,7 @@ test("persists native cell edits through production HTTP, refreshes reports, and
     page.on("response", (response) => {
       if (response.status() >= 400) errors.push(String(response.status()));
     });
-    const navigation = page.getByRole("navigation", { name: "Workbook sections" });
+    const navigation = page.getByRole("navigation", { name: "Kitchen navigation" });
     async function edit(region: string, key: string, field: string, value: string) {
       const cell = page.locator(
         `${region} [data-record-key=${JSON.stringify(key)}][data-field-key=${JSON.stringify(field)}]`,
@@ -79,18 +74,6 @@ test("persists native cell edits through production HTTP, refreshes reports, and
       `${component.sourceRow}:englishNote`,
       "Inline persistence verified",
     );
-    await navigation.getByRole("link", { name: "Menu Assignments", exact: true }).click();
-    const row = page.locator(
-      `#menu-assignments-view [data-record-row=${JSON.stringify(position.menuPositionId)}]`,
-    );
-    await expect(row.locator("[data-customer-label]")).toHaveText(position.customerDisplayName);
-    await edit("#menu-assignments-view", position.menuPositionId, "monday", "Inline test dish");
-    await edit("#menu-assignments-view", position.menuPositionId, "displayGroup", "4");
-    await navigation.getByRole("link", { name: "Customer Menus", exact: true }).click();
-    await expect(page.locator("#customer-menus-view")).toContainText(position.customerDisplayName);
-    await expect(page.locator("#customer-menus-view")).toContainText("Inline test dish");
-    await navigation.getByRole("link", { name: "Production List", exact: true }).click();
-    await expect(page.locator("#production-list-view")).toContainText("Inline test dish");
     await navigation.getByRole("link", { name: "Healthy Meals", exact: true }).click();
     await expect(page.locator("#healthy-meals-view [data-empty-state]")).toContainText(
       "needs a saved Squarespace catalog",
@@ -100,19 +83,6 @@ test("persists native cell edits through production HTTP, refreshes reports, and
       (value: { sourceKey: string }) => value.sourceKey === recipe.sourceKey,
     );
     expect(persistedRecipe?.components[0]?.englishNote).toBe("Inline persistence verified");
-    const persistedPosition = (
-      await exchange(runtime.origin, LIST_MENU_POSITIONS_CONTRACT)
-    ).menuPositions.find(
-      (value: { menuPositionId: string }) => value.menuPositionId === position.menuPositionId,
-    );
-    expect(persistedPosition).toMatchObject({
-      customerId: position.customerId,
-      customerDisplayName: position.customerDisplayName,
-      displayGroup: 4,
-      assignments: { monday: { dishName: "Inline test dish" } },
-    });
-    await page.goto(`${runtime.origin}/#customer-menus`);
-    await expect(page.locator("#customer-menus-view")).toContainText(position.customerDisplayName);
     expect(errors).toEqual([]);
   } finally {
     await runtime.close();

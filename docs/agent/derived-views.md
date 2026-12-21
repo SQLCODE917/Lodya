@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Reproduce Workbook outputs from canonical SQLite records.
+Derive kitchen reports from canonical SQLite records. The [planning workflow](../2026-08-13-modernization.md) defines which records can supply menu and prep views.
 
 ## Boundary
 
@@ -42,6 +42,6 @@ Test calculations with synthetic canonical records.
 
 Test filters, groups, totals, warnings, empty results, and deterministic tie-breakers.
 
-Compare representative results with observed Workbook examples.
+For supported Workbook reports, compare representative results with observed examples.
 
 Test the semantic table through the production runtime.

@@ -15,22 +15,16 @@ import { readOrderSheet } from "../../../../apps/backend/dist/workbook/read-orde
 import { readRecipeSheet } from "../../../../apps/backend/dist/workbook/read-recipe-sheet.js";
 import { readSettingsSheet } from "../../../../apps/backend/dist/workbook/read-settings-sheet.js";
 import {
-  CUSTOMER_MENUS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   HEALTHY_MEALS_CONTRACT,
   SYNC_CATALOG_CONTRACT,
-  LIST_MENU_POSITIONS_CONTRACT,
   LIST_RECIPES_CONTRACT,
   PLANNING_WEEK_CONTRACT,
   ORDER_LEDGER_CONTRACT,
-  PRODUCTION_LIST_CONTRACT,
   RUNTIME_STATUS,
   RUNTIME_STATUS_CONTRACT,
-  deriveCustomerMenus,
   deriveFreeTastings,
   deriveHealthyMeals,
-  deriveProductionList,
-  listMenuPositions,
   listOrderLedger,
   listRecipeCatalog,
   seedWorkbook,
@@ -161,15 +155,6 @@ try {
   };
   const settingsPort = { load: () => activeSettings, replace: () => undefined };
   const orderPort = { list: () => expectedSeed.orders };
-  const customerPort = {
-    list: () => expectedSeed.customers,
-  };
-  const menuPort = {
-    list: () => expectedSeed.menuPositions,
-    find: () => null,
-    replace: () => undefined,
-  };
-
   runtime = await startLodyaRuntime({
     databasePath,
     today: () => "2026-12-24",
@@ -207,15 +192,6 @@ try {
   assert.deepEqual(await request(LIST_RECIPES_CONTRACT), await listRecipeCatalog(recipePort));
   assert.equal(await request(PLANNING_WEEK_CONTRACT), activeSettings.planningDateFrom);
   assert.deepEqual(await request(ORDER_LEDGER_CONTRACT), await listOrderLedger(orderPort));
-  assert.deepEqual(await request(LIST_MENU_POSITIONS_CONTRACT), await listMenuPositions(menuPort));
-  assert.deepEqual(
-    await request(CUSTOMER_MENUS_CONTRACT),
-    await deriveCustomerMenus(customerPort, menuPort),
-  );
-  assert.deepEqual(
-    await request(PRODUCTION_LIST_CONTRACT),
-    await deriveProductionList(menuPort, recipePort),
-  );
   assert.deepEqual(
     await request(HEALTHY_MEALS_CONTRACT),
     await deriveHealthyMeals(orderPort, settingsPort),
@@ -227,14 +203,12 @@ try {
 
   const frontend = await (await fetch(`${runtime.origin}/`)).text();
   for (const sectionId of [
-    "runtime-status",
     "recipe-catalog-view",
 
     "order-ledger-view",
     "week",
-    "menu-assignments-view",
-    "customer-menus-view",
-    "production-list-view",
+    "customer-menus",
+    "production-list",
     "healthy-meals-view",
     "free-tastings-view",
   ]) {

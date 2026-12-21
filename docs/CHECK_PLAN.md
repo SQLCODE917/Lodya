@@ -6,7 +6,7 @@
 - Verify Core Save Envelope codecs and superseded acknowledgements prevent older snapshots from overwriting newer edits.
 - Verify shared edit state remains pure and reusable browser adapters stay outside controllers and renderers.
 - Verify native cell selection, commit, cancellation, composition, failure recovery, and DOM identity through Playwright.
-- Verify all four editable workflows share native cell editing and preserve complete records through the production runtime.
+- Verify Recipes and Weekly schedule share native cell editing and preserve complete records through the production runtime.
 - Verify dependent views refresh on accepted edits without discarding unsaved editable records.
 - Run the isolated `inline-runtime.private.spec.ts` production browser and restart check.
 - Run `npm run benchmark:inline-saves` against the ignored Workbook to report warm median and 95th-percentile save latency.
@@ -18,7 +18,7 @@
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
 - Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.
-- Run `npm run smoke:workbook-cutover` for one-seed, production HTTP, and complete response parity.
+- Run `npm run smoke:workbook-cutover` for one-seed, production HTTP, and seed-backed response parity.
 - Run the protected Workbook Recipe Seed contract.
 - Verify the product contains only Core, Backend, and Frontend Workspaces.
 - Verify Backend and Frontend import product code only from Core.
@@ -56,7 +56,7 @@
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.
 - Verify that credentials and raw fields stay outside logs and the Order Ledger response.
-- Check CustomerDays import, SQLite readback and private Customer Menus parity. Verify the retired customer routes are absent and old bookmarks open Weekly schedule.
+- Check CustomerDays import, SQLite readback and separation from dated menus. Verify the retired customer routes are absent and old bookmarks open Weekly schedule.
 - Check the initial planning week, past-week read-only behavior, configuration defaults and overrides, week changes across reports, and reset on reload.
 - Run `npx playwright test weekly-schedule.spec.ts` after building. Check the shared Monday, name selection, saved skips, renumbering and allowance limits.
 - Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.
@@ -64,38 +64,17 @@
 - Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.
 - Verify exact SKU matches, fixed and ranged day counts, manual allocation, balance payments and the 40-day limit.
 - Run `npx playwright test schedule-entitlements.spec.ts` after building.
-- Restart with a changed synthetic package rule and verify review, withheld demand, rejected Soup and save responses, and explicit repair.
-- Run `npx playwright test week-two-menu-preview.spec.ts` after `npm run build`.
-- Verify W2 uses the explicit Menu Week while Dated Demand supplies Meal Plan Day 1.
-- Verify the soup preview reports missing eligibility and portions and writes zero Menu Assignments.
-- Run `npx playwright test same-date-soup-preview.spec.ts` after `npm run build`.
-- Verify S2 shares a Recipe only when both Menu Weeks approve its identity.
-- Run `npx playwright test approved-dated-soup.spec.ts` after building.
-- Verify dated Soup approval, persistence, exact reapply, and unchanged Workbook counts.
-- Verify stale, incomplete, and unconfigured approvals preserve all placement rows.
-- Verify a SQLite failure on the second placement rolls back both inserts.
-- Run `npx playwright test scheduling-trial.spec.ts` after building.
-- Run `npx playwright test soup-preview-freshness.spec.ts` after building.
-- Verify ordinary edits, pair toggles, and saves immediately clear soup previews in the same tab.
-- Verify a saved revision change clears another tab's preview and an old real response cannot restore it.
-- Verify unsaved edits and unchanged revisions preserve the other tab's preview.
-- Run `npx playwright test schedule-discovery.spec.ts` after building.
-- Verify bounded search and paging reach a historical unknown and an exact confirmed Soup line across 5,302 synthetic lines.
-- Verify discovery paging and unrelated unscheduled lines preserve demand, and an unselected overlapping schedule withholds soup totals.
-- Verify S2 shows separate totals for separate Recipes and withholds totals when a placement is incomplete.
+- Restart with a changed synthetic package rule and verify review, withheld demand, rejected conflicting saves, and explicit repair.
+- Run `npx playwright test scheduling-trial.spec.ts schedule-discovery.spec.ts menu-planning.spec.ts` after building.
+- Verify search and paging across 5,302 lines preserve dated demand and reveal an unknown SKU and a late exact match.
+- Verify an unselected overlapping schedule blocks the conflicting delivery.
+- Verify Plan uses the active week, opens Customer Menus and shows the explicit unimplemented result.
+- Verify past weeks hide Plan and editing disables it. A week change clears the previous result.
+- Verify retired routes reject reads and writes. Imported weekday assignments never appear as a draft or prep.
 - Verify the Service Schedule migration preserves Order Lines and Customer Meal Plan Days.
 - Verify skipped and nonsequential Meal Plan Days persist without deriving missing values.
 - Verify Customer display names are not unique identifiers.
-- Run Menu Position validation, Input mapping, Recipe-link, SQLite, HTTP, matrix, and private conformance checks.
-- Verify one Menu Position save replaces its Display Group and complete Menu Assignment set atomically.
-- Verify missing Recipe relationships remain warnings and preserve exact dish names.
-- Run Customer Menu derivation, contract, HTTP, selector, and private Workbook parity checks.
-- Verify all eight Planning Days preserve Customer order, Menu Position order, and skipped days.
-- Verify Customer Menus add no canonical table or write path.
-- Run Production List aggregation, bilingual Recipe projection, contract, HTTP, selector, and
-  private Workbook parity checks.
-- Verify Production Lists count exact dish occurrences across a Planning Day, preserve separate
-  Display Groups, and add no canonical table or write path.
+- Verify Input mapping, Recipe links, SQLite readback and rollback during the Workbook Seed.
 - Run Healthy Meal SKU, inclusive Created On date, projection, ordering, contract, HTTP, table, and
   private Workbook parity checks.
 - Verify Healthy Meals preserve all nine visible columns and add no canonical table or write path.

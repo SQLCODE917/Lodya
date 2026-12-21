@@ -2,8 +2,6 @@ import type { RequestListener } from "node:http";
 
 import {
   serviceWeek,
-  approveSoupMenu,
-  listApprovedSoup,
   type OrderFetchReport,
   type CatalogSyncReport,
   type PlanningFiltersPort,
@@ -15,12 +13,10 @@ import { createApiHandler } from "./api-handler.js";
 import { openDatabase } from "./sqlite/open-database.js";
 import { SqliteCatalog } from "./sqlite/catalog.js";
 import { syncCatalog } from "./orders/catalog.js";
-import { SqliteApprovedSoup } from "./sqlite/approved-soup.js";
 import { SqliteScheduleReads } from "./sqlite/schedule-reads.js";
 import { SqliteServiceSchedules } from "./sqlite/service-schedules.js";
 import { SqliteCustomerDays } from "./sqlite/customer-days.js";
 import { SqliteOrderLedger } from "./sqlite/order-ledger.js";
-import { SqliteMenuPositions } from "./sqlite/menu-assignments.js";
 import { SqliteRecipeCatalog } from "./sqlite/recipe-catalog.js";
 import { SqliteRuntimeState } from "./sqlite/runtime-state.js";
 import { SILENT_RUNTIME_LOGGER, type RuntimeLogger } from "./runtime-logger.js";
@@ -37,7 +33,6 @@ export async function openLodyaApplication(
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   squarespace: SquarespaceOptions = { apiKey: "" },
   packageRules?: ReadonlyMap<string, PackageRule>,
-  soupApprovalEnabled = false,
   tasting = tastingConfiguration({}),
   today = kitchenDate(squarespace.timeZone),
 ): Promise<LodyaApplication> {
@@ -72,10 +67,8 @@ export async function openLodyaApplication(
   }
   const orderLedger = new SqliteOrderLedger(database);
   const customerDays = new SqliteCustomerDays(database);
-  const menuPositions = new SqliteMenuPositions(database);
   const runtimeState = new SqliteRuntimeState(database);
   const scheduleReads = new SqliteScheduleReads(database, packageRules);
-  const approvedSoup = new SqliteApprovedSoup(database);
 
   let activeFetch: Promise<OrderFetchReport> | undefined;
   function fetchPurchases() {
@@ -98,27 +91,10 @@ export async function openLodyaApplication(
       refreshCatalog,
       orderLedger,
       customerDays,
-      menuPositions,
       runtimeState,
       fetchPurchases,
       new SqliteServiceSchedules(database),
       scheduleReads,
-      {
-        enabled: soupApprovalEnabled,
-        approve: (command) =>
-          approvedSoup.transaction(() =>
-            approveSoupMenu(
-              command,
-              soupApprovalEnabled,
-              customerDays,
-              scheduleReads,
-              recipeCatalog,
-              approvedSoup,
-              currentWeek().from,
-            ),
-          ),
-        list: (date) => listApprovedSoup(date, approvedSoup),
-      },
       logger,
       writes,
       currentWeek,

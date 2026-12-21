@@ -22,7 +22,7 @@ describe("Write Queue", () => {
       events.push("recipe committed");
       return "saved";
     });
-    const rest = ["menuPositions", "recipes", "other"].map((operation) =>
+    const rest = ["schedules", "recipes", "other"].map((operation) =>
       queue.run(operation, "id", envelope(1), async () => {
         events.push(operation);
         return "saved";
@@ -37,13 +37,7 @@ describe("Write Queue", () => {
     expect(closed).toBe(false);
     release();
     await Promise.all([first, ...rest, closing]);
-    expect(events).toEqual([
-      "recipe started",
-      "recipe committed",
-      "menuPositions",
-      "recipes",
-      "other",
-    ]);
+    expect(events).toEqual(["recipe started", "recipe committed", "schedules", "recipes", "other"]);
     expect(closed).toBe(true);
     await expect(
       queue.run("recipes", "id", envelope(2), async () => "saved"),

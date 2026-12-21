@@ -13,7 +13,7 @@ Dated Demand reports planned deliveries and unresolved issues for selected Servi
 2. Search Orders by name and choose the purchase line and recipient.
 3. Confirm the first delivery and any unverified allowance.
 4. Edit delivery dates in the sheet. Navigate seven dates at a time in either direction.
-5. Use Service Scheduling for existing Customer links, exceptions and detailed demand.
+5. Use the inline order editor for existing Customer links, allowance review and skips. Plan the loaded week from the sheet.
 
 ## Goals
 
@@ -23,7 +23,7 @@ Dated Demand reports planned deliveries and unresolved issues for selected Servi
 
 ## Requirements
 
-- UI-01. The Frontend shows the Customer's display name and local ID together.
+- UI-01. The existing recipient picker shows each Customer display name and local ID together.
 - UI-02. The Frontend shows the Order number, SKU, quantity, and Order Line identity.
 - UI-03. The Frontend keeps the Delivery Allowance blank when the Kitchen User leaves it unconfirmed.
 - UI-04. Search matches order number, line ID, SKU, product, order names and linked recipient.
@@ -120,20 +120,20 @@ The query returns the Service Dates, confirmed deliveries, exclusions, and unres
 - BR-14. Weeks before the current kitchen Monday are read-only, including the shared Monday in that view.
   A new schedule, a change to historical service, a menu draft or an approval cannot backdate planning.
   A schedule that began earlier can still skip a current or future delivery.
-  Past demand and existing approvals remain available for inspection.
+  Past demand remains available for inspection.
 - BR-13. Clearing a delivery skips it and shifts later deliveries forward.
   Clearing Day 1 moves the first Service Date to the next available date.
   Entering a number places that Meal Plan Day on the chosen date by recalculating Day 1.
   Keep other exclusions after the new start and remove the chosen date from exclusions.
   This preserves the consecutive sequence and purchased count across weeks without storing a second calendar.
-- BR-12. The existing workbook matrix, Customer Menus, and Production List continue to use their existing inputs.
+- BR-12. Imported weekday values remain unchanged. Only saved, dated demand feeds Plan.
 
 ## Acceptance Criteria
 
-- The trial browser test checks UI-04 with over 5,000 lines and an unknown product on the last page.
+- The schedule discovery browser test checks UI-04 with over 5,000 lines and an unknown product on the last page.
 - A1 verifies UI-01, UI-02, CORE-01, and DB-01 using a deduped December 21 manual purchase.
 - A1 links the January 8 delivery to one of two Customers with the same name and restarts the Local Runtime.
-- A1 verifies BR-12 by reading the same Customer's existing Friday value.
+- Runtime and seeded browser tests verify BR-12 by checking stored weekdays and empty menu views.
 - A2 verifies BR-07 through BR-09 using one synthetic unit with an allowance of four deliveries.
 - A2 verifies January 8 is Day 3, January 9 is skipped, January 10 is Sunday, and January 11 is Day 4.
 - A2 verifies January 12 has zero demand.

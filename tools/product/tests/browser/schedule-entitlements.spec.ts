@@ -42,10 +42,6 @@ async function prepare(directory: string) {
     WHERE order_number = 'manual:ENTITLEMENT-RESTART';
     INSERT INTO customers (customer_id,display_name,first_source_row)
     VALUES ('recipient','Synthetic Recipient',2);
-    INSERT INTO recipes (id,source_key,chinese_name,english_name,first_source_row)
-    VALUES (1,'fixture-soup','湯','Fixture Soup',2);
-    INSERT INTO recipe_components (recipe_id,source_row,chinese_dish_name,english_dish_name,english_raw_ingredient)
-    VALUES (1,2,'湯','Fixture Soup','Synthetic ingredient');
   `);
   expect(database.prepare("SELECT origin FROM orders").get()).toEqual({ origin: "squarespace" });
   return { databasePath, rulesPath, env };
@@ -79,7 +75,7 @@ async function withRuntime(
       }
     }
     expect(origin, stderr).not.toBe("");
-    await page.goto(`${origin}/#service-scheduling`);
+    await page.goto(`${origin}/#week`);
     await act(origin);
   } finally {
     try {
@@ -93,15 +89,11 @@ async function withRuntime(
 }
 
 async function previewDemand(page: Page) {
-  await page.getByLabel("Demand from").fill(date);
-  await page.getByLabel("Demand through").fill(date);
-  const response = page.waitForResponse(
-    (res) => new URL(res.url()).pathname === "/api/dated-demand",
-  );
-  await page.getByRole("button", { name: "Preview demand" }).click();
-  const result = await (await response).json();
-  await expect(page.getByText("Preview updated.", { exact: true })).toBeVisible();
-  return result.preview.demand;
+  const response = await page.request.post(new URL("/api/dated-demand", page.url()).href, {
+    data: { from: date, through: date },
+  });
+  expect(response.ok()).toBe(true);
+  return (await response.json()).preview.demand;
 }
 
 test("a changed verified rule requires review throughout the runtime before repair", async ({
@@ -110,19 +102,17 @@ test("a changed verified rule requires review throughout the runtime before repa
   const directory = await mkdtemp(join(tmpdir(), "lodya-entitlement-restart-"));
   try {
     const run = await prepare(directory);
-    const line = page.getByLabel("Order Line", { exact: true });
-    const count = page.getByLabel("Confirmed deliveries");
+    const line = page.locator('[data-line="2"]');
     const status = page.getByLabel("Schedule status");
-    const unresolved = page.getByRole("table", { name: "Unresolved Order Lines" });
     const save = page.getByRole("button", { name: "Save schedule" });
 
     await withRuntime(page, run, 7, async () => {
-      await line.selectOption("2");
-      await expect(count).toHaveValue("7");
-      await expect(count).not.toBeEditable();
-      await page.getByLabel("Recipient", { exact: true }).selectOption("recipient");
-      await page.getByLabel("First Service Date").fill(date);
-      await save.click();
+      await page.getByRole("searchbox").fill(sku);
+      await line.click();
+      await expect(page.getByText("7 deliveries", { exact: true })).toBeVisible();
+      await page.getByLabel("Customer name").selectOption("recipient");
+      await page.getByLabel("First delivery").fill(date);
+      await page.getByRole("button", { name: "Add to schedule" }).click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
       expect(await previewDemand(page)).toMatchObject([
         { status: "delivery", mealPlanDay: 1, lineIds: [2] },
@@ -131,34 +121,15 @@ test("a changed verified rule requires review throughout the runtime before repa
 
     await withRuntime(page, run, 30, async (origin) => {
       await status.selectOption("confirmed");
-      await expect(page.getByText("No matching lines")).toBeVisible();
+      await expect(page.getByText("No matching orders.")).toBeVisible();
       await status.selectOption("review");
-      await expect(unresolved).toContainText("Saved days conflict with the purchase.");
-      await line.selectOption("2");
-      await expect(page.getByLabel("First Service Date")).toHaveValue(date);
-      await expect(count).toHaveValue("30");
-
+      await line.click();
+      await expect(page.locator("[data-issue]")).toContainText(
+        "Saved days conflict with the purchase.",
+      );
+      await expect(page.getByLabel("First delivery")).toHaveValue(date);
+      await expect(page.getByText("30 deliveries", { exact: true })).toBeVisible();
       expect(await previewDemand(page)).toMatchObject([{ status: "empty", lineIds: [] }]);
-      await page.getByText("Soup menu preview", { exact: true }).click();
-      await expect(
-        page.getByLabel("Menu Order Line", { exact: true }).locator("option"),
-      ).toHaveCount(1);
-      const soup = await page.request.post(`${origin}/api/soup-menu-preview`, {
-        data: {
-          lineId: 2,
-          date,
-          weekTwoStart: null,
-          weekOneConfirmed: true,
-          portions: 2,
-          weekOneRecipeKeys: ["fixture-soup"],
-          weekTwoRecipeKeys: [],
-        },
-      });
-      expect(await soup.json()).toEqual({
-        outcome: "rejected",
-        reason: "Saved days conflict with the purchase. Review and save the schedule again.",
-      });
-
       const submit = (deliveryAllowance: number) =>
         page.request.put(`${origin}/api/service-schedules`, {
           data: {
@@ -195,12 +166,11 @@ test("a changed verified rule requires review throughout the runtime before repa
       await acknowledgment.check();
       await save.click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
-      await expect(unresolved).not.toContainText(sku);
       expect(await previewDemand(page)).toMatchObject([
         { status: "delivery", mealPlanDay: 1, lineIds: [2] },
       ]);
       await status.selectOption("confirmed");
-      await expect(line.locator("option").nth(1)).toHaveValue("2");
+      await expect(line).toBeVisible();
     });
 
     using database = new DatabaseSync(run.databasePath, { readOnly: true });

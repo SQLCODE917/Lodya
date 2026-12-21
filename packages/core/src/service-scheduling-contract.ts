@@ -204,14 +204,14 @@ export const SCHEDULE_DISCOVERY_CONTRACT = jsonExchange(
 export const SERVICE_PREVIEW_CONTRACT = jsonExchange(
   "POST",
   "/api/dated-demand",
-  "Service Scheduling",
+  "Weekly schedule",
   isDemandRange,
   isPreviewResult,
 );
 export const SAVE_SERVICE_SCHEDULE_CONTRACT = jsonExchange(
   "PUT",
   "/api/service-schedules",
-  "Service Scheduling",
+  "Weekly schedule",
   isSaveCommand,
   isSaveResult,
 );

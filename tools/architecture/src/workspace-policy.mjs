@@ -38,23 +38,16 @@ const DEPENDENCY_SECTIONS = [
   "peerDependencies",
 ];
 const CORE_OWNED_ROUTE_LITERALS = [
-  "/api/approve-soup-menu",
-  "/api/approved-soup",
-  "/api/customer-menus",
   "/api/dated-demand",
   "/api/free-tastings",
   "/api/healthy-meals",
-  "/api/menu-positions",
-  "/api/menu-positions/update",
   "/api/orders",
-  "/api/production-list",
   "/api/recipes",
   "/api/recipes/update",
   "/api/schedule-discovery",
   "/api/service-schedules",
   "/api/planning-week",
   "/api/catalog/sync",
-  "/api/soup-menu-preview",
   "/api/status",
 ];
 

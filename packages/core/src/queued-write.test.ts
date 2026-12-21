@@ -1,24 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { UPDATE_MENU_POSITION_CONTRACT } from "./menu-assignments.js";
+import { UPDATE_RECIPE_CONTRACT } from "./recipe-catalog.js";
 import { completedWrite } from "./queued-write.js";
 
 const record = {
-  menuPositionId: "menu-position:2",
-  customerId: "customer:2",
-  customerDisplayName: "Customer",
-  sourceRow: 2,
-  position: 1,
-  displayGroup: 1,
-  assignments: {
-    monday: null,
-    tuesday: null,
-    wednesday: null,
-    thursday: null,
-    friday: null,
-    saturday: null,
-    sunday: null,
-    nextMonday: null,
-  },
+  sourceKey: "zh:粥",
+  chineseName: "粥",
+  englishName: "Congee",
+  firstSourceRow: 2,
+  components: [
+    {
+      sourceRow: 2,
+      chineseDishName: "粥",
+      rawIngredient: "米",
+      rawAmount: "1 cup",
+      cookedIngredient: null,
+      cookedAmount: null,
+      chineseNote: null,
+      englishDishName: "Congee",
+      englishRawIngredient: "Rice",
+      englishAmount: "1 cup",
+      englishNote: null,
+    },
+  ],
 };
 const envelope = {
   editSessionId: "page",
@@ -29,24 +32,20 @@ const envelope = {
 describe("Queued Write contracts", () => {
   it("round trips whole records and sequence acknowledgements", () => {
     expect(
-      UPDATE_MENU_POSITION_CONTRACT.parseRequest(
-        UPDATE_MENU_POSITION_CONTRACT.encodeRequest(envelope),
-      ),
+      UPDATE_RECIPE_CONTRACT.parseRequest(UPDATE_RECIPE_CONTRACT.encodeRequest(envelope)),
     ).toEqual({ ok: true, value: envelope });
     for (const ack of [
-      completedWrite(2, { outcome: "updated" as const, menuPosition: record, warnings: [] }),
+      completedWrite(2, { outcome: "updated" as const, recipe: record, warnings: [] }),
       { outcome: "superseded" as const, sequence: 1 },
     ]) {
       expect(
-        UPDATE_MENU_POSITION_CONTRACT.parseResponse(
-          UPDATE_MENU_POSITION_CONTRACT.encodeResponse(ack),
-        ),
+        UPDATE_RECIPE_CONTRACT.parseResponse(UPDATE_RECIPE_CONTRACT.encodeResponse(ack)),
       ).toEqual({ ok: true, value: ack });
     }
   });
 
   it("rejects missing, extra, malformed, and unsafe request metadata", () => {
-    const wire = UPDATE_MENU_POSITION_CONTRACT.encodeRequest(envelope);
+    const wire = UPDATE_RECIPE_CONTRACT.encodeRequest(envelope);
     for (const value of [
       null,
       [],
@@ -61,13 +60,13 @@ describe("Queued Write contracts", () => {
       { ...envelope, record: {} },
     ]) {
       expect(
-        UPDATE_MENU_POSITION_CONTRACT.parseRequest({ ...wire, body: JSON.stringify(value) }),
+        UPDATE_RECIPE_CONTRACT.parseRequest({ ...wire, body: JSON.stringify(value) }),
       ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_REQUEST" } });
     }
   });
 
   it("rejects invalid acknowledgement structure, sequences, statuses, and content types", () => {
-    const wire = UPDATE_MENU_POSITION_CONTRACT.encodeResponse({
+    const wire = UPDATE_RECIPE_CONTRACT.encodeResponse({
       outcome: "superseded",
       sequence: 2,
     });
@@ -82,12 +81,12 @@ describe("Queued Write contracts", () => {
       { outcome: "completed", sequence: 2, result: {} },
     ]) {
       expect(
-        UPDATE_MENU_POSITION_CONTRACT.parseResponse({ ...wire, body: JSON.stringify(value) }).ok,
+        UPDATE_RECIPE_CONTRACT.parseResponse({ ...wire, body: JSON.stringify(value) }).ok,
       ).toBe(false);
     }
-    expect(UPDATE_MENU_POSITION_CONTRACT.parseResponse({ ...wire, status: 422 }).ok).toBe(false);
-    expect(UPDATE_MENU_POSITION_CONTRACT.parseResponse({ ...wire, headers: {} }).ok).toBe(false);
-    expect(UPDATE_MENU_POSITION_CONTRACT.parseResponse({ ...wire, body: "{" })).toMatchObject({
+    expect(UPDATE_RECIPE_CONTRACT.parseResponse({ ...wire, status: 422 }).ok).toBe(false);
+    expect(UPDATE_RECIPE_CONTRACT.parseResponse({ ...wire, headers: {} }).ok).toBe(false);
+    expect(UPDATE_RECIPE_CONTRACT.parseResponse({ ...wire, body: "{" })).toMatchObject({
       ok: false,
       diagnostic: { code: "INVALID_JSON" },
     });

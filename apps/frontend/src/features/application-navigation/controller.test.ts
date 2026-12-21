@@ -10,13 +10,10 @@ describe("Application Navigation Controller", () => {
   it("owns the ordered section identifiers and labels", () => {
     expect(APPLICATION_SECTIONS).toEqual([
       { id: "week", label: "Weekly schedule" },
-      { id: "status", label: "Status" },
-      { id: "recipes", label: "Recipes" },
-      { id: "orders", label: "Orders" },
-      { id: "service-scheduling", label: "Service Scheduling" },
-      { id: "menu-assignments", label: "Menu Assignments" },
       { id: "customer-menus", label: "Customer Menus" },
       { id: "production-list", label: "Production List" },
+      { id: "orders", label: "Orders" },
+      { id: "recipes", label: "Recipes" },
       { id: "healthy-meals", label: "Healthy Meals" },
       { id: "free-tastings", label: "Free Tastings" },
     ]);
@@ -33,8 +30,8 @@ describe("Application Navigation Controller", () => {
     expect(
       updateApplicationNavigation(state, {
         type: "fragment-changed",
-        fragment: "#menu-assignments",
+        fragment: "#customer-menus",
       }),
-    ).toEqual({ selected: "menu-assignments" });
+    ).toEqual({ selected: "customer-menus" });
   });
 });

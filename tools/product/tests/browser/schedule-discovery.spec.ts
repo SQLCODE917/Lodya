@@ -11,7 +11,6 @@ import { seedScheduleDiscovery } from "./schedule-discovery-fixture.mjs";
 test.setTimeout(90_000);
 
 const date = "2027-01-08";
-const overlapping = "First recipient. Overlapping schedules require review for this Service Date.";
 
 async function withRuntime(
   page: Page,
@@ -61,33 +60,34 @@ async function withRuntime(
 }
 
 async function previewDemand(page: Page) {
-  await page.getByLabel("Demand from").fill(date);
-  await page.getByLabel("Demand through").fill(date);
-  const response = page.waitForResponse(
-    (res) => new URL(res.url()).pathname === "/api/dated-demand",
-  );
-  await page.getByRole("button", { name: "Preview demand" }).click();
-  const value = await (await response).json();
-  await expect(page.getByText("Preview updated.", { exact: true })).toBeVisible();
-  return value.preview.demand;
+  const response = await page.request.post(new URL("/api/dated-demand", page.url()).href, {
+    data: { from: date, through: date },
+  });
+  expect(response.ok()).toBe(true);
+  return (await response.json()).preview.demand;
 }
 
 test("baseline preserves dated delivery across unrelated rows and catches an unselected overlap", async ({
   page,
 }) => {
   await withRuntime(page, async (origin, path) => {
-    // The separate, eager Order Ledger view builds thousands of unrelated cells.
-    await page.route("**/api/orders", (route) => route.abort());
-    await page.goto(`${origin}/#service-scheduling`);
+    await page.goto(`${origin}/#week`);
     const before = await previewDemand(page);
     expect(before.map((row: { status: string }) => row.status)).toEqual(["delivery", "delivery"]);
 
-    await page.getByRole("button", { name: "Next lines" }).click();
-    await expect(page.getByText("26–50 of 5302")).toBeVisible();
-    await page.getByRole("searchbox", { name: "Find orders" }).fill("unknown-à");
-    await expect(page.getByRole("table", { name: "Unresolved Order Lines" })).toContainText(
-      "UNKNOWN-À",
-    );
+    const status = page.getByLabel("Schedule status");
+    await status.selectOption("review");
+    await expect(page.locator("[data-line]")).toHaveCount(25);
+    const first = await page.locator("[data-line]").first().getAttribute("data-line");
+    await page.getByRole("button", { name: "More matches" }).click();
+    await expect(page.locator("[data-line]").first()).not.toHaveAttribute("data-line", first ?? "");
+    const search = page.getByRole("searchbox");
+    await search.fill("unknown-à");
+    await expect(page.locator('[data-line="5303"]')).toContainText("UNKNOWN-À");
+    await status.selectOption("all");
+    await search.fill("5302");
+    await expect(page.locator("[data-line]").first()).toHaveAttribute("data-line", "5302");
+    expect(await previewDemand(page)).toEqual(before);
     {
       using database = new DatabaseSync(path);
       database.exec(`INSERT INTO order_lines (source_row,order_number,quantity,product_name,sku)
@@ -95,70 +95,14 @@ test("baseline preserves dated delivery across unrelated rows and catches an uns
     }
     expect(await previewDemand(page)).toEqual(before);
 
-    await page.getByText("Soup menu preview", { exact: true }).click();
-    const label = (name: string) => page.getByLabel(name, { exact: true });
-    await label("Menu Service Date").fill(date);
-    await label("Menu Order Line").selectOption("2");
-    await label("Week 1 confirmed for this date").press("Space");
-    await label("Confirmed soup portions").fill("2");
-    await page.getByText("Preview two recipients", { exact: true }).click();
-    await label("Second Menu Order Line").selectOption("5302");
-    await label("Second Week 2 start date").fill(date);
-    await label("Second confirmed soup portions").fill("3");
-    await label("Week 1 soups").selectOption("fixture-soup");
-    await label("Week 2 soups").selectOption("fixture-soup");
-    const submit = page.getByRole("button", { name: "Preview soup menu" });
-    const totals = page.getByRole("table", { name: "Soup portion totals" });
-    await submit.click();
-    await expect(totals.getByRole("cell", { name: "5", exact: true })).toBeVisible();
-
     {
       using database = new DatabaseSync(path);
       database
         .prepare("UPDATE service_schedules SET first_service_date = ? WHERE line_id = 3")
         .run(date);
     }
-    await previewDemand(page);
-    await submit.click();
-    await expect(page.getByText(overlapping, { exact: true })).toBeVisible();
-    await expect(totals).toHaveCount(0);
-    await expect(page.getByRole("table", { name: "Dated meal demand" })).toContainText(
-      "Overlapping schedules",
+    expect(await previewDemand(page)).toContainEqual(
+      expect.objectContaining({ status: "overlap", lineIds: [2, 3] }),
     );
-  });
-});
-
-test("bounded discovery reaches a historical unknown and a late exact Soup selection", async ({
-  page,
-}) => {
-  await withRuntime(page, async (origin) => {
-    // The separate, eager Order Ledger view builds thousands of unrelated cells.
-    await page.route("**/api/orders", (route) => route.abort());
-    await page.goto(`${origin}/#service-scheduling`);
-    await expect(page.getByText("1–25 of 5302")).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("searchbox", { name: "Find orders" }).fill("unknown-à");
-    const editor = page.getByLabel("Order Line", { exact: true });
-    await editor.selectOption("5303");
-    await expect(page.getByRole("table", { name: "Unresolved Order Lines" })).toContainText(
-      "UNKNOWN-À",
-    );
-
-    await page.getByText("Soup menu preview", { exact: true }).click();
-    const search = page.getByRole("searchbox", { name: "Find menu Order Line", exact: true });
-    await expect(search).toBeVisible();
-    const pageRead = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === "/api/schedule-discovery" &&
-        response.request().postDataJSON().search === "5302",
-    );
-    await search.fill("5302");
-    expect(
-      (await (await pageRead).json()).lines.map((line: { lineId: number }) => line.lineId),
-    ).toEqual([5302]);
-    const options = page.getByLabel("Menu Order Line", { exact: true });
-    await expect(options.locator("option").nth(1)).toHaveAttribute("value", "5302");
-    await expect(options.locator("option")).toHaveCount(2);
-    await options.selectOption("5302");
-    await expect(options).toHaveValue("5302");
   });
 });

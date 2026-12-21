@@ -6,7 +6,7 @@ import {
   HEALTHY_MEALS_CONTRACT,
   FREE_TASTINGS_CONTRACT,
   ORDER_LEDGER_CONTRACT,
-  SCHEDULE_DISCOVERY_CONTRACT,
+  SERVICE_PREVIEW_CONTRACT,
   buildOrderSeed,
 } from "../../../../packages/core/dist/index.js";
 
@@ -72,13 +72,13 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   });
   const orders = buildOrderSeed(SOURCE_ROWS);
   let ledgerReads = 0;
-  let discoveryReads = 0;
+  let demandReads = 0;
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) => {
     ledgerReads++;
     return route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(orders));
   });
-  await page.route(`**${SCHEDULE_DISCOVERY_CONTRACT.path}`, (route) => {
-    discoveryReads++;
+  await page.route(`**${SERVICE_PREVIEW_CONTRACT.path}`, (route) => {
+    demandReads++;
     return route.continue();
   });
   let meals = 0;
@@ -115,15 +115,15 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   await expect(progress).toBeVisible();
   await expect(progress).toHaveJSProperty("position", -1);
   await expect(page.getByRole("button", { name: /Fetch orders|Retry sync/ })).toHaveCount(0);
-  await page.getByRole("link", { name: "Service Scheduling" }).click();
+  await page.getByRole("link", { name: "Weekly schedule" }).click();
   await expect(progress).toBeVisible();
-  await expect.poll(() => discoveryReads).toBe(1);
+  await expect.poll(() => demandReads).toBe(1);
   expect(ledgerReads).toBe(0);
   expect(calls).toBe(1);
   release();
   await expect(status).toContainText("1 order added");
   await expect(progress).toBeHidden();
-  await expect.poll(() => discoveryReads).toBe(2);
+  await expect.poll(() => demandReads).toBe(2);
   expect(ledgerReads).toBe(0);
   await page.getByRole("link", { name: "Orders" }).click();
   await expect(page.getByRole("table")).toContainText("1001");

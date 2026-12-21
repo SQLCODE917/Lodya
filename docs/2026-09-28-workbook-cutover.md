@@ -4,31 +4,21 @@ Status: Complete.
 
 ## Context & Problem
 
-Lodya now implements each Workbook Parity slice.
-
-The operator still needs one final proof before the Workbook can stop serving as the backoffice tool.
-
-A Cutover Verification seeds one empty SQLite database from the ignored Workbook export.
-
-The Cutover Verification reads every product query through the production HTTP process.
-
-The Cutover Verification compares each response with Core results from the same Workbook source.
-
-A Workbook Parity Checklist records the treatment of every visible Workbook sheet.
-
-The primary flow is:
+The optional Workbook export initializes an empty database. The cutover check verifies the import
+and the active seed-backed queries. The [sheet inventory](WORKBOOK_PARITY.md) identifies excluded
+reports. Imported weekday menu data stays separate from the automated menu workflow.
 
 1. The operator runs the Cutover Verification with the ignored Workbook export.
 2. The Workbook Seed writes every canonical record in one SQLite transaction.
 3. A second Workbook Seed attempt fails and preserves the first seed.
 4. The production HTTP process opens the seeded SQLite database.
-5. The Cutover Verification reads every MVP query and compares exact Core values.
-6. The operator reviews the Workbook Parity Checklist and starts normal local use.
+5. The Cutover Verification reads every seed-backed query and compares exact Core values.
+6. The operator reviews the sheet inventory and checks the supported imports.
 
 ## Goals
 
-- The operator can prove one Workbook export initializes the complete MVP database.
-- The operator can prove every MVP query reads the seeded records through production boundaries.
+- The operator can prove one Workbook export initializes the complete seed database.
+- The operator can prove every seed-backed query reads the seeded records through production boundaries.
 - The operator can prove the one-time seed rejects replacement.
 - The operator can identify the Lodya treatment of every visible Workbook sheet.
 
@@ -46,7 +36,7 @@ The primary flow is:
 ### Production Runtime
 
 - RT-01: The Cutover Verification must start one production Local Runtime on the seeded database.
-- RT-02: The runtime must serve the built Frontend and all MVP query contracts on one origin.
+- RT-02: The runtime must serve the built Frontend and all seed-backed query contracts on one origin.
 - RT-03: Each canonical query response must equal its Core seed records.
 - RT-04: Each Derived View response must equal its Core calculation from the seed records.
 - RT-05: The verification must parse each response through its Core contract.
@@ -54,18 +44,16 @@ The primary flow is:
 
 ### Frontend
 
-- FE-01: The built Frontend must expose every MVP workflow section.
+- FE-01: The built Frontend must expose every current workflow section.
 - FE-02: Browser Workflow Tests must exercise every interactive workflow.
 - FE-03: Workbook-backed browser mocks must derive from Workbook Seed records.
 - FE-04: The Frontend must contain no Workbook reader or direct SQLite access.
 
 ### Documentation
 
-- DO-01: The Workbook Parity Checklist must list every visible Workbook sheet.
+- DO-01: The sheet inventory must list every visible Workbook sheet.
 - DO-02: The checklist must name each canonical record, Derived View, or exclusion.
 - DO-03: The checklist must link each implemented sheet to repeatable verification.
-- DO-04: The central plan must mark all thirteen slices Complete after verification passes.
-- DO-05: The central plan must name no active MVP leaf TDD after cutover.
 
 ## Proposed Architecture
 
@@ -95,7 +83,7 @@ The existing Local Runtime owns production reads.
 
 The Cutover Verification owns temporary orchestration and exact comparisons.
 
-The Workbook Parity Checklist owns sheet-level scope evidence.
+The sheet inventory owns sheet-level scope evidence.
 
 ## Key Interactions
 
@@ -126,7 +114,7 @@ The verification deletes that file after success or failure.
 
 This slice creates no product route.
 
-The verification uses every existing MVP query contract.
+The verification uses every seed-backed query contract.
 
 The root command `npm run smoke:workbook-cutover` runs the Cutover Verification.
 
@@ -147,7 +135,7 @@ The verification reports one success line after all comparisons pass.
 - AC-SE-01: The private cutover smoke test proves SE-01 through SE-06.
 - AC-RT-01: The private cutover smoke test proves RT-01 through RT-06.
 - AC-FE-01: Build, boundary, and Browser Workflow Tests prove FE-01 through FE-04.
-- AC-DO-01: Documentation review proves DO-01 through DO-05.
+- AC-DO-01: Documentation review proves DO-01 through DO-03.
 - AC-RE-01: The complete Check Plan passes after the cutover smoke test.
 
 ## Reference Implementations
@@ -155,7 +143,7 @@ The verification reports one success line after all comparisons pass.
 - Seed orchestration: follow `tools/product/tests/smoke/workbook-recipe-seed.mjs`.
 - Production lifecycle: follow `tools/product/tests/smoke/local-runtime.mjs`.
 - Exact response parsing: follow `apps/frontend/src/adapters/http/fetch-executor.ts`.
-- Workbook scope: follow `docs/2026-08-13-modernization.md`.
+- Workbook scope: follow `docs/WORKBOOK_PARITY.md`.
 
 ## Constraints and Halt Conditions
 

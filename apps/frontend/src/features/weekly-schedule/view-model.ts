@@ -5,6 +5,7 @@ import {
   SCHEDULE_PAGE_SIZE,
   type ScheduleDiscoveryPage,
   type ScheduleLine,
+  type ScheduleCustomer,
   type ServicePreview,
   type DemandRange,
 } from "@lodya/core";
@@ -49,7 +50,7 @@ export function projectWeek(
         kind: "integer",
         value: String(row?.mealPlanDay ?? ""),
         warning:
-          row?.status === "overlap" ? "Overlapping deliveries. Review Service Scheduling." : null,
+          row?.status === "overlap" ? "Overlapping deliveries. Review the order above." : null,
       };
     });
     return [
@@ -67,7 +68,7 @@ export function projectWeek(
 
 function resultAction(line: ScheduleLine) {
   if (line.entitlement.status === "payment") return "Payment only";
-  if (!line.schedule) return line.orderName ? "Select" : "No recipient name";
+  if (!line.schedule) return "Select";
   if (line.entitlement.status !== "confirmed") return "Needs review";
   return `Starts ${line.schedule.firstServiceDate}`;
 }
@@ -80,18 +81,29 @@ export function projectResults(page: ScheduleDiscoveryPage) {
       id: line.lineId,
       name: orderNames(line).join(" / ") || "No name on order",
       detail: `#${line.orderNumber} · ${line.productName} · ${line.sku} × ${line.quantity} · line ${line.lineId}`,
-      blocked: line.entitlement.status === "payment" || (!line.schedule && !line.orderName),
+      blocked: line.entitlement.status === "payment",
       action: resultAction(line),
     })),
   };
 }
 
-export function projectNewSchedule(line: ScheduleLine, start: string) {
+export function projectSchedule(
+  line: ScheduleLine,
+  start: string,
+  customers: readonly ScheduleCustomer[] = [],
+) {
   const purchase = line.entitlement.evidence.purchase;
   return {
-    names: orderNames(line),
+    names: line.schedule ? [] : orderNames(line),
+    customers,
+    schedule: line.schedule,
+    conflict: line.entitlement.status === "conflict",
+    issue:
+      line.entitlement.status === "conflict" || purchase.kind === "ambiguous"
+        ? line.entitlement.reason
+        : null,
     order: `#${line.orderNumber} · ${line.productName} · line ${line.lineId}`,
-    start,
+    start: line.schedule?.firstServiceDate ?? start,
     days: "days" in purchase ? purchase.days : null,
     limit: MAX_SERVICE_DAYS,
     allocate: line.entitlement.requiresAllocation,

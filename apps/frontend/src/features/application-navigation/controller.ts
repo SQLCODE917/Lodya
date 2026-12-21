@@ -1,12 +1,9 @@
 export const APPLICATION_SECTIONS = [
   { id: "week", label: "Weekly schedule" },
-  { id: "status", label: "Status" },
-  { id: "recipes", label: "Recipes" },
-  { id: "orders", label: "Orders" },
-  { id: "service-scheduling", label: "Service Scheduling" },
-  { id: "menu-assignments", label: "Menu Assignments" },
   { id: "customer-menus", label: "Customer Menus" },
   { id: "production-list", label: "Production List" },
+  { id: "orders", label: "Orders" },
+  { id: "recipes", label: "Recipes" },
   { id: "healthy-meals", label: "Healthy Meals" },
   { id: "free-tastings", label: "Free Tastings" },
 ] as const;

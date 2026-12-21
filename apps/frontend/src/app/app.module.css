@@ -47,7 +47,7 @@
   padding-block: 2rem;
 }
 
-.application [aria-label="Workbook sections"] {
+.application [aria-label="Kitchen navigation"] {
   position: fixed;
   z-index: 10;
   inset-block-start: 0;
@@ -57,7 +57,7 @@
   background: #fffef8;
 }
 
-.application [aria-label="Workbook sections"] ul {
+.application [aria-label="Kitchen navigation"] ul {
   display: flex;
   gap: 0.25rem;
   width: max-content;
@@ -66,7 +66,7 @@
   list-style: none;
 }
 
-.application [aria-label="Workbook sections"] a {
+.application [aria-label="Kitchen navigation"] a {
   display: block;
   padding: 0.35rem 0.5rem;
   border-radius: 0.25rem;
@@ -76,12 +76,16 @@
   white-space: nowrap;
 }
 
-.application [aria-label="Workbook sections"] a:hover,
-.application [aria-label="Workbook sections"] a:focus-visible {
+.application [aria-label="Kitchen navigation"] li:nth-child(4) {
+  border-inline-start: 1px solid #d4d9d1;
+  padding-inline-start: 0.35rem;
+}
+.application [aria-label="Kitchen navigation"] a:hover,
+.application [aria-label="Kitchen navigation"] a:focus-visible {
   background: #e4eadf;
 }
 
-.application [aria-label="Workbook sections"] a[aria-current="page"] {
+.application [aria-label="Kitchen navigation"] a[aria-current="page"] {
   color: #fff;
   background: #315b3d;
 }
@@ -185,85 +189,6 @@
   display: grid;
   gap: 0.25rem;
   max-width: 32rem;
-}
-
-.application [data-line-finder] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  min-inline-size: 0;
-}
-
-.application [data-line-finder] label:first-of-type {
-  flex: 1 1 22rem;
-}
-
-.application [data-line-finder] select {
-  margin-inline-start: 0;
-}
-
-.application [data-line-finder] div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.application [data-line-finder] button {
-  padding-inline: 0.45rem;
-}
-
-.application [data-line-finder] button:disabled {
-  cursor: default;
-  background: #e4eadf;
-  color: #414c44;
-  border-color: #b7b6ad;
-}
-
-.application [data-schedule-editor] fieldset {
-  min-inline-size: 0;
-}
-
-.application [data-schedule-editor] select,
-.application [data-schedule-editor] textarea {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  margin-inline-start: 0;
-}
-
-.application #soup-menu-preview-view details {
-  margin-block-start: 1rem;
-}
-
-.application #soup-menu-preview-view summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.application #soup-menu-preview-view fieldset,
-.application #soup-menu-preview-view select {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.application #soup-menu-preview-view select {
-  margin-inline-start: 0;
-}
-
-.application [data-allocation][hidden] {
-  display: none;
-}
-
-.application [data-allocation],
-.application [data-soup-week-checkbox] {
-  display: flex;
-  align-items: center;
-}
-
-.application [data-allocation] input,
-.application [data-soup-week-checkbox] input {
-  width: auto;
-  min-width: 0;
 }
 
 .application [data-table-frame] {
@@ -420,7 +345,7 @@
     padding-block-start: 0;
   }
 
-  .application [aria-label="Workbook sections"] {
+  .application [aria-label="Kitchen navigation"] {
     inset-block-start: 2rem;
     inset-inline-start: 0.5rem;
     inset-inline-end: auto;
@@ -431,13 +356,20 @@
     border: 1px solid #b7b6ad;
   }
 
-  .application [aria-label="Workbook sections"] ul {
+  .application [aria-label="Kitchen navigation"] ul {
     display: grid;
     width: auto;
     padding: 0.3rem;
   }
 
-  .application [aria-label="Workbook sections"] a {
+  .application [aria-label="Kitchen navigation"] li:nth-child(4) {
+    border-inline-start: none;
+    padding-inline-start: 0;
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid #d4d9d1;
+  }
+  .application [aria-label="Kitchen navigation"] a {
     white-space: normal;
     padding: 0.48rem 0.24rem;
     font-size: 0.875rem;
@@ -500,10 +432,54 @@
   border-radius: 0.35rem;
   border: 1px solid #9dab9e;
 }
-.application [data-week-search] a {
+.application [data-week-search] select {
+  margin: 0;
+  min-width: 0;
+  padding: 0.45rem;
+  border: 1px solid #9dab9e;
+  border-radius: 0.35rem;
+  background: white;
+  color: #284a32;
+}
+.application [data-week-search] button[data-plan] {
   margin-left: auto;
-  color: #315b3d;
-  font-size: 0.9rem;
+  min-width: 6rem;
+  background: #315b3d;
+  color: white;
+  font-weight: 700;
+}
+.application [data-week-search] button[data-plan]:enabled:hover {
+  background: #234932;
+}
+.application [data-week-search] button[data-plan]:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.application [data-planning-state] {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border-left: 4px solid #315b3d;
+  background: #f4f7f2;
+}
+.application [data-planning-state] h3 {
+  margin: 0;
+}
+.application [data-planning-state] a {
+  color: #284a32;
+  font-weight: 600;
+}
+.application [data-week-add] label,
+.application [data-week-add] textarea {
+  min-width: 0;
+}
+.application [data-week-add] [data-confirm] {
+  display: flex;
+  align-items: center;
+}
+.application [data-week-add] [data-issue] {
+  flex-basis: 100%;
+  color: #694207;
+  margin: 0;
 }
 .application [data-week-results] {
   max-height: 17rem;
@@ -536,6 +512,7 @@
   overflow-wrap: anywhere;
 }
 .application [data-week-add] fieldset {
+  min-inline-size: 0;
   margin: 0;
   align-items: end;
   gap: 1rem;
@@ -642,8 +619,8 @@
     font-size: 0.95rem;
     flex: 1;
   }
-  .application [data-week-search] a {
-    margin: 0;
+  .application [data-week-search] input {
+    flex-basis: 100%;
   }
   .application [data-week-grid] th:first-child {
     width: 8.5rem;

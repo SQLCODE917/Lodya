@@ -11,7 +11,7 @@
       <p>Local kitchen backoffice</p>
       <h1>Lodya</h1>
     </header>
-    <nav id="application-navigation" aria-label="Workbook sections"></nav>
+    <nav id="application-navigation" aria-label="Kitchen navigation"></nav>
     <aside data-order-fetch aria-label="Squarespace sync">
       <div data-order-feedback>
         <output aria-live="polite"><span id="order-fetch-status">Syncing Squarespace orders, products and inventory…</span></output>
@@ -35,7 +35,12 @@
           <input type="search" aria-label="Find a customer or order" placeholder="Find a customer or order number…" autocomplete="off">
           <p data-week-history hidden>Read-only history. Planning stays on <strong data-planning-week></strong>.</p>
           <button type="button" data-cancel hidden>Cancel</button>
-          <a href="#service-scheduling">Schedule details &amp; soup preview</a>
+          <select aria-label="Schedule status" data-week-filter>
+            <option value="all">All orders</option>
+            <option value="review">Needs review</option>
+            <option value="confirmed">Confirmed</option>
+          </select>
+          <button type="button" data-plan disabled>Plan</button>
         </div>
         <div data-week-results></div>
         <form data-week-add></form>
@@ -43,17 +48,27 @@
         <output data-week-message aria-live="polite"></output>
         <p data-week-help>Clear a cell to skip a delivery. Enter a meal day to move the start date. Sundays are closed.</p>
       </section>
-      <section id="status" data-application-section aria-labelledby="baseline-heading" hidden>
-        <h2 id="baseline-heading" tabindex="-1">Workbook migration</h2>
-        <p>The local runtime is ready for spreadsheet-parity work.</p>
-        <p>
-          Runtime status:
-          <output id="runtime-status" aria-live="polite">Checking…</output>
-        </p>
+      <section id="customer-menus" data-application-section aria-labelledby="customer-menus-heading" hidden>
+        <h2 id="customer-menus-heading" tabindex="-1">Customer Menus</h2>
+        <p data-planning-label>Planning week <strong data-planning-week></strong></p>
+        <article data-planning-state>
+          <h3>Menu draft</h3>
+          <p role="status" data-plan-result>No draft for this week. Choose Plan on the weekly schedule.</p>
+          <a href="#week">Back to Weekly schedule</a>
+        </article>
+      </section>
+      <section id="production-list" data-application-section aria-labelledby="production-list-heading" hidden>
+        <h2 id="production-list-heading" tabindex="-1">Production List</h2>
+        <p data-planning-label>Planning week <strong data-planning-week></strong></p>
+        <article data-planning-state>
+          <h3>No approved menu</h3>
+          <p>Prep totals will appear here after you approve a menu for this week.</p>
+          <a href="#customer-menus">View Customer Menus</a>
+        </article>
       </section>
       <section id="recipes" data-application-section aria-labelledby="recipe-catalog-heading" hidden>
         <h2 id="recipe-catalog-heading" tabindex="-1">Recipe Catalog</h2>
-        <p>Review and edit the Recipes imported from the Workbook.</p>
+        <p>Review recipes and edit ingredients, quantities and instructions.</p>
         <article id="recipe-catalog-view" aria-busy="true">
           <p>Loading Recipes…</p>
         </article>
@@ -63,56 +78,6 @@
         <article id="order-ledger-view" aria-busy="true">
           <p>Loading Orders…</p>
         </article>
-      </section>
-      <section id="service-scheduling" data-application-section aria-labelledby="service-scheduling-heading" hidden>
-        <h2 id="service-scheduling-heading" tabindex="-1">Service Scheduling</h2>
-        <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
-        <article id="soup-menu-preview-view"></article>
-        <article id="service-scheduling-view"></article>
-      </section>
-      <section
-        id="menu-assignments"
-        data-application-section
-        aria-labelledby="menu-assignments-heading"
-        hidden
-      >
-        <h2 id="menu-assignments-heading" tabindex="-1">Menu Assignments</h2>
-        <p>Edit dishes and Display Groups for each Customer and Planning Day.</p>
-        <article id="menu-assignments-view" aria-busy="true">
-          <p>Loading Menu Assignments…</p>
-        </article>
-      </section>
-      <section
-        id="customer-menus"
-        data-application-section
-        aria-labelledby="customer-menus-heading"
-        hidden
-      >
-        <h2 id="customer-menus-heading" tabindex="-1">Customer Menus</h2>
-        <p>Select a Planning Day to review each Customer's Meal Plan Day and ordered dishes.</p>
-        <article id="customer-menus-view" aria-busy="true">
-          <p>Loading Customer Menus…</p>
-        </article>
-        <details data-approved-soup="placements">
-          <summary>Approved dated Soup</summary>
-          <div data-approved-region></div>
-        </details>
-      </section>
-      <section
-        id="production-list"
-        data-application-section
-        aria-labelledby="production-list-heading"
-        hidden
-      >
-        <h2 id="production-list-heading" tabindex="-1">Production List</h2>
-        <p>Select a Planning Day to review grouped dish quantities and preparation summaries.</p>
-        <article id="production-list-view" aria-busy="true">
-          <p>Loading Production List…</p>
-        </article>
-        <details data-approved-soup="prep">
-          <summary>Approved dated Soup prep</summary>
-          <div data-approved-region></div>
-        </details>
       </section>
       <section
         id="healthy-meals"

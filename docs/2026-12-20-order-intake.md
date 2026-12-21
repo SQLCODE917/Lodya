@@ -41,7 +41,7 @@ A response represents the complete body of a successful Squarespace Orders reque
   Section changes preserve shared progress until both orders and [catalog](2026-10-14-inline-settings-integration.md) finish. They never start a sync.
 - FE-02. The application shows counts, warnings and failures and allows one retry at a time.
 - FE-03. Orders reads the ledger on demand and preserves visible rows if a refresh fails.
-- FE-04. Added purchases invalidate Service Scheduling, Healthy Meals and Free Tastings.
+- FE-04. Added purchases invalidate Weekly schedule, Healthy Meals and Free Tastings.
   A lost response also requires a refresh because the import can have committed.
 
 ### Core

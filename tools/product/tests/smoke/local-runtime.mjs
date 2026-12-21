@@ -5,10 +5,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import {
-  APPROVED_SOUP_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
-  SOUP_MENU_PREVIEW_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
 import { exchange } from "./contract-http.mjs";
 
@@ -67,7 +65,12 @@ try {
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /<main>/);
-  assert.match(html, /Workbook migration/);
+  assert.match(html, /data-plan disabled/);
+  assert.match(html, /data-plan-result/);
+  assert.doesNotMatch(
+    html,
+    /Workbook migration|id="(?:status|service-scheduling|menu-assignments)"|soup/i,
+  );
 
   const status = await fetch(`${origin}/api/status`);
   assert.equal(status.status, 200);
@@ -83,10 +86,6 @@ try {
     { customers: [], lines: [], total: 0, page: 0, selected: null },
   );
   const date = "2027-01-08";
-  assert.deepEqual(await exchange(origin, APPROVED_SOUP_CONTRACT, date), {
-    placements: [],
-    prep: [],
-  });
   assert.deepEqual(
     await exchange(origin, SERVICE_PREVIEW_CONTRACT, { from: date, through: date }),
     {
@@ -97,19 +96,6 @@ try {
         demand: [{ date, customerId: null, lineIds: [], mealPlanDay: null, status: "empty" }],
       },
     },
-  );
-
-  assert.deepEqual(
-    await exchange(origin, SOUP_MENU_PREVIEW_CONTRACT, {
-      lineId: 2,
-      date: "2027-01-08",
-      weekTwoStart: null,
-      weekOneConfirmed: false,
-      portions: null,
-      weekOneRecipeKeys: [],
-      weekTwoRecipeKeys: [],
-    }),
-    { outcome: "rejected", reason: "Choose an existing Order Line." },
   );
 
   child.kill("SIGTERM");

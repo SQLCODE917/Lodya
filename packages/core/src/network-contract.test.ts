@@ -15,9 +15,6 @@ import { RUNTIME_STATUS, RUNTIME_STATUS_CONTRACT } from "./runtime-status.js";
 import { LIST_RECIPES_CONTRACT } from "./recipe-catalog.js";
 import { PLANNING_WEEK_CONTRACT } from "./editable-settings.js";
 import { ORDER_LEDGER_CONTRACT } from "./order-ledger.js";
-import { LIST_MENU_POSITIONS_CONTRACT } from "./menu-assignments.js";
-import { CUSTOMER_MENUS_CONTRACT } from "./customer-menus.js";
-import { PRODUCTION_LIST_CONTRACT } from "./production-list.js";
 import { HEALTHY_MEALS_CONTRACT } from "./healthy-meals.js";
 import { FREE_TASTINGS_CONTRACT } from "./free-tastings.js";
 
@@ -144,9 +141,6 @@ describe("Runtime Status Network Contract", () => {
       LIST_RECIPES_CONTRACT,
       PLANNING_WEEK_CONTRACT,
       ORDER_LEDGER_CONTRACT,
-      LIST_MENU_POSITIONS_CONTRACT,
-      CUSTOMER_MENUS_CONTRACT,
-      PRODUCTION_LIST_CONTRACT,
       HEALTHY_MEALS_CONTRACT,
       FREE_TASTINGS_CONTRACT,
     ]) {

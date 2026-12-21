@@ -2,19 +2,12 @@
 
 Lodya is a local backoffice tool for a commercial kitchen.
 
-The MVP will replace the kitchen's Google Sheets Workbook before Lodya adds automated planning.
+The application syncs Squarespace purchases and products on load. It also accepts manual receipts.
+Schedule deliveries on the weekly sheet, edit recipes and review Orders, Healthy Meals and Free Tastings.
 
-The current product seeds canonical Recipes, Recipe Components, Workbook filters, Orders, Order
-Lines, Customers with their Meal Plan Days, and Menu Assignments from a private local Workbook
-export.
-Lodya also appends Squarespace purchases and in-person receipts to the local Order Ledger.
-
-The Kitchen User can edit recipes, schedule deliveries in Weekly schedule, update Menu Assignments
-and review the read-only Order Ledger.
-The Kitchen User can also review derived Customer Menus and Production Lists for every Planning
-Day, plus Healthy Meal and Free Tasting Order Lines for the current planning range.
-
-It runs through one local process and three product boundaries.
+**Weekly schedule → Plan → Customer Menus → Production List** is the planning workflow.
+The planner currently returns `"not implemented"`. Menu generation, review, approval and prep totals
+are pending. No sample dishes or imported weekday assignments appear as plans.
 
 ## Requirements
 
@@ -44,7 +37,7 @@ The root owns the only JavaScript lockfile.
 | `npm run test:browser:install` | Install the Chromium binary used by browser tests. |
 | `npm run check` | Run the repeatable repository check. |
 | `npm run smoke:local-runtime` | Build and exercise the production listener and SQLite file. |
-| `npm run smoke:workbook-cutover` | Seed a temporary database and verify every production query. |
+| `npm run smoke:workbook-cutover` | Seed a temporary database and verify the active seed-backed queries. |
 | `npm run orders:fetch` | Fetch Squarespace Orders into the local database. |
 | `npm run orders:manual -- <file.json>` | Import one in-person receipt offline. |
 | `npm run seed:workbook` | Build and initialize all canonical data from the local Workbook once. |
@@ -57,7 +50,7 @@ The runtime uses `.local/lodya.sqlite` by default.
 
 An empty migrated database is a valid state.
 
-The Runtime Status displays `empty` until a canonical record exists.
+The diagnostic endpoint `GET /api/status` reports `empty` until a canonical record exists.
 
 Every empty workflow displays an informational Empty State.
 
@@ -97,7 +90,7 @@ The command reads `.local/seed/lodya-workbook.xlsx` and writes `.local/lodya.sql
 The production Local Runtime never reads the Workbook.
 
 Run `npm run smoke:workbook-cutover` to verify the ignored Workbook through one temporary seed,
-every production query, and the built Frontend before retiring the Workbook workflow.
+the active seed-backed queries, and the built Frontend.
 
 ## Recipe Catalog flow
 
@@ -138,8 +131,7 @@ Use the arrows in **Weekly schedule** to plan ahead. **Today** returns to this w
 Earlier weeks are read-only. Browsing them keeps the last current or future planning week active.
 Each tab has its own selection. Both order reports show the active range and link back to the sheet.
 
-Healthy Meals and Free Tastings use that inclusive range. The demand filter defaults to the same dates.
-Soup drafts and approved Soup lookups start on the selected Monday.
+Healthy Meals and Free Tastings use that inclusive range. Customer Menus and Production List show the same dates.
 A customer's first delivery is a separate decision.
 
 Lodya supplies default tasting SKUs with or without a Workbook Seed.
@@ -187,7 +179,7 @@ A failed catalog sync leaves the prior snapshot available. Before the first succ
 Healthy Meals identifies missing catalog data. Orders and Free Tastings work independently.
 Open **Orders** to see the ledger.
 If a sync fails or rejects purchases, check the message and use **Retry sync**.
-Service Scheduling, Healthy Meals and Free Tastings refresh after new purchases arrive.
+Weekly schedule, Healthy Meals and Free Tastings refresh after new purchases arrive.
 
 The first order sync reads all pages.
 Later loads request purchases modified since the last successful sync with a five-minute overlap.
@@ -259,35 +251,24 @@ After a command-line import, reload the application and open Orders.
 The read-only ledger lists Workbook rows first and appends new Order Lines in import order.
 Healthy Meals and Free Tastings use both sources with the configured filters.
 
-## Supervised scheduling trial
+## From purchase to planning
 
-Use a database copy with an Order Ledger, Customers and Recipes.
-Set `LODYA_DATABASE_PATH` to the copy before starting the runtime.
-Lodya opens **Weekly schedule** (`#week`) on the current kitchen Monday through the following Monday.
-Use the arrows to move one week or **Today** to return. Adjacent weeks share the same Monday.
-Search for a manual or Squarespace order by billing, shipping, recipient or checkout name, order number or SKU.
-Select the line and the recipient name, confirm the first delivery and save.
-Names are search terms. Each new line gets its own recipient ID, even when display names match.
-Use **Service Scheduling** to link an existing customer by ID or review unresolved lines.
+1. In **Weekly schedule**, search by an order name, order number, line ID, SKU or product.
+   Billing, shipping and recipient names can all lead to the same purchase. **Needs review**
+   includes unknown packages. The finder shows 25 matches at a time. Filtering leaves the sheet intact.
+2. Select the purchase line. Use a name from the order or link an existing customer by ID.
+   New recipients get separate IDs even if their names match. Choose the first delivery date.
+3. A verified package supplies the count. Otherwise confirm 1–40 deliveries from the receipt.
+   Confirm the allocation for multiple units. A blank count saves the line for review and excludes
+   it from demand. Reopen a saved line to correct skips or review a changed verified count.
+4. Edit a meal day directly on the sheet. Enter, Tab or leaving the cell saves. Escape cancels.
+   Clearing a cell skips that delivery and shifts later meals forward. Entering a number recalculates
+   the first delivery. Sundays are closed and previous weeks are read-only.
+5. Finish or cancel edits and select **Plan**. Customer Menus shows the selected week and the
+   planner's response. The stub receives saved dated demand for the entire week. It makes no writes.
+   Production List remains empty until the kitchen can approve a dated menu.
 
-The sheet shows confirmed schedules with activity in the week. A blank means no delivery.
-Click a cell to edit. Enter, Tab or leaving the cell saves. Escape cancels an unfinished edit.
-Clearing a date moves the remaining deliveries forward. Entering a meal day recalculates the first delivery,
-including dates outside the displayed week. Changes that would rewrite a previous week are rejected.
-Sunday is closed. Changes update dated demand and invalidate soup drafts.
-Already approved placements and the imported `CustomerDays` workbook snapshot remain separate.
-
-In **Service Scheduling**, search by order number, line ID, SKU, product or name.
-**Needs review** includes unknown packages.
-The finder shows 25 lines per page and leaves the dated demand for all recipients visible.
-
-Select an Order Line, choose the recipient by ID and enter the first delivery date.
-A verified package sets the delivery count automatically.
-For unverified purchases, check the receipt and enter the confirmed total of 1–40 days.
-Leaving the count blank keeps the line unresolved.
-Confirm the allocation when several purchased units require a manual total.
-**Save schedule** records the schedule on the selected line.
-**Preview demand** covers up to 31 calendar days at a time.
+### Purchased days
 
 For store-specific package rules, set `LODYA_PACKAGE_RULES_FILE` to a private JSON file before startup.
 For example, a file for a synthetic store might contain these rules.
@@ -309,61 +290,6 @@ The range then bounds the accepted quantity.
 Use `review` to flag out-of-range quantities while keeping every count manual.
 Balance payments cannot create additional deliveries.
 Without a file, operators confirm days manually.
-
-Expand **Soup menu preview** to try confirmed schedules on a single date.
-Confirm Week 1 or enter the exact Week 2 start date, portions and approved Recipes.
-For two recipients, use different confirmed weeks.
-Edits clear the prior draft and totals until you preview again.
-A preview does not create dated Soup placements.
-
-Set `LODYA_SOUP_APPROVAL_UNIT=portion` before startup only after confirming that this dated Soup slot uses portions as its prep unit.
-With that mapping, a complete pair that shares an eligible Recipe offers **Approve Soup placements**.
-Review both recipients and their portions before approving.
-Customer Menus and Production List each offer a dated Soup panel.
-Select the exact Service Date to see the placements and the prep total.
-The Workbook Planning Day views retain their existing assignment and quantity rules.
-
-## Workbook customers
-
-Use **Weekly schedule** to edit delivery dates and skips. The Workbook Seed preserves the
-undated `CustomerDays` values for weekday Customer Menus, including blank days and the second
-Monday. Imported names can overlap. Each imported row retains its own customer ID for linking
-orders in Service Scheduling.
-
-## Menu Assignments flow
-
-1. Run the Workbook Seed to import the `Input` matrix.
-2. Open Menu Assignments.
-3. Click the Display Group or any optional dish cell in one Menu Position.
-4. Press Enter or leave the cell to save the Menu Position.
-
-Lodya preserves exact dish names and shows a warning when a dish has no exact Chinese Recipe match.
-
-Blank dish cells remain empty and the final Workbook `Monday` column remains Next Monday.
-
-Accepted writes invalidate dependent views, which refresh when selected.
-
-Editable views defer refresh while unsaved changes exist.
-
-## Customer Menus flow
-
-1. Open Customer Menus after the Workbook Seed completes.
-2. Select Monday through Sunday or Next Monday with the native Planning Day control.
-3. Review each Customer's Meal Plan Day and ordered dish list.
-
-Lodya labels a blank Meal Plan Day as skipped without hiding any entered dishes.
-
-Customer Menus are derived from current Customer and Menu Assignment records and add no stored copy.
-
-## Production List flow
-
-1. Open Production List after the Workbook Seed completes.
-2. Select Monday through Sunday or Next Monday with the native Planning Day control.
-3. Review exact dish quantities, Display Groups, bilingual names, and preparation summaries.
-
-Lodya counts each dish across the complete Planning Day while preserving a separate row for each
-Display Group, matching the Workbook formulas. Missing Recipes and translations remain visible
-warnings. Production Lists are derived and add no stored copy.
 
 ## Healthy Meals flow
 

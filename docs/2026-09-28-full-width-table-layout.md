@@ -12,7 +12,7 @@ The current shell limits the main content column to 64rem.
 
 The Table Frame must use the viewport width before it creates horizontal overflow.
 
-The Menu Assignments table remains wider than a small viewport after the shell uses full width.
+The Weekly schedule table remains wider than a small viewport after the shell uses full width.
 
 The Available Width is the viewport width after the shell reserves navigation and outer spacing.
 
@@ -111,9 +111,9 @@ The narrow navigation remains fixed above the full-width shell.
 - AC-AS-03: Browser tests prove the navigation rail ends before wide main content begins.
 - AC-AS-04: Browser tests prove narrow main content retains both outer spaces.
 - AC-TF-01: Renderer tests prove Table Frame semantic markup remains unchanged.
-- AC-TF-02: Browser tests prove Menu Assignments overflow is scrollable on a small viewport.
+- AC-TF-02: Browser tests prove Weekly schedule overflow is scrollable on a small viewport.
 - AC-TF-03: Browser tests prove the Table Frame has no inline margin.
-- AC-TF-04: Browser tests prove Menu Assignments does not expand the page width.
+- AC-TF-04: Browser tests prove Weekly schedule does not expand the page width.
 - AC-RE-01: Repository checks prove the obsolete 64rem limit is absent.
 
 ## Reference Implementations

@@ -4,7 +4,7 @@
 
 Build Lodya as a local commercial-kitchen backoffice tool.
 
-Reach Google Sheets Workbook Parity before adding automated planning.
+Build around Weekly schedule, Customer Menus and Production List. Keep imported Workbook records separate from dated plans. The planning engine stays stubbed until algorithm design is requested.
 
 Prefer simple code, explicit contracts, semantic HTML, and deterministic local behavior.
 

@@ -55,25 +55,22 @@ async function showLines(page: Page, lines: ScheduleLine[]) {
       }),
     );
   });
-  await page.goto("/#service-scheduling");
+  await page.goto("/#week");
+  await page.getByRole("searchbox").fill("TEST");
 }
 
-test("retains an unsaved delivery allowance when the selected line is outside the filter", async ({
-  page,
-}) => {
+test("keeps a delivery allowance while filtering other orders", async ({ page }) => {
   await showLines(page, [line(2), line(3, true)]);
-  const search = page.getByRole("searchbox", { name: "Find orders" });
-  const select = page.getByLabel("Order Line", { exact: true });
+  await page.locator('[data-line="2"]').click();
   const allowance = page.getByLabel("Confirmed deliveries");
-  await select.selectOption("2");
   await allowance.fill("7");
-  await search.fill("missing");
-  await expect(page.getByText("No matching lines")).toBeVisible();
-  await expect(select).toHaveValue("2");
+  await expect(page.locator("[data-plan]")).toBeDisabled();
+  await page.getByRole("searchbox").fill("missing");
+  await expect(page.getByText("No matching orders.")).toBeVisible();
   await expect(allowance).toHaveValue("7");
-  await search.clear();
+  await page.getByRole("searchbox").clear();
   await page.getByLabel("Schedule status").selectOption("confirmed");
-  await select.selectOption("3");
+  await page.locator('[data-line="3"]').click();
   await expect(allowance).toHaveValue("3");
 });
 
@@ -87,28 +84,21 @@ test("uses verified package days without guessing ambiguous allocations or count
     line(4, false, 10, { kind: "quantity", min: 3, max: 7 }),
     line(5, false, 1, { kind: "payment" }),
   ]);
-  const select = page.getByLabel("Order Line", { exact: true });
+  const select = async (id: number) => {
+    await page.getByRole("searchbox").fill(`TEST-${id}`);
+    await page.locator(`[data-line="${id}"]`).click();
+  };
+  await select(2);
+  await expect(page.getByText("30 deliveries", { exact: true })).toBeVisible();
+  await select(3);
+  await expect(page.getByText("7 deliveries", { exact: true })).toBeVisible();
   const count = page.getByLabel("Confirmed deliveries");
-  await select.selectOption("2");
-  await expect(count).not.toBeEditable();
-  await expect(page.getByLabel("First Service Date")).toHaveValue("");
-  await expect(count).toHaveValue("30");
-  await select.selectOption("3");
-  await expect(count).not.toBeEditable();
-  await expect(count).toHaveValue("7");
-  await select.selectOption("6");
-  await expect(count).toBeEditable();
+  await select(6);
   await expect(count).toHaveValue("");
-  await select.selectOption("4");
+  await select(4);
   await expect(count).toHaveValue("");
-  await expect(count).toBeEditable();
-  await page.getByLabel("Recipient", { exact: true }).selectOption("2");
-  await page.getByLabel("First Service Date").fill(date);
-  await count.fill("12");
-  await expect(page.getByLabel("I confirmed the total days for this recipient")).toHaveJSProperty(
-    "required",
-    true,
-  );
-  await select.selectOption("5");
-  await expect(page.getByRole("button", { name: "Save schedule" })).toBeDisabled();
+  await count.fill("7");
+  await expect(page.getByRole("checkbox")).toHaveJSProperty("required", true);
+  await page.getByRole("searchbox").fill("TEST-5");
+  await expect(page.locator('[data-line="5"]')).toBeDisabled();
 });

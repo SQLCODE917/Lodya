@@ -37,7 +37,6 @@ export type StartLodyaRuntimeOptions = Readonly<{
   logger?: RuntimeLogger;
   squarespace?: SquarespaceOptions;
   packageRules?: ReadonlyMap<string, PackageRule>;
-  soupApprovalEnabled?: boolean;
   tasting?: ReturnType<typeof tastingConfiguration>;
   today?: () => string;
 }>;
@@ -179,7 +178,6 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
       options.logger,
       options.squarespace,
       options.packageRules,
-      options.soupApprovalEnabled,
       options.tasting,
       options.today,
     );

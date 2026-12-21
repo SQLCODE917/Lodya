@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { renderNewSchedule, renderResults, renderWeek } from "./view.js";
+import { renderSchedule, renderResults, renderWeek } from "./view.js";
 
 it("keeps order names and product text literal in the finder, recipient picker and sheet", () => {
   const name = "<img src=x>";
@@ -8,9 +8,13 @@ it("keeps order names and product text literal in the finder, recipient picker a
     next: true,
     matches: [{ id: 2, name, blocked: false, action: "Select", detail: "Plan" }],
   });
-  const form = renderNewSchedule({
+  const form = renderSchedule({
     order: name,
     names: [name, "Sam"],
+    customers: [],
+    schedule: null,
+    conflict: false,
+    issue: null,
     start: "2026-12-14",
     days: null,
     allocate: true,
