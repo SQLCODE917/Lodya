@@ -9,6 +9,7 @@ import {
   ORDER_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
+  SERVICE_SCHEDULE_SCHEMA_VERSION,
   runMigrations,
 } from "./migrations.js";
 import { RecipeSeedAlreadyInitializedError, SqliteRecipeSeedStore } from "./recipe-seed-store.js";
@@ -62,6 +63,7 @@ describe("Recipe migrations", () => {
       { version: CUSTOMER_SCHEMA_VERSION, name: "customer_meal_plan_days" },
       { version: MENU_SCHEMA_VERSION, name: "menu_assignments" },
       { version: ORDER_INTAKE_SCHEMA_VERSION, name: "order_intake" },
+      { version: SERVICE_SCHEDULE_SCHEMA_VERSION, name: "service_schedules" },
     ]);
     expect(
       database

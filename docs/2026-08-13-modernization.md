@@ -12,7 +12,8 @@ Git history preserves TDDs for removed implementations and superseded contracts.
 
 Only one implementation TDD can be active at a time.
 
-No implementation TDD is active.
+The [Service Scheduling](2026-12-21-service-scheduling.md) TDD owns the supervised trial.
+[Soup previews](2026-12-21-same-date-soup-preview.md) expire on input changes.
 
 ## Inline Editing Iteration
 
@@ -411,6 +412,9 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Inline Customer Days](2026-10-14-inline-customer-days.md) | Whole-Customer saves through the shared editor |
 | [Inline Menu Assignments](2026-10-14-inline-menu-assignments.md) | Optional dishes and Display Groups through the shared editor |
 | [Inline Settings and Integration](2026-10-14-inline-settings-integration.md) | Settings editing, dependent refresh, navigation, and save latency |
+| [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
+| [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md) | One soup placement per preview with explicit Menu Week, Recipe approvals, and portion confirmation |
+| [Same-Date Soup Preview](2026-12-21-same-date-soup-preview.md) | Two explicit Menu Weeks, joint Recipe approval, and portion totals for a complete pair |
 
 Remove a TDD when a later design replaces its contracts or its implementation leaves the product.
 
@@ -436,10 +440,267 @@ The team will not write later TDDs before the current slice produces evidence.
 
 Workbook Parity and all five inline-editing slices are complete.
 
-No next feature has an accepted implementation TDD.
+Service Scheduling and Dated Demand is the accepted first Order to Menu Planning leaf.
+The verified scheduling leaf supplies Dated Demand to the [Week 2 Soup Menu Preview](2026-12-21-week-two-menu-preview.md).
 
-1. Review the implemented product and select the next user-visible outcome.
-2. Accept one focused TDD before implementing that outcome.
+### Order to Menu Planning
+
+The next product outcome is a generated menu for the Customers receiving meals on selected dates.
+The generator validates its own proposal before the Kitchen User can review it.
+The product does not require a separate menu checker.
+
+```text
+Squarespace or manual receipt -> Order Ledger
+                                      |
+                                      v
+                            Subscription scheduling
+                                      |
+                                      v
+                        Resolve dated meal demand
+                                      |
+                                      v
+     Recipe Catalog + kitchen rules + confirmed served history
+                                      |
+                                      v
+                        Generate and validate draft
+                                      |
+                                      v
+                           Review -> Menu Assignments
+```
+
+| Boundary | Owns | Does not infer |
+| --- | --- | --- |
+| [Order intake](2026-12-20-order-intake.md) | What was purchased, when, and from which source | The recipient or first service date from the purchase date |
+| Subscription scheduling | The Kitchen User's link from an eligible Order Line to a local Customer and the service schedule | Identity from a shared display name, email, or address |
+| Dated meal demand | Which Customer receives which package and Meal Plan Day on each requested service date | Service on a pause, skip, or unresolved schedule |
+| Menu Generator | Recipe selection, draft validation, explanations, and unsatisfied rules | Demand from Order timestamps or history from an unserved draft |
+| Menu approval | An explicit review and application to Menu Assignments | Permission to update assignments from a preview |
+
+A Service Date is the local calendar date on which the kitchen plans to provide meals.
+A Subscription is the service commitment for a Customer; it can represent a prepaid package.
+The purchase date and the first Service Date are separate fields.
+The Kitchen User can choose a first Service Date in a later planning week.
+If that date is not available for delivery, the schedule asks for a choice rather than silently shifting it.
+Recurring payments and billing are outside this design.
+An imported Order can remain unassigned; the schedule view exposes unresolved eligible Order Lines.
+One person can buy meals for another, and a Customer can have multiple purchases.
+Retain Order Line references for audit and make schedule creation safe to repeat.
+The first slice must define how to split quantities and how to surface overlapping service.
+
+The demand resolver returns dated Customer IDs, package coverage, and Meal Plan Days.
+It also returns exclusions and unresolved items with reasons.
+The existing Customer Meal Plan Day matrix offers a way to confirm demand during rollout.
+The Subscription becomes the owner for its scheduled dates after cutover.
+The transition must not silently overwrite an edited matrix or leave two editable schedules for the same delivery.
+Use absolute dates for planning; adapt to the existing weekday-based views only at an explicit boundary.
+
+The Menu Generator receives that dated demand and the existing Recipe Catalog.
+It can reuse a menu by rule profile and service date while preserving each Customer's package and Meal Plan Day.
+The standard six-day rotation is Monday through Saturday.
+A full day has eleven slots: congee and egg; lunch rice, protein, and vegetables; dinner rice, protein, and vegetables; soup, snack, and drink.
+Package coverage and actual scheduled dates decide which slots the kitchen needs.
+When both meals are served, lunch and dinner use the same rice on a given date.
+Rice variety across dates is a preference, not a prohibition on repeats.
+Treat within-rotation variety and repeats against served history as separate rules.
+Compare selected, confirmed served menus separately, with independent protein and soup history controls.
+Match a repeat by Recipe identity, not a main ingredient or a similarly spelled name.
+An unresolved historic Recipe limits the repeat check; it does not prove there was no repeat.
+
+The Kitchen User owns rule profiles for Meal Plan Days, including which rules are hard constraints and which are preferences.
+For example, the early-plan profile can exclude silkie chicken soup on Days 1 through 3.
+The generator reports conflicts or missing Recipe classifications rather than relaxing hard rules.
+It ranks feasible choices and explains substitutions or unmet preferences.
+The same demand, catalog, rules, and history should reproduce the same draft.
+Generating or regenerating a draft does not write Menu Assignments.
+The approval slice must define how edits and existing assignments survive applying a draft.
+
+| Candidate slice | Points | Complexity and acceptance evidence |
+| --- | ---: | --- |
+| Confirm Subscription and preview dated demand | 5 | Stable Customer and Order Line links plus dates and exceptions. Import synthetic purchases twice; confirm a later start and a Friday Day 3 to Monday Day 4 transition after a Saturday skip. Show one unresolved Order Line without guessing identity. |
+| Generate a six-day menu draft and validate it | 8 | Recipe eligibility, package coverage, hard rules, preferences, and confirmed history interact. Generate from real resolver output and synthetic Recipes; show a satisfiable rotation and an explicit impossible case. Split after the first proof if needed. |
+| Review and apply an accepted draft | 5 | Convert dates to the current assignment model without clobbering edits or writing twice. Reopen the application and verify Customer Menus and Production Lists agree with the approved result. |
+
+Meal Plan Day counts service deliveries, not elapsed calendar days.
+Pauses, skipped deliveries, and non-service dates do not advance it.
+If Friday is Day 3 and the Customer skips Saturday, the next delivery on Monday is Day 4.
+The supervised trial resolves purchased service days from verified package rules or explicit operator confirmation.
+Package slot and portion rules remain unconfirmed.
+Use its verified demand as the input for the generator's first leaf.
+
+### Protected business acceptance scenarios
+
+A1 and A2 are the protected scenarios for the scheduling leaf.
+W2 protects the single-recipient preview.
+S2 protects sharing and separation in the same-date preview.
+The six-day, history, and approval scenarios remain candidates.
+
+Use synthetic Customers, receipts, menus, and Recipes.
+Exercise the built app in Playwright against the production Local Runtime and a disposable SQLite database.
+Use the built manual importer for the purchase journey.
+Point the importer and the started app at the same disposable SQLite file, using the [local runtime smoke](../tools/product/tests/smoke/local-runtime.mjs) as the setup pattern.
+Verify the browser shows one real Order Ledger purchase before recording a scheduling failure.
+Do not call Squarespace, use the private Workbook, or mock scheduling and Recipe selection.
+Assert visible demand, generated menus, diagnostics, and saved outcomes rather than helper calls or full HTML snapshots.
+Use fixed dates and Recipes that make wrong business rules observable.
+
+| Scenario | Fixture and action | Observable assertion |
+| --- | --- | --- |
+| A1. Purchase is not service | Import the same December 21 receipt twice. The buyer and recipient are different. Link the Order Line to one of two Customers with the same display name. Set the first delivery to Friday, January 8, 2027. | The ledger shows one purchase. Before scheduling, January demand shows the eligible line unresolved, not an inferred Customer. After scheduling, the purchase date creates no demand. January 8 shows only the selected recipient at Day 1. Reload and verify the same result. |
+| A2. Skips preserve the next day | Import quantity 1 of synthetic SKU `TEST-PP-4`, which maps explicitly to four deliveries. Start service on Wednesday, January 6, 2027. Deliver Wednesday through Friday, skip Saturday, and request the next planning week. | Friday is Day 3. Saturday and Sunday produce no demand. Monday, January 11 is Day 4. Tuesday produces no demand because the package is exhausted. |
+| G1. Generate the full rotation | Resolve six full-day deliveries for January 11–16. Generate with a catalog that has distinct protein and soup options, two rice Recipes, and one suitable vegetable. | The draft shows six dates and all eleven named slots per date. Lunch and dinner share a rice Recipe on each date. Rice can repeat across dates, and the draft includes both options when no hard rule prevents variety. Vegetables can repeat. Customer Menus and Production Lists remain unchanged. |
+| G2. Compare served history, not proposals | Put protein A in a confirmed served menu and protein B in an unserved proposal. Put soup C in the served menu. Make these the only otherwise eligible choices for the distinguishing slots. Run with protein history enabled and soup history off, then on. | The first draft excludes A, permits B, and permits C. The second still permits B but reports an explained shortage for the soup. Check a protein previously served at dinner against a new lunch slot. A different Recipe using the same protein ingredient is not itself a repeat. |
+| G3. Use the recipient's Meal Plan Day | Schedule two Customers on the same date at Days 3 and 4. Use a Week 1 profile and a catalog whose only soup is silkie chicken soup. | For Day 3, the app explains the soup shortage and does not present the draft as valid. For Day 4, the soup passes this restriction. The same calendar date cannot make the two decisions agree. Add a separate longan counterexample after the Kitchen User confirms the Recipe classification. |
+| P1. Review is not publication | Generate a valid draft for a small package with known slot coverage. Reload Customer Menus and Production Lists before approval. In the approval slice, apply once and reload again. | No assignment changes before approval. After approval, both views show the same dishes and expected counts for covered slots only. A repeat application does not double production quantities. |
+
+The planning thread establishes the six-day format and eleven slots.
+The Kitchen User explicitly requires same-day rice and allows rice and vegetable repeats.
+The Kitchen User also requests different soup-history policies on different rotations.
+Model those policies as explicit controls, not as a single default inferred from the last request.
+
+Store Week 1 preferences separately from exclusions.
+Capture lean protein, leafy vegetables, lighter sweet soups, and millet as preferences.
+Capture the named exclusions as kitchen rules, not clinical claims.
+Treat the millet correction as authoritative over the earlier couscous wording.
+The thread requests shared menus for multiple postpartum weeks but does not define all of their Recipe eligibility rules.
+Do not infer those rules from assistant-generated menus or impose a new restriction on within-rotation repeats without confirmation.
+The four-delivery mapping is synthetic. Confirm one real package source before choosing the production mapping.
+
+The [protected browser tests](../tools/product/tests/browser/service-scheduling.spec.ts) exercise the manual importer and the built Local Runtime with disposable SQLite.
+The baseline shows one ledger receipt after two imports.
+Commit `e96e1e79920e0ba91f381aabfd073dea0805c487` records A1 and A2 failing at the absent Service Scheduling link.
+Both scenarios pass without assertion changes after implementation.
+For later leaves, prove that changing a business rule makes the expected scenario fail.
+Examples include advancing over the skipped day, comparing an unserved draft, or using calendar weekday for soup eligibility.
+
+### Delivery queue
+
+This brief owns the sequence.
+Keep decisions and scenario IDs here, and keep executable acceptance tests beside the runtime harness.
+Use one active leaf TDD at a time.
+The packets below divide work within a leaf; they do not create separate features or merge targets.
+Points count implementation uncertainty and verification effort, not hours.
+
+| Order | Packet | Points | Finish when |
+| --- | --- | ---: | --- |
+| 0A | Trace an Order Line to package coverage | 2 | Read the existing import and settings paths. Report what they prove, what the Kitchen User must supply, and one synthetic mapping for A1 and A2. Do not classify real purchases by a guessed product name. |
+| 0B | Prepare the shadow comparison | 2 | Define a private one-week worksheet for expected recipient, date, Meal Plan Day, slots, and portions. Use synthetic examples in Git. Leave the real comparison pending until the Kitchen User supplies or designates a week. |
+| 1A | Capture A1 and A2 as protected red tests | 2 | The local Playwright harness imports a synthetic receipt into real SQLite. Tests fail for missing scheduling behavior, not a broken fixture or server. Record the exact red commit and failure. |
+| 1B | Confirm recipient and first service date | 3 | Persist one confirmed schedule linked to its Order Line and exact Customer identity. Reload the dated preview. A1 passes and no existing view changes. |
+| 1C | Count deliveries across skips and expiry | 3 | Dated demand advances on deliveries only. A2 passes for Friday Day 3, Saturday skip, Monday Day 4, and exhausted Tuesday. |
+| 1D | Refactor scheduling and reconcile real demand | 2 | A1 and A2 stay unchanged and green. Compare the private shadow roster at the first handoff if it is available. Record each unexplained difference and its owner. |
+| 2A | Preview one soup for an explicitly classified menu week | 2 | W2 proves that Delivery Day 1 can require Week 2. Explicit Recipe eligibility and confirmed portions produce one read-only placement or an explained shortage. |
+| 2A.1 | Preview soup for two recipients on one date | 2 | S2 shares a Recipe only with approval for both Menu Weeks. Separate approvals produce separate placements. Missing evidence leaves the preview incomplete. |
+| 2B | Generate one six-day full-package draft | 3 | G1 passes with real resolver output, eleven slots, same-day rice, and safe repetition. Show the draft without writing assignments. |
+| 2C | Exclude repeats from selected served history | 3 | G2 distinguishes served menus from abandoned drafts and demonstrates independent soup and protein controls. |
+| 2D | Apply recipient-day eligibility and explain shortages | 3 | G3 distinguishes Day 3 and Day 4 on one calendar date. Keep hard rules intact when the catalog cannot fill a slot. |
+| 2E | Refactor draft generation and test mixed coverage | 2 | Protected tests stay green. One synthetic mixed-package example proves draft slots and portion demand follow the resolver, without duplicating package rules. |
+| 3A | Protect approval and downstream counts | 2 | P1 first fails on missing approval behavior. The test distinguishes a preview from a persisted change. |
+| 3B | Apply a draft once and reconcile production counts | 3 | P1 passes after reloading both downstream views. Preserve edits and confirm exact date mapping before enabling writes. |
+
+Packet 0A code trace: [Order Lines](../packages/core/src/order-ledger.ts) retain SKU and purchase quantity.
+[Editable Settings](../packages/core/src/editable-settings.ts) groups SKUs for existing views.
+[Healthy Meals](../packages/core/src/healthy-meals.ts) uses purchase dates, and [Free Tastings](../packages/core/src/free-tastings.ts) uses line delivery dates.
+Neither view maps a postpartum purchase unit to the number of deliveries, covered slots, or portions.
+Keep ambiguous receipt quantities unresolved until an approved mapping or operator confirmation.
+Use the synthetic mapping to verify that one purchased unit can grant four deliveries without assigning real entitlements.
+
+The [scheduling leaf](2026-12-21-service-scheduling.md) includes the synthetic shadow roster for packet 0B.
+Packets 1A–1C pass with synthetic Orders and Customers.
+Packet 1D preserves the protected tests and awaits a private roster from the Kitchen User.
+Ferro reviews the feature branch before the team chooses a generator packet.
+The generator needs confirmed slot and portion coverage from a real package source.
+Accept the generator and approval leaves in order using evidence from the preceding leaf.
+Re-estimate or split any packet that no longer fits one clear outcome.
+Do not treat the estimates as an unattended duration or spend authorization.
+
+Ferro owns priorities, product decisions, acceptance tests, and final verification.
+One Codex Cloud worker implements one packet at a time using Sol, high effort, standard speed.
+The packet states the base commit, branch, scenario, expected output, exclusions, and check.
+The worker records red, green, and refactor checkpoints as focused commits on one feature branch per leaf.
+The worker hands back the exact SHA, checks, remaining risk, and next action.
+Ferro verifies that red failed for the named rule and green did not weaken its assertion.
+Ferro runs or verifies the relevant checks on the exact candidate before requesting merge.
+A later worker resumes from the last verified Git checkpoint rather than a chat recap.
+Use hosted checks to monitor completion when configured; do not repeatedly wake the worker just to ask for status.
+
+The worker fixes routine fixture, build, and implementation failures within the packet.
+If a change fails verification, keep the last good checkpoint and record the failing check before resuming.
+If a business rule is ambiguous, isolate it and continue only independent packets.
+Escalate only a decision that changes kitchen behavior, package entitlements, or approved scope.
+A private worksheet, real orders, and customer details never become repository fixtures.
+
+### Purchased days and menu weeks (draft)
+
+The Kitchen User confirmed that customers buy 1 to 40 postpartum service days.
+Thirty days is the most common purchase.
+One purchased day grants one scheduled delivery, not one elapsed calendar day.
+The Order Ledger still owns source SKU and quantity.
+The purchased package determines the service days owed.
+Service Scheduling records the resolved allowance and the customer’s chosen first Service Date.
+Keep source Order Lines unchanged.
+Do not assume the Squarespace quantity field is a day count.
+Verify each SKU against its checkout or receipt before enabling a rule.
+If the receipt does not unambiguously express the total, require an explicit operator confirmation.
+
+Represent a full-day menu as eleven placements, not eleven distinct dishes.
+Matching rice at lunch and dinner is one Recipe chosen for two placements.
+The menu spreadsheets confirm the weekday layout and the prep view's shared rice entry.
+They illustrate a full day but do not establish that every purchase includes all placements or their portion sizes.
+Get those facts from package policy; do not derive them from workbook cell counts.
+
+The Menu Generator selects from Recipe identities in the canonical catalog.
+A Recipe can be shared across all confirmed menu weeks or restricted to explicitly named weeks.
+An exact Meal Plan Day restriction can narrow the week's eligible set.
+Use an explicit unclassified state rather than treating every unlabeled Recipe as shared.
+A menu rotation can serve multiple weeks only where each placement satisfies the policy for each recipient.
+If eligibility differs, keep shared placements and show the week-specific substitution.
+The user's Week 1 text is the first policy source; the spreadsheets provide shape and candidate examples.
+A prepared menu or assistant draft is not authority for an eligibility rule.
+Store week mapping as explicit policy.
+Week 2 starts on the eighth day after birth, independent of when delivery starts or how many deliveries the Customer skips.
+Meal Plan Day still counts deliveries and does not determine the menu week.
+Use a local date for the postpartum boundary. Do not infer it from the Order or first Service Date.
+Do not guess which menu covers days past Week 4.
+
+| Candidate acceptance case | Observable outcome |
+| --- | --- |
+| Purchase 1, 30, or 40 verified service days | The schedule permits exactly that many delivery dates. A skip does not consume one; the next eligible date does. A confirmed 0 or 41 is rejected. |
+| One 30-day purchase, ambiguous receipt encoding | The ledger retains the source SKU and quantity. Demand remains unresolved until an operator confirms the purchased days or a verified mapping resolves them. |
+| A shared Recipe and a Week-1-only Recipe | The shared Recipe can appear in both test weeks. The Week-1-only Recipe never appears for a Week 2 recipient, even on the same Service Date. |
+| Week 1 Day 3 versus Day 4 | Week eligibility alone does not allow silkie chicken soup on Day 3. Day 4 permits it unless another applicable rule excludes it. |
+| First delivery on the eighth day after birth | The resolver shows Meal Plan Day 1, while the generator selects Week 2. A skip on the preceding date cannot move the Week 2 boundary. |
+| A delivery with an unclassified week or portion rule | The draft identifies the missing rule rather than choosing a week or claiming a prep quantity. |
+
+For the 30- and 40-day cases, start January 4, 2027, and skip Saturday, January 9.
+Preview January 4 through February 3, then February 4 through February 20.
+Both second previews start at Day 27.
+The 30-day purchase ends February 8 and shows no demand on February 9.
+The 40-day purchase ends February 19 and shows no demand on February 20.
+Preserve the 31-calendar-day preview limit; changing the range must not reset the delivery ordinal.
+Use a synthetic confirmed allowance for these cases.
+The existing [Squarespace response archive](../apps/backend/src/orders/squarespace.ts) can support a read-only local check of one verified purchase.
+Keep the original receipt and buyer details local; retain only the verified field and its units in the mapping decision.
+
+The supervised trial uses store-specific SKU rules for fixed packages, day quantities and balance payments.
+The purchase establishes service days independently of the customer’s chosen first Service Date.
+A verified package determines the count. A schedule cannot change it.
+Enable a quantity rule only when the checkout or receipt confirms the units for that exact SKU.
+A range check alone cannot establish units.
+Unknown and out-of-range quantities require explicit confirmation.
+A balance payment grants no additional service days.
+The first generator leaf proves week-specific and shared eligibility for one soup placement with explicit preview inputs.
+The [W2 browser test](../tools/product/tests/browser/week-two-menu-preview.spec.ts) verifies Meal Plan Day 1 on the explicit Week 2 start date.
+Commit `e18427e103204fe1b36f3e88c92e2a65e35d5ab6` records the missing Soup menu preview control after the fixture baseline passes.
+A temporary Day 1 substitution produced a Week 1 draft and failed the Week 2 assertion.
+Ferro independently verified the Week 2 preview at `469361794b05dcc2a720d24c0adff175549fdf94`.
+The same-date leaf uses that verified preview as its base.
+The [S2 browser test](../tools/product/tests/browser/same-date-soup-preview.spec.ts) proves two deliveries and the existing one-recipient preview before testing the pair.
+Commit `f041f365a6976919530b5d88d93d70bc35291ee6` records the missing pair control.
+S2 passes with a joint total of five portions and with separate totals of two and three.
+Temporary faults proved S2 rejects a one-sided shared approval and Week 1 eligibility leaking into Week 2.
+Ferro reviews the same-date branch before the team starts another leaf.
+Before real-menu validation, confirm the remaining week boundaries and policy for late-plan days up to 40.
+Keep private order and workbook values out of repository fixtures.
 
 ## Halt Conditions
 

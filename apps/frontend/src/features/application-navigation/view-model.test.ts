@@ -6,7 +6,7 @@ describe("Application Navigation View Model", () => {
   it("projects every link and marks only the selected section as current", () => {
     const viewModel = projectApplicationNavigation({ selected: "customer-days" });
 
-    expect(viewModel.links).toHaveLength(10);
+    expect(viewModel.links).toHaveLength(11);
     expect(viewModel.links[0]).toEqual({ label: "Status", href: "#status", current: false });
     expect(viewModel.links[3]).toEqual({
       label: "Orders",
@@ -14,11 +14,16 @@ describe("Application Navigation View Model", () => {
       current: false,
     });
     expect(viewModel.links[4]).toEqual({
+      label: "Service Scheduling",
+      href: "#service-scheduling",
+      current: false,
+    });
+    expect(viewModel.links[5]).toEqual({
       label: "Customer Days",
       href: "#customer-days",
       current: true,
     });
-    expect(viewModel.links[9]).toEqual({
+    expect(viewModel.links[10]).toEqual({
       label: "Free Tastings",
       href: "#free-tastings",
       current: false,

@@ -41,6 +41,7 @@ const CORE_OWNED_ROUTE_LITERALS = [
   "/api/customer-menus",
   "/api/customers",
   "/api/customers/update",
+  "/api/dated-demand",
   "/api/free-tastings",
   "/api/healthy-meals",
   "/api/menu-positions",
@@ -49,8 +50,10 @@ const CORE_OWNED_ROUTE_LITERALS = [
   "/api/production-list",
   "/api/recipes",
   "/api/recipes/update",
+  "/api/service-schedules",
   "/api/settings",
   "/api/settings/update",
+  "/api/soup-menu-preview",
   "/api/status",
 ];
 

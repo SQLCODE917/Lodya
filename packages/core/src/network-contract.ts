@@ -193,3 +193,60 @@ export function contractFailure(
 ): ContractParseResult<never> {
   return { ok: false, diagnostic: { code, message } };
 }
+
+const jsonHeaders = { "content-type": "application/json; charset=utf-8" };
+
+function parseContractJson(
+  wire: WireRequest | WireResponse,
+  label: string,
+): ContractParseResult<unknown> {
+  const contentType = wire.headers["content-type"]?.split(";")[0]?.trim().toLowerCase();
+  if (contentType !== "application/json") {
+    return contractFailure("INVALID_CONTENT_TYPE", `The ${label} body must be JSON.`);
+  }
+  try {
+    return { ok: true, value: JSON.parse(wire.body) as unknown };
+  } catch {
+    return contractFailure("INVALID_JSON", `The ${label} body must contain valid JSON.`);
+  }
+}
+
+export function jsonExchange<Request, Result>(
+  method: "POST" | "PUT",
+  path: string,
+  label: string,
+  isRequest: (value: unknown) => value is Request,
+  isResult: (value: unknown) => value is Result,
+): FirstPartyNetworkContract<Request, Result> {
+  return {
+    method,
+    path,
+    allowedMethods: [method],
+    encodeRequest: (request) => ({
+      method,
+      path,
+      headers: jsonHeaders,
+      body: JSON.stringify(request),
+    }),
+    parseRequest(request) {
+      if (request.path !== path) return contractFailure("ROUTE_NOT_FOUND", "Route not found.");
+      if (request.method !== method)
+        return contractFailure("METHOD_NOT_ALLOWED", "Method not allowed.");
+      const parsed = parseContractJson(request, label);
+      if (!parsed.ok) return parsed;
+      return isRequest(parsed.value)
+        ? { ok: true, value: parsed.value }
+        : contractFailure("INVALID_REQUEST", `The ${label} request has an invalid shape.`);
+    },
+    encodeResponse: (value) => ({ status: 200, headers: jsonHeaders, body: JSON.stringify(value) }),
+    parseResponse(response) {
+      const status = parseResponseStatus(response, [200]);
+      if (!status.ok) return status;
+      const parsed = parseContractJson(response, label);
+      if (!parsed.ok) return parsed;
+      return isResult(parsed.value)
+        ? { ok: true, value: parsed.value }
+        : contractFailure("INVALID_RESPONSE", `The ${label} response has an invalid shape.`);
+    },
+  };
+}

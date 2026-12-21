@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 
+import { readPackageRules } from "./package-rules.js";
 import { LodyaStartupError, startLodyaRuntime } from "./local-runtime.js";
 import { lodyaRuntimeConfiguration, squarespaceConfiguration } from "./runtime-config.js";
 import { createRuntimeLogger } from "./runtime-logger.js";
@@ -9,6 +10,7 @@ async function main(): Promise<void> {
   const runtime = await startLodyaRuntime({
     ...lodyaRuntimeConfiguration(),
     squarespace: squarespaceConfiguration(process.env),
+    packageRules: await readPackageRules(process.env.LODYA_PACKAGE_RULES_FILE),
     logger,
   });
   process.stdout.write(`Lodya listening at ${runtime.origin}\n`);

@@ -1,0 +1,143 @@
+import { isPurchasedDays } from "./purchased-days.js";
+import { jsonExchange } from "./network-contract.js";
+import {
+  type DemandRange,
+  type DemandRow,
+  type SaveServiceSchedule,
+  type SaveServiceScheduleResult,
+  type ScheduleCustomer,
+  type ScheduleLine,
+  type ServicePreview,
+  type ServicePreviewResult,
+  type ServiceSchedule,
+  validServiceDate,
+} from "./service-scheduling.js";
+
+type Validator = (value: unknown) => boolean;
+
+function fields(value: unknown, checks: Readonly<Record<string, Validator>>): boolean {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  const entries = Object.entries(checks);
+  return (
+    Object.keys(record).length === entries.length &&
+    entries.every(([key, check]) => Object.hasOwn(record, key) && check(record[key]))
+  );
+}
+
+const text: Validator = (value) => typeof value === "string";
+const positiveInteger: Validator = (value) =>
+  typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+const calendarDate: Validator = (value) => typeof value === "string" && validServiceDate(value);
+const optional =
+  (check: Validator): Validator =>
+  (value) =>
+    value === null || check(value);
+const list =
+  (check: Validator): Validator =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+const literal =
+  (expected: string): Validator =>
+  (value) =>
+    value === expected;
+
+const scheduleFields = {
+  lineId: positiveInteger,
+  customerId: text,
+  firstServiceDate: text,
+  deliveryAllowance: optional((value) => typeof value === "number"),
+  skippedDates: list(text),
+};
+
+function isSaveCommand(value: unknown): value is SaveServiceSchedule {
+  const checks = { ...scheduleFields, expectedRevision: optional(positiveInteger) };
+  return (
+    fields(value, checks) ||
+    fields(value, { ...checks, allocationConfirmed: (confirmed) => confirmed === true })
+  );
+}
+
+export function isServiceSchedule(value: unknown): value is ServiceSchedule {
+  return fields(value, {
+    ...scheduleFields,
+    firstServiceDate: calendarDate,
+    deliveryAllowance: optional(positiveInteger),
+    skippedDates: list(calendarDate),
+    revision: positiveInteger,
+  });
+}
+
+function isDemandRange(value: unknown): value is DemandRange | null {
+  return value === null || fields(value, { from: text, through: text });
+}
+
+function isScheduleCustomer(value: unknown): value is ScheduleCustomer {
+  return fields(value, { customerId: text, displayName: text });
+}
+
+function isScheduleLine(value: unknown): value is ScheduleLine {
+  return fields(value, {
+    lineId: positiveInteger,
+    orderNumber: text,
+    orderName: text,
+    sku: text,
+    productName: text,
+    quantity: positiveInteger,
+    purchase: isPurchasedDays,
+    schedule: optional(isServiceSchedule),
+    unresolved: optional(text),
+  });
+}
+
+function isDemandRow(value: unknown): value is DemandRow {
+  return fields(value, {
+    date: calendarDate,
+    customerId: optional(text),
+    lineIds: list(positiveInteger),
+    mealPlanDay: optional(positiveInteger),
+    status: (status) =>
+      status === "delivery" ||
+      status === "skipped" ||
+      status === "overlap" ||
+      status === "sunday" ||
+      status === "empty",
+  });
+}
+
+function isPreview(value: unknown): value is ServicePreview {
+  return fields(value, {
+    customers: list(isScheduleCustomer),
+    lines: list(isScheduleLine),
+    demand: list(isDemandRow),
+  });
+}
+
+function isRejection(value: unknown): boolean {
+  return fields(value, { outcome: literal("rejected"), reason: text });
+}
+
+function isSaveResult(value: unknown): value is SaveServiceScheduleResult {
+  return (
+    fields(value, { outcome: literal("saved"), schedule: isServiceSchedule }) || isRejection(value)
+  );
+}
+
+function isPreviewResult(value: unknown): value is ServicePreviewResult {
+  return fields(value, { outcome: literal("ready"), preview: isPreview }) || isRejection(value);
+}
+
+export const SERVICE_PREVIEW_CONTRACT = jsonExchange(
+  "POST",
+  "/api/dated-demand",
+  "Service Scheduling",
+  isDemandRange,
+  isPreviewResult,
+);
+export const SAVE_SERVICE_SCHEDULE_CONTRACT = jsonExchange(
+  "PUT",
+  "/api/service-schedules",
+  "Service Scheduling",
+  isSaveCommand,
+  isSaveResult,
+);

@@ -69,7 +69,7 @@ test("navigates sections through fragments and preserves an unsaved Recipe edit"
   await page.goto("/");
 
   const navigation = page.getByRole("navigation", { name: "Workbook sections" });
-  await expect(navigation.getByRole("link")).toHaveCount(10);
+  await expect(navigation.getByRole("link")).toHaveCount(11);
   await expect(page).toHaveURL(/#recipes$/);
   await expect(navigation.getByRole("link", { name: "Recipes" })).toHaveAttribute(
     "aria-current",

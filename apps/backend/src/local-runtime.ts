@@ -1,3 +1,4 @@
+import type { PackageRule } from "@lodya/core";
 import { access, readFile } from "node:fs/promises";
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 import { extname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
@@ -34,6 +35,7 @@ export type StartLodyaRuntimeOptions = Readonly<{
   webRoot?: string;
   logger?: RuntimeLogger;
   squarespace?: SquarespaceOptions;
+  packageRules?: ReadonlyMap<string, PackageRule>;
 }>;
 
 export type LodyaRuntime = LodyaHttpRuntime;
@@ -172,6 +174,7 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
       options.databasePath,
       options.logger,
       options.squarespace,
+      options.packageRules,
     );
   } catch (error) {
     throw new LodyaStartupError(options.databasePath, { cause: error });
