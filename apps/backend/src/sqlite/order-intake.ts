@@ -1,12 +1,15 @@
-import type { AcceptedOrder, Order, OrderOrigin, OrderAppendPort } from "@lodya/core";
+import type { AcceptedOrder, Order, OrderAppendPort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
+
+import { createPurchaseWriter } from "./purchase-writer.js";
+import { upgradePurchases } from "./purchase-upgrade.js";
 
 export function createOrderWriter(database: DatabaseSync) {
   const insertOrder = database.prepare(`
     INSERT INTO orders (
       order_number, first_source_row, customer_email, first_name, last_name,
-      billing_address, shipping_address, phone, created_on, origin, squarespace_id, response_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      billing_address, shipping_address, phone, created_on
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertOrderLine = database.prepare(`
     INSERT INTO order_lines (
@@ -16,7 +19,7 @@ export function createOrderWriter(database: DatabaseSync) {
       recurring_customer_name, healthy_meals_note, free_tasting_due_date
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  return (order: Order, origin?: OrderOrigin) => {
+  return (order: Order) => {
     insertOrder.run(
       order.orderNumber,
       order.firstSourceRow,
@@ -27,9 +30,6 @@ export function createOrderWriter(database: DatabaseSync) {
       order.shippingAddress,
       order.phone,
       order.createdOn,
-      origin?.kind ?? "workbook",
-      origin?.kind === "squarespace" ? origin.externalId : null,
-      origin?.kind === "squarespace" ? origin.responseId : null,
     );
     for (const line of order.lines) {
       insertOrderLine.run(
@@ -53,7 +53,7 @@ export function createOrderWriter(database: DatabaseSync) {
 export class SqliteOrderIntake implements OrderAppendPort {
   private readonly writeOrder;
   constructor(private readonly database: DatabaseSync) {
-    this.writeOrder = createOrderWriter(database);
+    this.writeOrder = createPurchaseWriter(database, "append");
   }
 
   lastSync(): number | null {
@@ -61,7 +61,8 @@ export class SqliteOrderIntake implements OrderAppendPort {
     return row ? Number(row.through_ms) : null;
   }
 
-  completeSync(through: number): void {
+  completeSync(through: number, timeZone?: string): void {
+    upgradePurchases(this.database, timeZone);
     this.database
       .prepare(`
       INSERT INTO squarespace_sync (id, through_ms) VALUES (1, ?)
@@ -134,27 +135,9 @@ export class SqliteOrderIntake implements OrderAppendPort {
       .prepare("SELECT COALESCE(MAX(source_row), 1) + 1 AS first FROM order_lines")
       .get() as { first: number };
     this.writeOrder(
-      {
-        orderNumber: order.orderNumber,
-        createdOn: order.createdOn,
-        firstSourceRow: row.first,
-        ...order.summary,
-        customerEmail: order.purchaser.email ?? "",
-        billingAddress: order.purchaser.address ?? "",
-        shippingAddress: order.shipping?.address ?? null,
-        lines: order.lines.map(
-          (
-            { recipient, provider: _, delivery: _delivery, destination: _destination, ...line },
-            i,
-          ) => ({
-            ...line,
-            sourceRow: row.first + i,
-            recurringCustomerName: recipient?.name ?? null,
-            recurringDeliveryAddress: recipient?.address ?? null,
-          }),
-        ),
-      },
-      origin,
+      order,
+      row.first,
+      order.lines.map((_, i) => row.first + i),
     );
     return "added";
   }

@@ -117,6 +117,7 @@ try {
       "menu_positions",
       "order_lines",
       "orders",
+      "purchase_upgrade",
       "recipe_components",
       "recipes",
       "schema_migrations",

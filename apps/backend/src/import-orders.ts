@@ -1,3 +1,4 @@
+import { PurchaseUpgradeError } from "./sqlite/purchase-upgrade.js";
 import { appendOrder } from "@lodya/core";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -21,7 +22,10 @@ export async function runOrderImport(
       !(source === "manual" && args.length === 2 && path)
     )
       throw new OrderInputError("Expected squarespace or manual <file.json>");
-    const database = await openDatabase(environment.LODYA_DATABASE_PATH ?? DEFAULT_DATABASE_PATH);
+    const database = await openDatabase(
+      environment.LODYA_DATABASE_PATH ?? DEFAULT_DATABASE_PATH,
+      environment.LODYA_TIME_ZONE,
+    );
     try {
       const store = new SqliteOrderIntake(database);
       if (source === "squarespace") {
@@ -50,7 +54,7 @@ export async function runOrderImport(
     }
   } catch (error) {
     log(
-      error instanceof OrderInputError
+      error instanceof PurchaseUpgradeError || error instanceof OrderInputError
         ? `Order import failed: ${error.message}`
         : "Order import failed: local storage unavailable",
     );

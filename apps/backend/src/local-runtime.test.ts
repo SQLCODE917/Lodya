@@ -127,10 +127,6 @@ describe("Local Runtime", () => {
 
   it("logs request context and preserves unexpected API failures", async () => {
     const values = await fixture();
-    const database = new DatabaseSync(values.databasePath);
-    runMigrations(database);
-    database.exec("DROP TABLE orders");
-    database.close();
     const debug: Record<string, unknown>[] = [];
     const errors: Readonly<{ fields: Record<string, unknown>; error: unknown }>[] = [];
     const runtime = await startLodyaRuntime({
@@ -143,6 +139,10 @@ describe("Local Runtime", () => {
       },
     });
     runtimes.push(runtime);
+    // Break the read path after the startup integrity checks.
+    const database = new DatabaseSync(values.databasePath);
+    database.exec("DROP TABLE orders");
+    database.close();
 
     const response = await fetch(`${runtime.origin}${ORDER_LEDGER_CONTRACT.path}`);
     expect(response.status).toBe(500);
@@ -172,16 +172,16 @@ describe("Local Runtime", () => {
 
   it("reports unavailable canonical tables through the Core failure contract", async () => {
     const values = await fixture();
-    const database = new DatabaseSync(values.databasePath);
-    runMigrations(database);
-    database.exec("DROP TABLE orders");
-    database.close();
     const runtime = await startLodyaRuntime({
       databasePath: values.databasePath,
       webRoot: values.webRoot,
       port: 0,
     });
     runtimes.push(runtime);
+    // Break the read path after the startup integrity checks.
+    const database = new DatabaseSync(values.databasePath);
+    database.exec("DROP TABLE orders");
+    database.close();
 
     const response = await fetch(`${runtime.origin}/api/status`);
     expect(response.status).toBe(503);
@@ -417,6 +417,7 @@ describe("Local Runtime", () => {
       { name: "menu_positions" },
       { name: "order_lines" },
       { name: "orders" },
+      { name: "purchase_upgrade" },
       { name: "recipe_components" },
       { name: "recipes" },
       { name: "schema_migrations" },

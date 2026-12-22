@@ -1,7 +1,7 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — Epic A, B1 and B2 are complete (29 of 42 points).
-[B3 · Automatic upgrade of existing purchases](2026-12-21-automatic-upgrade-of-existing-purchases.md) is ready for review.
+**Status** — Epic A and B1–B3 are complete (37 of 42 points).
+[B4 · Order Ledger, search and dependent reports](2026-12-21-order-ledger-search-and-dependent-reports.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
 The package plans ten TDDs with an initial estimate of **42 story points**.
 Review and implement one TDD at a time.
@@ -173,7 +173,7 @@ Retire the [second name parser](../apps/backend/src/orders/recipient-names.ts) w
 
 [Ordinary intake](../apps/backend/src/sqlite/order-intake.ts) preserves an existing purchase on repeat fetch.
 A mapper change alone cannot repair older rows.
-B3 must define an automatic, transactional upgrade using the archived responses.
+[B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) upgrades existing purchases automatically from the archive in one transaction.
 Preserve Order and Order Line identities, quantities, manual purchases, confirmed Customers and Service Schedules.
 The sample includes 250 Orders initially imported from the Workbook.
 All 250 match the local purchase date in New York.
@@ -221,12 +221,12 @@ B3 carries the greatest risk because saved schedules refer to existing Order Lin
 | B1 | [Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) | 5 | A5 | Prove distinct roles and stable identities for both input adapters, including a multiline gift purchase. |
 | B2 | [Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) | 3 | B1 | Test historical aliases, independent line days, checkout fallback and explicit review of conflicts. |
 | B3 | [Automatic upgrade of existing purchases](2026-12-21-automatic-upgrade-of-existing-purchases.md) | 8 | B2 | Verify exact matching, rollback, restart, idempotency and preservation of manual records and schedules on a private copy. |
-| B4 | Order Ledger, search and dependent reports | 5 | B3 | Verify role-specific contacts, address source and name search across Orders, Weekly schedule, Healthy Meals and Free Tastings. |
+| B4 | [Order Ledger, search and dependent reports](2026-12-21-order-ledger-search-and-dependent-reports.md) | 5 | B3 | Verify role-specific contacts, address source and name search across Orders, Weekly schedule, Healthy Meals and Free Tastings. |
 
 The first eight points establish the domain decisions.
 The final 13 points cover persistence and the visible workflow.
 B2 keeps contradictory answers available for review.
-B3 proposes matching rules for older lines without provider IDs, repeated SKUs and multiple archive versions.
+B3 defines matching rules for older lines without provider IDs, repeated SKUs and multiple archive versions.
 
 ## Package acceptance
 

@@ -36,7 +36,7 @@ export async function openLodyaApplication(
   tasting = tastingConfiguration({}),
   today = kitchenDate(squarespace.timeZone),
 ): Promise<LodyaApplication> {
-  const database = await openDatabase(databasePath);
+  const database = await openDatabase(databasePath, squarespace.timeZone);
   const writes = new WriteQueue(logger);
   const recipeCatalog = new SqliteRecipeCatalog(database);
   const currentWeek = () => serviceWeek(today());

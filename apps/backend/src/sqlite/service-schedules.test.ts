@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import type { ServiceSchedule } from "@lodya/core";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -21,13 +22,9 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
   const directory = await mkdtemp(join(tmpdir(), "lodya-scheduling-db-"));
   const path = join(directory, "test.sqlite");
   try {
-    using database = await openDatabase(path);
+    using database = new DatabaseSync(path);
+    runMigrations(database, ORDER_INTAKE_SCHEMA_VERSION);
     database.exec(`
-      DROP TABLE squarespace_catalog;
-      DROP TABLE squarespace_sync;
-      DROP TABLE approved_soup_placements;
-      DROP TABLE service_schedules;
-      DELETE FROM schema_migrations WHERE version > ${ORDER_INTAKE_SCHEMA_VERSION};
       INSERT INTO customers (customer_id, display_name, first_source_row, friday)
         VALUES ('recipient', 'Recipient', 2, 8);
       INSERT INTO orders (order_number, first_source_row, customer_email, first_name, last_name, billing_address, phone, created_on)

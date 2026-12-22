@@ -17,7 +17,7 @@ import {
 import { DEFAULT_DATABASE_PATH } from "./runtime-config.js";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { openDatabase } from "./sqlite/open-database.js";
+import { openSeedDatabase } from "./sqlite/open-database.js";
 import {
   RecipeSeedAlreadyInitializedError,
   SqliteRecipeSeedStore,
@@ -129,7 +129,7 @@ function formatFailure(message: string): string {
 }
 
 async function defaultOpenStore(path: string): Promise<OpenedSeedStore> {
-  const database = await openDatabase(path);
+  const database = await openSeedDatabase(path);
   return {
     store: new SqliteRecipeSeedStore(database),
     close: () => database.close(),

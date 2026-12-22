@@ -2,7 +2,7 @@ import { it, expect } from "vitest";
 import { INITIAL_SYNC, retrySync, finishSync } from "./controller.js";
 
 it("blocks concurrent retries and refreshes only the affected views", () => {
-  const report = { added: 0, existing: 1, pages: 1, testOrders: 0, errors: [], warnings: [] };
+  const report = { added: 0, existing: 0, pages: 1, testOrders: 0, errors: [], warnings: [] };
   const catalog = { status: "cached", failure: "offline" } as const;
   const failed = finishSync(INITIAL_SYNC, { report, catalog });
   expect(failed.invalidate).toBeNull();
@@ -15,6 +15,9 @@ it("blocks concurrent retries and refreshes only the affected views", () => {
   ).toBe("catalog");
   expect(finishSync(INITIAL_SYNC, { report: null, catalog }).invalidate).toBe("orders");
   expect(finishSync(INITIAL_SYNC, { report: { ...report, added: 1 }, catalog }).invalidate).toBe(
+    "orders",
+  );
+  expect(finishSync(INITIAL_SYNC, { report: { ...report, existing: 1 }, catalog }).invalidate).toBe(
     "orders",
   );
   expect(finishSync({ ...INITIAL_SYNC, ledgerFailed: true }, { report, catalog }).invalidate).toBe(

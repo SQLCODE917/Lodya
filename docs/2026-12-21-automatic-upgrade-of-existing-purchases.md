@@ -1,6 +1,6 @@
 # B3 · Automatic upgrade of existing purchases
 
-**Draft for review · 8 points · Depends on [B2](2026-12-21-checkout-labels-and-delivery-decisions.md)**
+**Implemented · 8 points · Depends on [B2](2026-12-21-checkout-labels-and-delivery-decisions.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 B3 contributes to package AC-03, AC-06 and AC-07.
@@ -9,13 +9,13 @@ B3 contributes to package AC-03, AC-06 and AC-07.
 
 A Kitchen User opens Lodya with a database that already contains purchases and saved Service Schedules.
 The kitchen needs the same contact and delivery decisions for old and new purchases.
-Today, a repeat fetch preserves the first saved Order.
-An older copy of Order 201 can still show two blank dates after a successful fetch.
+A repeat fetch preserves the first saved Order.
+Before the upgrade, Order 201 could still show two blank dates after a successful fetch.
 The archive already contains the buyer's Monday and Thursday choices.
 
 An incorrect match could attach a recipient to another person's saved deliveries.
 The [original sample](2026-12-21-squarespace-order-fidelity.md#historical-records-and-cutover) includes repeated products and Workbook dates without purchase times.
-B3 will use different evidence for each origin.
+B3 uses different evidence for each origin.
 
 ### Glossary
 
@@ -26,7 +26,7 @@ B3 will use different evidence for each origin.
 - An **unresolved Order** lacks evidence for a unique match.
 - A **delivery conflict** means that the buyer supplied contradictory answers on a known line.
 
-### Planned flow
+### Upgrade flow
 
 1. The Kitchen User starts Lodya with the existing database.
 2. Backend opens SQLite and reads the archive before it serves purchases.
@@ -35,8 +35,8 @@ B3 will use different evidence for each origin.
 5. The Kitchen User opens Orders and sees corrected fields on matched purchases.
 6. The Kitchen User opens Weekly schedule and finds the same Customer, dates and skips.
 
-The upgrade will run offline without a recovery command.
-B4 will add role-specific views and replace the [archive search](../apps/backend/src/sqlite/schedule-reads.ts).
+The upgrade runs offline without a recovery command.
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) proposes to add role-specific views and replace the [archive search](../apps/backend/src/sqlite/schedule-reads.ts).
 
 ## Goals
 
@@ -116,13 +116,12 @@ An empty database needs only the current schema and normal intake.
 
 ## Data Model
 
-The [existing schema](../apps/backend/src/sqlite/migrations.ts) stores order numbers, origins and Source Rows.
-Squarespace purchases also have a provider Order ID and response reference.
-Workbook purchases lack those references.
-Neither origin stores provider line IDs.
+Before [migration 11](../apps/backend/src/sqlite/migrations.ts), SQLite stored order numbers, origins and Source Rows.
+Squarespace purchases also had a provider Order ID and response reference.
+Workbook purchases lacked those references.
+Neither origin stored provider line IDs.
 
-Add a versioned schema migration without changing applied migrations.
-Store the following facts with local foreign keys.
+The current schema stores the following facts.
 
 | Owner | Durable facts |
 | --- | --- |
@@ -136,8 +135,7 @@ Store the following facts with local foreign keys.
 Each provider Order ID belongs to at most one local Order.
 Each pair of provider Order ID and provider line ID belongs to exactly one matched Source Row.
 Keep existing Squarespace references authoritative.
-The current schema restricts those references to Squarespace-origin Orders.
-Represent a verified Workbook link without changing its origin or duplicating existing links.
+A verified Workbook link uses the same references and keeps its original Workbook origin.
 Keep the raw response exclusively in the archive.
 
 Use existing columns for facts they already represent.
@@ -198,7 +196,7 @@ Use the provider IDs on the archived purchase even if the current catalog reuses
 Use only the saved response reference.
 Require exactly one live record for the stored provider ID and order number on that page.
 Require the original purchase instant.
-The [original writer](../apps/backend/src/sqlite/order-intake.ts) assigned consecutive Source Rows in response order.
+The original writer assigned consecutive Source Rows in response order.
 Check the first Source Row, contiguity, line count and every purchased line in that order.
 This proves the original positions even when two lines have identical product details.
 A later response cannot replace a missing original or reorder its local lines.
@@ -244,7 +242,9 @@ Ordinary intake continues to append missing purchases.
 A Workbook purchase can arrive before its first archived response.
 When normal intake later finds an unlinked Workbook Order with missing evidence, apply the same matching rules.
 Keep the existing purchase count and local identities.
+Backend checks missing links before advancing a successful sync checkpoint.
 The next startup checks for missing links if sync stopped after archiving a page.
+The browser refreshes dependent views when sync reports existing or added purchases.
 A verified link is final.
 A later refund, cancellation or changed answer stays in the archive.
 Ordinary sync never overwrites a completed match or guesses an ambiguous one.
@@ -272,7 +272,7 @@ A later time zone change does not recalculate completed purchases.
 | AC-CONTACT | CO-02, DB-01 | Compare 202, 302 and 403 with fresh intake for conflicts, one-day dates, all contact roles and address sources after restart. |
 | AC-PRESERVE | CO-03, DB-01–03 | Compare complete manual receipts, confirmed Customers, schedules, skips, revisions, dated demand and unrelated tables before and after upgrade. |
 | AC-ATOMIC | BE-01, BE-03, DB-02 | Inject a write failure after one match and verify rollback, safe diagnostics, closed resources and successful restart. |
-| AC-SYNC | CO-01–03, DB-01–03 | Test empty startup, Workbook Seed, a later first archive, repeated startup, full and incremental sync, changed pages and an interrupted append. |
+| AC-SYNC | CO-01–03, DB-01–03 | Test empty startup, Workbook Seed, a later first archive with a browser refresh, repeated startup, full and incremental sync, changed pages and an interrupted append. |
 | AC-PRIVATE | CO-01–03, BE-01–03, DB-01–03 | On a disposable copy, account for all 2,262 Orders and 5,302 lines using the expected partition below. |
 | AC-SUITE | BE-01–03, DB-01–03 | Run migration tests from each retained version, foreign key checks, Chromium, private Workbook checks and `npm run check`. |
 
@@ -291,5 +291,10 @@ Keep private files outside Git and remove disposable copies after verification.
 - [Workbook mapping](../apps/backend/src/workbook/order-sheet.ts) preserves sheet dates and Source Rows.
 - [Squarespace mapping](../apps/backend/src/orders/squarespace-order.ts) interprets a purchase.
 - [Core intake](../packages/core/src/order-intake.ts) validates purchase identity and selects the summary.
+- [Core matching](../packages/core/src/purchase-match.ts) checks identity and pairs lines.
+- [Archive reader](../apps/backend/src/orders/archived-purchases.ts) groups mapped candidates.
+- [Upgrade](../apps/backend/src/sqlite/purchase-upgrade.ts) owns the transaction and summary.
+- [Purchase writer](../apps/backend/src/sqlite/purchase-writer.ts) saves accepted facts for both paths.
+- [Upgrade tests](../tools/product/tests/integration/order-upgrade.test.mts) exercise rollback and replay.
 - [SQLite intake](../apps/backend/src/sqlite/order-intake.ts) assigns Source Rows on first insert.
 - [Store replay](../tools/product/tests/fixtures/store-replay.test.mjs) checks saved records across restart.

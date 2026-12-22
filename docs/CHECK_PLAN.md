@@ -58,7 +58,7 @@
 - Verify failure and retry preserve saved orders and prevent duplicate requests.
 - Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
-- Run `npx vitest run packages/core/src/order-intake.test.ts packages/core/src/delivery.test.ts tools/product/tests/integration`.
+- Run `npx vitest run packages/core/src/order-intake.test.ts packages/core/src/delivery.test.ts packages/core/src/purchase-match.test.ts tools/product/tests/integration`.
 - Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Check the exact warnings on first import and their absence on replay.
 - Verify [delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md#acceptance-criteria) for Orders 201–203, 301–303, 403 and 501.
   Check both reports, conflicting answers, redacted failures, checkpoint retention and manual receipts.
@@ -66,7 +66,14 @@
 - Verify [contact roles](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#acceptance-criteria) at append and the summary in the ledger.
   Check duplicate line IDs, partial contacts, conflicting answers and repeat imports with saved schedules.
   When the private archive is available, replay a disposable copy and compare contact roles and provider IDs using only aggregate results.
-- Run `npx playwright test --workers=1 application-navigation.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
+- Verify the [automatic upgrade](2026-12-21-automatic-upgrade-of-existing-purchases.md#acceptance-criteria) from each retained schema, including the schema-only seed path.
+  In a disposable checkout, set only `LODYA_TIME_ZONE` in `.local/squarespace.env` to `America/Chicago`.
+  Run `npm run orders:manual -- .local/receipt.json` first and verify the upgrade recorded that zone.
+  Force a late write failure, check rollback and restart, then compare saved schedules and dated demand.
+  On a disposable private copy, compare matched fields with fresh intake and every original column on unresolved rows.
+  Check foreign keys and replay after a time zone change, report only counts and remove the copy.
+- Run `npx playwright test --workers=1 application-navigation.spec.ts order-ledger.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
+  Verify a new Workbook link refreshes the ledger even when sync adds zero Orders.
 - Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.

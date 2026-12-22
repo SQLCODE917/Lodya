@@ -17,6 +17,19 @@ const months = [
   "December",
 ];
 
+export function purchaseCalendar(timeZone = "America/New_York") {
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    });
+  } catch {
+    throw new OrderInputError("Invalid LODYA_TIME_ZONE");
+  }
+}
+
 export function purchaseDate(createdOn: string, calendar: Intl.DateTimeFormat): string {
   const parts = Object.fromEntries(
     calendar.formatToParts(new Date(createdOn)).map((p) => [p.type, p.value]),

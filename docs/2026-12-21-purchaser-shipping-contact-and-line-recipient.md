@@ -17,7 +17,7 @@ Selecting the first name and the first phone independently paired Nova's name wi
 Lodya now keeps those people separate when it accepts a purchase.
 The current Order Ledger has one pair of name and phone fields per Order.
 Core selects both fields from one contact for new purchases.
-B3 will upgrade stored purchases.
+B3 upgrades stored purchases.
 B4 will show all contact roles together.
 
 ### Glossary
@@ -139,7 +139,7 @@ Do not maintain a second editable copy of any contact.
 SQLite already stores the Order number, provider Order ID, archive reference and local line IDs.
 The ledger also stores checkout email, billing and shipping addresses and the summary.
 Each line already stores a recipient name and address.
-Other provider fields remain durable in the private archive until B3.
+[B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) stores provider identities and separate contact roles alongside the summary.
 B1 adds no new manual inputs that SQLite would discard.
 
 ## APIs / Interfaces

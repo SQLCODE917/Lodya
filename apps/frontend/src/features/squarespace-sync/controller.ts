@@ -14,8 +14,9 @@ export function retrySync(state: SyncState): SyncState | null {
 
 export function finishSync(state: SyncState, intake: SyncResult) {
   const { report, catalog } = intake;
+  // A first archive match can enrich an existing Workbook purchase.
   const invalidate: "orders" | "catalog" | null =
-    report === null || report.added > 0 || state.ledgerFailed
+    report === null || report.added > 0 || report.existing > 0 || state.ledgerFailed
       ? "orders"
       : catalog === null || catalog.status === "updated"
         ? "catalog"

@@ -2,7 +2,7 @@ import {
   resolveDelivery,
   resolveDestination,
   validOrderTime,
-  type IncomingOrder,
+  type StorePurchase,
 } from "@lodya/core";
 import { array, object, optional, OrderInputError, quantity, text } from "./input.js";
 import { purchaseDate, tastingDate, nextWeek } from "./delivery-dates.js";
@@ -62,7 +62,8 @@ export function squarespaceOrder(
   input: unknown,
   calendar: Intl.DateTimeFormat,
   responseId: number,
-): { order: IncomingOrder; warnings: string[] } | null {
+  resultPosition: number,
+): { order: StorePurchase; warnings: string[] } | null {
   const raw = object(input, "order");
   if (raw.testmode === true) return null;
   if (raw.testmode !== undefined && raw.testmode !== false) throw new OrderInputError("testmode");
@@ -128,6 +129,7 @@ export function squarespaceOrder(
         kind: "squarespace",
         externalId,
         responseId,
+        resultPosition,
         customerId: optional(raw.customerId, "customerId")?.trim() || null,
         paymentState: text(raw.paymentState, "paymentState"),
         fulfillmentStatus: text(raw.fulfillmentStatus, "fulfillmentStatus"),

@@ -74,16 +74,20 @@ export class SqliteOrderLedger implements OrderLedgerPort {
 
   list(): readonly Order[] {
     const orders = this.database
-      .prepare("SELECT * FROM orders ORDER BY first_source_row")
+      .prepare(`SELECT order_number, first_source_row, customer_email, first_name, last_name,
+        billing_address, shipping_address, phone, created_on FROM orders ORDER BY first_source_row`)
       .all() as unknown as OrderRow[];
     const lines = this.database
-      .prepare("SELECT * FROM order_lines ORDER BY source_row")
+      .prepare(`SELECT source_row, order_number, quantity, product_name, sku, free_tasting_delivery_date,
+        delivery_day_next_week, healthy_meals_delivery_date, recurring_delivery_address,
+        recurring_customer_name, healthy_meals_note, free_tasting_due_date FROM order_lines ORDER BY source_row`)
       .all() as unknown as LineRow[];
-    return orders.map((order) =>
-      mapOrderRow(
-        order,
-        lines.filter(({ order_number }) => order_number === order.order_number),
-      ),
-    );
+    const grouped = new Map<string, LineRow[]>();
+    for (const line of lines) {
+      const group = grouped.get(line.order_number);
+      if (group) group.push(line);
+      else grouped.set(line.order_number, [line]);
+    }
+    return orders.map((order) => mapOrderRow(order, grouped.get(order.order_number) ?? []));
   }
 }

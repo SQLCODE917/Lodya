@@ -1,3 +1,4 @@
+import { PurchaseUpgradeError } from "./sqlite/purchase-upgrade.js";
 import type { tastingConfiguration } from "./runtime-config.js";
 import type { PackageRule } from "@lodya/core";
 import { access, readFile } from "node:fs/promises";
@@ -182,6 +183,7 @@ export async function startLodyaRuntime(options: StartLodyaRuntimeOptions): Prom
       options.today,
     );
   } catch (error) {
+    if (error instanceof PurchaseUpgradeError) throw error;
     throw new LodyaStartupError(options.databasePath, { cause: error });
   }
 

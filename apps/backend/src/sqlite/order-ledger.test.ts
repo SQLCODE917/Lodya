@@ -51,7 +51,9 @@ function openLedger() {
   const line = order.lines[0];
   if (line === undefined) throw new Error("Expected an Order Line fixture.");
   database
-    .prepare("INSERT INTO order_lines VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .prepare(
+      "INSERT INTO order_lines(source_row,order_number,quantity,product_name,sku,free_tasting_delivery_date,delivery_day_next_week,healthy_meals_delivery_date,recurring_delivery_address,recurring_customer_name,healthy_meals_note,free_tasting_due_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    )
     .run(
       line.sourceRow,
       order.orderNumber,

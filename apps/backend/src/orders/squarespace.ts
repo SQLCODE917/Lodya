@@ -3,6 +3,7 @@ export type { SquarespaceOptions } from "./squarespace-pages.js";
 import type { WriteQueue } from "../write-queue.js";
 import { appendOrder, type OrderAppendPort, type OrderFetchReport } from "@lodya/core";
 import { array, object, OrderInputError, parseJson } from "./input.js";
+import { purchaseCalendar } from "./delivery-dates.js";
 import { squarespaceOrder } from "./squarespace-order.js";
 
 const endpoint = "https://api.squarespace.com/1.0/commerce/orders";
@@ -10,7 +11,7 @@ const endpoint = "https://api.squarespace.com/1.0/commerce/orders";
 type Archive = {
   archive(body: string): number;
   lastSync(): number | null;
-  completeSync(through: number): void;
+  completeSync(through: number, timeZone?: string): void;
 };
 
 const OVERLAP_MS = 5 * 60 * 1000;
@@ -47,7 +48,7 @@ export async function fetchOrders(
     const start = firstPage(mode === "incremental" ? store.lastSync() : null, through);
     await fetchPages(store, options, report, start, writes);
     if (report.errors.length === 0) {
-      const complete = () => store.completeSync(through);
+      const complete = () => store.completeSync(through, options.timeZone);
       if (writes) await writes.enqueue(complete);
       else complete();
     }
@@ -65,24 +66,13 @@ async function fetchPages(
   start: URL,
   writes?: WriteQueue,
 ) {
-  const { timeZone = "America/New_York" } = options;
-  let calendar: Intl.DateTimeFormat;
-  try {
-    calendar = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    });
-  } catch {
-    throw new OrderInputError("Invalid LODYA_TIME_ZONE");
-  }
+  const calendar = purchaseCalendar(options.timeZone);
   function importPage(responseId: number, body: string) {
     report.pages++;
     const page = object(parseJson(body), "response");
     for (const [index, item] of array(page.result, "result").entries()) {
       try {
-        const mapped = squarespaceOrder(item, calendar, responseId);
+        const mapped = squarespaceOrder(item, calendar, responseId, index);
         if (!mapped) {
           report.testOrders++;
           continue;

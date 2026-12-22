@@ -12,7 +12,7 @@ const calendar = new Intl.DateTimeFormat("en-US", {
 });
 function mappedOrder(input: ReturnType<typeof exampleOrder>) {
   checkedOrders([input]);
-  const mapped = squarespaceOrder(input, calendar, 42);
+  const mapped = squarespaceOrder(input, calendar, 42, 0);
   if (!mapped) throw Error("Expected a live Order");
   const saved: AcceptedOrder[] = [];
   expect(
@@ -57,6 +57,7 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
       kind: "squarespace",
       externalId: "order-301",
       responseId: 42,
+      resultPosition: 0,
       customerId: "buyer-4",
       paymentState: "PAID",
       fulfillmentStatus: "PENDING",
@@ -158,7 +159,7 @@ it("keeps the gift card purchaser without inventing a shipping contact or recipi
 });
 
 it("tolerates a legacy numeric identifier outside the provider contract", () => {
-  expect(squarespaceOrder({ ...raw, orderNumber: 123 }, calendar, 42)?.order.orderNumber).toBe(
+  expect(squarespaceOrder({ ...raw, orderNumber: 123 }, calendar, 42, 0)?.order.orderNumber).toBe(
     "123",
   );
 });
@@ -182,7 +183,7 @@ it.each([
   ],
   [{ billingAddress: 42 }, "billingAddress"],
 ] as const)("identifies invalid Squarespace fields %#", (changes, path) => {
-  expect(() => squarespaceOrder({ ...raw, ...changes }, calendar, 42)).toThrowError(
+  expect(() => squarespaceOrder({ ...raw, ...changes }, calendar, 42, 0)).toThrowError(
     new Error(path),
   );
 });
@@ -306,7 +307,7 @@ it("ignores missing and null answers without hiding a later valid value", () => 
     ...order,
     formSubmission: [{ label }, { label, value: null }, { label, value: "  Monday " }],
   };
-  expect(squarespaceOrder(input, calendar, 42)?.order.lines[0]).toMatchObject({
+  expect(squarespaceOrder(input, calendar, 42, 0)?.order.lines[0]).toMatchObject({
     deliveryDayNextWeek: "Monday",
     healthyMealsDeliveryDate: "2026-02-16",
   });

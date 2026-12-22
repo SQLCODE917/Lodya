@@ -48,6 +48,7 @@ const gift: IncomingOrder = {
     kind: "squarespace",
     externalId: "id",
     responseId: 1,
+    resultPosition: 0,
     customerId: "account",
     paymentState: "PAID",
     fulfillmentStatus: "PENDING",

@@ -27,6 +27,7 @@ type StoreOrigin = Readonly<{
   kind: "squarespace";
   externalId: string;
   responseId: number;
+  resultPosition: number;
   customerId: string | null;
   paymentState: string;
   fulfillmentStatus: string;
@@ -41,15 +42,17 @@ type Purchase<Origin, LineSource> = Readonly<{
   lines: readonly (PurchasedLine & Readonly<LineSource>)[];
 }>;
 
+export type StorePurchase = Purchase<
+  StoreOrigin,
+  { provider: StoreLine; delivery: ReturnType<typeof resolveDelivery>["delivery"] }
+>;
 export type IncomingOrder =
   | Purchase<Readonly<{ kind: "manual" }>, { provider: null; delivery: null }>
-  | Purchase<
-      StoreOrigin,
-      { provider: StoreLine; delivery: ReturnType<typeof resolveDelivery>["delivery"] }
-    >;
-export type OrderOrigin = IncomingOrder["origin"];
+  | StorePurchase;
 type Summary = Pick<Order, "firstName" | "lastName" | "phone">;
-export type AcceptedOrder = IncomingOrder & Readonly<{ summary: Summary }>;
+export type AcceptedOrder<T extends IncomingOrder = IncomingOrder> = T & {
+  readonly summary: Summary;
+};
 
 export interface OrderAppendPort {
   append(order: AcceptedOrder): "added" | "existing" | "conflict";
@@ -84,7 +87,11 @@ export function validOrderTime(value: string): boolean {
   );
 }
 
-export function appendOrder(order: IncomingOrder, port: OrderAppendPort): OrderIntakeResult {
+export function prepareOrder<T extends IncomingOrder>(
+  order: T,
+):
+  | Readonly<{ outcome: "accepted"; order: AcceptedOrder<T> }>
+  | Readonly<{ outcome: "invalid"; field: string }> {
   const { origin } = order;
   const number = order.orderNumber.trim();
   if (!number || (origin.kind === "squarespace" && number.startsWith("manual:")))
@@ -107,5 +114,13 @@ export function appendOrder(order: IncomingOrder, port: OrderAppendPort): OrderI
     }
   }
   const orderNumber = origin.kind === "manual" ? `manual:${number}` : number;
-  return { outcome: port.append({ ...order, orderNumber, summary: orderSummary(order) }) };
+  return {
+    outcome: "accepted",
+    order: Object.assign({}, order, { orderNumber, summary: orderSummary(order) }),
+  };
+}
+
+export function appendOrder(order: IncomingOrder, port: OrderAppendPort): OrderIntakeResult {
+  const result = prepareOrder(order);
+  return result.outcome === "invalid" ? result : { outcome: port.append(result.order) };
 }

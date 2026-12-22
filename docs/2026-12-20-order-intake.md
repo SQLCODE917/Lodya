@@ -41,7 +41,7 @@ A response represents the complete body of a successful Squarespace Orders reque
   Section changes preserve shared progress until both orders and [catalog](2026-10-14-inline-settings-integration.md) finish. They never start a sync.
 - FE-02. The application shows counts, warnings and failures and allows one retry at a time.
 - FE-03. Orders reads the ledger on demand and preserves visible rows if a refresh fails.
-- FE-04. Added purchases invalidate Weekly schedule, Healthy Meals and Free Tastings.
+- FE-04. Added or existing purchases invalidate Weekly schedule, Healthy Meals and Free Tastings.
   A lost response also requires a refresh because the import can have committed.
 
 ### Core
@@ -127,7 +127,8 @@ The adapter rejects other malformed dates.
 
 One database represents one store.
 The Squarespace Order number also identifies a purchase in the Workbook.
-A changed response preserves earlier Order fields and quantities.
+The [automatic upgrade](2026-12-21-automatic-upgrade-of-existing-purchases.md) can link a Workbook Order when its first archive arrives.
+A changed response preserves the fields and quantities of a completed match.
 Only live purchases enter the Order Ledger.
 Manual receipts use the prefix `manual:` in the ledger.
 Both sources require a product name, SKU and positive whole quantity on each line.

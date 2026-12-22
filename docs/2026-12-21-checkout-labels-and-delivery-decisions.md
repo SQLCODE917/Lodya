@@ -31,8 +31,8 @@ The [mapper](../apps/backend/src/orders/squarespace-order.ts) now preserves thes
 5. The Kitchen User checks the dates in Orders and the warnings in the sync details.
 
 B2 covers new purchases.
-[B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) proposes how to persist the evidence and upgrade existing purchases.
-B4 will show the evidence beside each affected line.
+[B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) persists the evidence and upgrades existing purchases.
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) proposes to show the evidence beside each affected line.
 
 ## Goals
 

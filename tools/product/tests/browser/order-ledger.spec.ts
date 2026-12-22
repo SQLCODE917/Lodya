@@ -245,7 +245,7 @@ test("waits for inventory after orders settle and refreshes Healthy Meals on a c
       FETCH_ORDERS_CONTRACT.encodeResponse({
         pages: 1,
         added: 0,
-        existing: 1,
+        existing: 0,
         testOrders: 0,
         warnings: [],
         errors: [],
@@ -280,4 +280,47 @@ test("waits for inventory after orders settle and refreshes Healthy Meals on a c
   await expect(status).toContainText("20 products · 135 inventory records");
   await expect.poll(() => [orders, catalog, meals]).toEqual([2, 2, 2]);
   await expect(page.getByRole("progressbar")).toBeHidden();
+});
+
+test("refreshes the visible ledger when sync matches an existing Workbook purchase without adding one", async ({
+  page,
+}) => {
+  let linked = false;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**${FETCH_ORDERS_CONTRACT.path}`, async (route) => {
+    await gate;
+    linked = true;
+    await route.fulfill(
+      FETCH_ORDERS_CONTRACT.encodeResponse({
+        pages: 1,
+        added: 0,
+        existing: 1,
+        testOrders: 0,
+        errors: [],
+        warnings: [],
+      }),
+    );
+  });
+  await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
+    route.fulfill(
+      ORDER_LEDGER_CONTRACT.encodeResponse(
+        buildOrderSeed(
+          SOURCE_ROWS.map((row) => ({
+            ...row,
+            healthyMealsDeliveryDate: linked ? "2026-01-05" : null,
+          })),
+        ),
+      ),
+    ),
+  );
+  await page.goto("/#orders");
+  const table = page.getByRole("table");
+  await expect(table).toContainText("1001");
+  await expect(table).not.toContainText("2026-01-05");
+  release();
+  await expect(page.locator("#order-fetch-status")).toContainText("No new orders");
+  await expect(table).toContainText("2026-01-05");
 });

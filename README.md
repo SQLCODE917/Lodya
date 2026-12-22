@@ -212,7 +212,8 @@ Git ignores this file. Restrict its permissions to the owner (`chmod 600 .local/
 SQUARESPACE_API_KEY=your-squarespace-key
 ```
 
-The backend loads this file at startup and on each command-line fetch.
+The backend loads this file at startup and for both order import commands.
+Manual import uses the local database path and time zone without contacting Squarespace.
 An existing shell variable takes precedence.
 Restart Lodya after rotating the key.
 
@@ -225,7 +226,8 @@ A failed catalog sync leaves the prior snapshot available. Before the first succ
 Healthy Meals identifies missing catalog data. Orders and Free Tastings work independently.
 Open **Orders** to see the ledger.
 If a sync fails or rejects purchases, check the message and use **Retry sync**.
-Weekly schedule, Healthy Meals and Free Tastings refresh after new purchases arrive.
+Orders, Weekly schedule, Healthy Meals and Free Tastings refresh when sync returns new or existing purchases.
+This includes the first store match for an existing Workbook purchase.
 
 The first order sync reads all pages.
 Later loads request purchases modified since the last successful sync with a five-minute overlap.
@@ -252,12 +254,23 @@ SQLite saves each distinct successful page in full in `squarespace_responses` be
 This archive contains private customer details, including test purchases and unmapped fields.
 Keep database files and backups private.
 The Order Ledger shows only normalized live purchases.
-For new Squarespace orders, the ledger shows the first named recipient, then the shipping contact or purchaser if needed.
+For new and matched Squarespace orders, the ledger shows the first named recipient, then the shipping contact or purchaser if needed.
 The phone belongs to that person and stays blank if they supplied none.
 The customer email comes from checkout.
 Manual receipts show the purchaser.
 The first import of an order number wins, including an order already present from the Workbook.
-A repeat fetch leaves older contact summaries and delivery fields unchanged.
+
+On first open, the application and both import commands [upgrade older purchases](docs/2026-12-21-automatic-upgrade-of-existing-purchases.md) from the local archive.
+This step works offline without an API key and uses `LODYA_TIME_ZONE`.
+It preserves manual receipts, line identities, saved schedules and skipped dates.
+If a Workbook purchase has no archived source yet, Lodya checks again when more pages arrive.
+The upgrade prints counts and reasons to standard error without customer details.
+For example, `AMBIGUOUS_LINE` means several lines could match.
+Lodya keeps that entire purchase unchanged.
+If the upgrade reports `ORDER_UPGRADE_FAILED`, it rolls back the purchase changes.
+After fixing the storage problem, open Lodya again.
+
+A repeat fetch or time zone change leaves completed matches unchanged.
 Later changes, including refunds and cancellations, remain in the archive and do not change the ledger.
 
 Run `npm run orders:fetch` again after an interruption or mapping fix.

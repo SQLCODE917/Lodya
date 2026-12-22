@@ -16,6 +16,7 @@ export const SERVICE_SCHEDULE_SCHEMA_VERSION = 7;
 export const APPROVED_SOUP_SCHEMA_VERSION = 8;
 export const ORDER_SYNC_SCHEMA_VERSION = 9;
 export const CATALOG_SCHEMA_VERSION = 10;
+export const PURCHASE_SCHEMA_VERSION = 11;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -217,9 +218,51 @@ const MIGRATIONS: readonly Migration[] = [
       ) STRICT;
     `,
   },
+  {
+    version: PURCHASE_SCHEMA_VERSION,
+    name: "purchase_evidence",
+    sql: `
+      -- Replace the origin restriction on response_id without rebuilding referenced orders.
+      ALTER TABLE orders RENAME COLUMN response_id TO original_response;
+      ALTER TABLE orders ADD COLUMN response_id INTEGER REFERENCES squarespace_responses(id);
+      UPDATE orders SET response_id=original_response;
+      ALTER TABLE orders DROP COLUMN original_response;
+      ALTER TABLE orders ADD COLUMN result_position INTEGER CHECK (
+         (result_position IS NULL OR (result_position>=0 AND response_id IS NOT NULL))
+         AND ((origin IN ('squarespace','workbook') AND response_id IS NOT NULL AND squarespace_id IS NOT NULL)
+           OR (origin IN ('manual','workbook') AND response_id IS NULL AND squarespace_id IS NULL))
+      );
+      ALTER TABLE orders ADD COLUMN checkout_customer_id TEXT;
+      ALTER TABLE orders ADD COLUMN payment_state TEXT;
+      ALTER TABLE orders ADD COLUMN fulfillment_status TEXT;
+      ALTER TABLE orders ADD COLUMN purchaser_first_name TEXT;
+      ALTER TABLE orders ADD COLUMN purchaser_last_name TEXT;
+      ALTER TABLE orders ADD COLUMN purchaser_phone TEXT;
+      ALTER TABLE orders ADD COLUMN shipping_first_name TEXT;
+      ALTER TABLE orders ADD COLUMN shipping_last_name TEXT;
+      ALTER TABLE orders ADD COLUMN shipping_phone TEXT;
+      ALTER TABLE orders ADD COLUMN upgrade_issue TEXT;
+      ALTER TABLE orders ADD COLUMN checked_through INTEGER;
+      ALTER TABLE order_lines ADD COLUMN provider_line_id TEXT;
+      ALTER TABLE order_lines ADD COLUMN provider_position INTEGER CHECK(provider_position>=0);
+      ALTER TABLE order_lines ADD COLUMN product_id TEXT;
+      ALTER TABLE order_lines ADD COLUMN variant_id TEXT;
+      ALTER TABLE order_lines ADD COLUMN recipient_phone TEXT;
+      ALTER TABLE order_lines ADD COLUMN recipient_email TEXT;
+      ALTER TABLE order_lines ADD COLUMN destination_source TEXT CHECK(destination_source IN ('line','shipping','missing','review'));
+      ALTER TABLE order_lines ADD COLUMN disputed_addresses TEXT CHECK(disputed_addresses IS NULL OR json_valid(disputed_addresses));
+      ALTER TABLE order_lines ADD COLUMN delivery_evidence TEXT CHECK(delivery_evidence IS NULL OR json_valid(delivery_evidence));
+      CREATE UNIQUE INDEX order_provider_lines ON order_lines(order_number,provider_line_id);
+      CREATE UNIQUE INDEX order_provider_positions ON order_lines(order_number,provider_position);
+      CREATE TABLE purchase_upgrade (
+       version INTEGER PRIMARY KEY,
+       time_zone TEXT NOT NULL
+      ) STRICT;
+    `,
+  },
 ];
 
-export function runMigrations(database: DatabaseSync): void {
+export function runMigrations(database: DatabaseSync, through = Number.POSITIVE_INFINITY): void {
   database.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
@@ -233,6 +276,7 @@ export function runMigrations(database: DatabaseSync): void {
   );
 
   for (const migration of MIGRATIONS) {
+    if (migration.version > through) break;
     if (hasMigration.get(migration.version) !== undefined) continue;
     database.exec("BEGIN IMMEDIATE");
     try {

@@ -133,10 +133,11 @@ export {
 } from "./queued-write.js";
 export {
   appendOrder,
+  prepareOrder,
+  type StorePurchase,
   validOrderTime,
   type IncomingOrder,
   type AcceptedOrder,
-  type OrderOrigin,
   type OrderAppendPort,
   type OrderIntakeResult,
 } from "./order-intake.js";
@@ -153,3 +154,9 @@ export * from "./service-scheduling-contract.js";
 export * from "./purchased-days.js";
 export { healthyMealSkus, SYNC_CATALOG_CONTRACT, type CatalogSyncReport } from "./catalog.js";
 export { planMenu } from "./menu-planning.js";
+export {
+  matchPurchase,
+  type ArchivedPurchase,
+  type StoredPurchase,
+  type MatchFailure,
+} from "./purchase-match.js";
