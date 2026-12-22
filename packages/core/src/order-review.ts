@@ -94,6 +94,8 @@ export function workbookOrder(snapshot: OrderSnapshot): Order {
 }
 
 export function reportLine(order: Order, line: LedgerLine) {
+  if (line.quantity === null || line.productName === null)
+    throw Error("A report requires a confirmed product.");
   const { contact, destination, sourceRow } = line;
   const [firstName = "", ...last] = (contact?.name ?? "").trim().split(/\s+/);
   return {

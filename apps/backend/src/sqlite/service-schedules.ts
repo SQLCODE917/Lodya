@@ -28,7 +28,7 @@ export class SqliteServiceSchedules implements ServiceSchedulePort {
     fromDate = "",
   ): boolean {
     const db = this.database;
-    db.exec("BEGIN IMMEDIATE");
+    db.exec("SAVEPOINT schedule_write");
     try {
       const created =
         orderRecipient === undefined ||
@@ -40,10 +40,11 @@ export class SqliteServiceSchedules implements ServiceSchedulePort {
           `)
           .run(schedule.customerId, orderRecipient).changes === 1;
       const saved = created && this.write(schedule, expectedRevision, fromDate);
-      db.exec(saved ? "COMMIT" : "ROLLBACK");
+      if (!saved) db.exec("ROLLBACK TO schedule_write");
+      db.exec("RELEASE schedule_write");
       return saved;
     } catch (error) {
-      db.exec("ROLLBACK");
+      db.exec("ROLLBACK TO schedule_write; RELEASE schedule_write");
       throw error;
     }
   }

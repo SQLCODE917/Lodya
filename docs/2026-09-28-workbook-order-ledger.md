@@ -50,8 +50,8 @@ The primary flow is:
 - CO-02: Core must require repeated Order snapshot values to match within one Order.
 - CO-03: Core must preserve the source row as the stable Order Line identity.
 - CO-04: Core must preserve the first source row as the Order display position.
-- CO-05: Core must require a positive integer quantity.
-- CO-06: Core must require a nonempty product name and SKU.
+- CO-05: Core requires a positive integer quantity for each Workbook line.
+- CO-06: Core requires a nonempty product name and SKU for each Workbook line.
 - CO-07: Core must preserve every optional delivery value without interpreting it.
 - CO-08: Core must list Orders and Order Lines in source row order.
 
@@ -141,7 +141,8 @@ An Order stores customer email, names, addresses, phone, and creation timestamp.
 
 An Order Line uses Source Row as its imported identity.
 
-An Order Line stores quantity, product name, SKU, and all delivery metadata from H through R.
+A Workbook Order Line stores quantity, product name, SKU, and delivery metadata from H through R.
+[Pending in-person purchases](2026-12-22-historical-schedules.md) leave the purchase time and package fields empty.
 
 SQLite stores Orders and Order Lines in separate tables with a foreign key.
 

@@ -26,6 +26,9 @@ type PurchasedLine = Omit<
   "sourceRow" | "recurringDeliveryAddress" | "recurringCustomerName"
 > &
   Readonly<{
+    quantity: number;
+    productName: string;
+    sku: string;
     recipientDisputes?: readonly Dispute[];
     recipient: Recipient | null;
     destination: ReturnType<typeof resolveDestination>;

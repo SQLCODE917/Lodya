@@ -1,9 +1,9 @@
 import type { MatchFailure } from "./purchase-match.js";
 export type OrderLine = Readonly<{
   sourceRow: number;
-  quantity: number;
-  productName: string;
-  sku: string;
+  quantity: number | null;
+  productName: string | null;
+  sku: string | null;
   freeTastingDeliveryDate: string | null;
   deliveryDayNextWeek: string | null;
   healthyMealsDeliveryDate: string | null;
@@ -22,7 +22,7 @@ export type OrderSnapshot<Line extends OrderLine = OrderLine> = Readonly<{
   billingAddress: string;
   shippingAddress: string | null;
   phone: string;
-  createdOn: string;
+  createdOn: string | null;
   lines: readonly Line[];
 }>;
 
@@ -56,16 +56,18 @@ export type LedgerLine = OrderLine &
   Readonly<{ contact: Contact | null; destination: Destination }>;
 export type Order = OrderSnapshot<LedgerLine> & OrderRoles & Readonly<{ names: readonly string[] }>;
 
-export type OrderSourceRow = Omit<OrderSnapshot, "lines" | "firstSourceRow"> &
+export type OrderSourceRow = Omit<OrderSnapshot, "lines" | "firstSourceRow" | "createdOn"> &
   Omit<OrderLine, "quantity" | "productName" | "sku"> &
   Readonly<{
+    createdOn: string;
     lineItemQuantity: number;
     lineItemProductName: string;
     lineItemSku: string;
   }>;
 export function invalidOrderLineField(line: Pick<OrderLine, "quantity" | "productName" | "sku">) {
-  if (!Number.isSafeInteger(line.quantity) || line.quantity <= 0) return "quantity";
-  if (!line.productName.trim()) return "productName";
-  if (!line.sku.trim()) return "sku";
+  if (line.quantity === null || !Number.isSafeInteger(line.quantity) || line.quantity <= 0)
+    return "quantity";
+  if (!line.productName?.trim()) return "productName";
+  if (!line.sku?.trim()) return "sku";
   return null;
 }

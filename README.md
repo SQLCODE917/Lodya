@@ -329,6 +329,39 @@ Confirm conflicting instructions with the purchaser before arranging delivery.
 Searching and reviewing leave saved deliveries unchanged.
 Healthy Meals and Free Tastings load when opened and use the same line contacts and destinations for the selected planning week.
 
+## Initialize a historical week
+
+Use this offline command once for a completed week from before Lodya.
+Back up the local database first.
+Keep the private input under `.local/`.
+This fictional example shows the two purchase sources.
+
+```json
+{
+  "monday": "2026-12-14",
+  "rows": [
+    {"manualId":"week50-01","name":"Casey Blue","days":[23,null,24,25,26,27,null,null]},
+    {"orderNumber":"403","lineId":2,"name":"Nova Fern","days":[null,null,1,2,null,null,null,null]}
+  ]
+}
+```
+
+```sh
+npm run schedule:history -- .local/history.json
+```
+
+Each row contains eight cells from Monday through the next Monday.
+Use `null` for a blank and leave Sunday blank.
+Both Mondays must precede today in the kitchen time zone.
+Use the exact local Squarespace line ID and order number from Weekly schedule.
+For an in-person purchase without receipt details, assign a unique, stable `manualId`.
+Lodya adds one Order labeled `manual:history-<manualId>` with the specified recipient.
+The ledger shows **Package pending** and leaves unknown receipt fields empty.
+Use the same ID on replay, even if you reorder the rows.
+The [import](docs/2026-12-22-historical-schedules.md) accepts identical entries and rejects changes to existing schedules.
+A failed row rolls back the entire batch.
+Refresh Weekly schedule after a successful import.
+
 ## From purchase to planning
 
 1. In **Weekly schedule**, search by an order name, order number, line ID, SKU or product.

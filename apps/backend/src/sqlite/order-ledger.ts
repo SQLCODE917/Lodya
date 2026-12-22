@@ -27,7 +27,7 @@ type OrderRow = Readonly<{
   billing_address: string;
   shipping_address: string | null;
   phone: string;
-  created_on: string;
+  created_on: string | null;
   purchaser_name: string;
   purchaser_phone: string | null;
   shipping_name: string;
@@ -43,9 +43,9 @@ type OrderRow = Readonly<{
 type LineRow = Readonly<{
   source_row: number;
   order_number: string;
-  quantity: number;
-  product_name: string;
-  sku: string;
+  quantity: number | null;
+  product_name: string | null;
+  sku: string | null;
   free_tasting_delivery_date: string | null;
   delivery_day_next_week: string | null;
   healthy_meals_delivery_date: string | null;

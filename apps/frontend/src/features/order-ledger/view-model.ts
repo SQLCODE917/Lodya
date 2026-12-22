@@ -16,9 +16,9 @@ export function projectOrderLedger(orders: readonly Order[]) {
     order.lines.map((line) => ({
       orderNumber: order.orderNumber,
       line: line.sourceRow,
-      product: line.productName,
-      sku: line.sku,
-      quantity: String(line.quantity),
+      product: line.productName ?? "Package pending",
+      sku: display(line.sku),
+      quantity: line.quantity === null ? "—" : String(line.quantity),
       name: display(line.contact?.name),
       phone: display(line.contact?.phone),
       role: contactLabel(line.contact?.role ?? null),
@@ -94,7 +94,7 @@ function details(order: Order, line: LedgerLine, phase: OrderLedgerState["phase"
     {
       title: "Purchase",
       fields: [
-        ["Placed", order.createdOn],
+        ["Placed", display(order.createdOn)],
         ["Payment at import", display(order.paymentState)],
         ["Fulfillment at import", display(order.fulfillmentStatus)],
         ["Names on order", order.names.join(" · ") || "—"],
@@ -111,7 +111,10 @@ function details(order: Order, line: LedgerLine, phase: OrderLedgerState["phase"
   return {
     phase,
     title: `Order #${order.orderNumber} · Line ${line.sourceRow}`,
-    product: `${line.productName} · ${line.sku} × ${line.quantity}`,
+    product:
+      line.productName === null
+        ? "Package pending"
+        : `${line.productName} · ${line.sku} × ${line.quantity}`,
     issue: order.issue ? reasons[order.issue] : null,
     review,
     sections,

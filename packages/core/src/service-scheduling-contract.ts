@@ -113,14 +113,20 @@ function isScheduleCustomer(value: unknown): value is ScheduleCustomer {
   return fields(value, { customerId: text, displayName: text });
 }
 
-function isEntitlement(value: unknown): boolean {
+const absent: Validator = (value) => value === null;
+function isEntitlement(value: unknown, pending: boolean): boolean {
   if (typeof value !== "object" || value === null || !("status" in value)) return false;
+  if (pending && value.status !== "review") return false;
   const evidence: Validator = (candidate) =>
     fields(candidate, {
-      origin: (origin) => origin === "workbook" || origin === "manual" || origin === "squarespace",
-      rule: optional(isPackageRule),
-      purchase: isPurchasedDays,
-      quantity: positiveInteger,
+      origin: pending
+        ? literal("manual")
+        : (origin) => origin === "workbook" || origin === "manual" || origin === "squarespace",
+      rule: pending ? absent : optional(isPackageRule),
+      purchase: pending
+        ? (purchase) => fields(purchase, { kind: literal("unknown") })
+        : isPurchasedDays,
+      quantity: pending ? absent : positiveInteger,
     });
 
   if (value.status === "confirmed")
@@ -146,17 +152,19 @@ function isEntitlement(value: unknown): boolean {
 }
 
 function isScheduleLine(value: unknown): value is ScheduleLine {
+  const pending = !!value && typeof value === "object" && "sku" in value && value.sku === null;
+
   return fields(value, {
     lineId: positiveInteger,
-    orderNumber: text,
+    orderNumber: pending ? (v) => typeof v === "string" && v.startsWith("manual:") : text,
     orderName: text,
     ...(value && typeof value === "object" && "otherNames" in value
       ? { otherNames: list(text) }
       : {}),
-    sku: text,
-    productName: text,
-    quantity: positiveInteger,
-    entitlement: isEntitlement,
+    sku: pending ? absent : text,
+    productName: pending ? absent : text,
+    quantity: pending ? absent : positiveInteger,
+    entitlement: (decision) => isEntitlement(decision, pending),
     schedule: optional(isServiceSchedule),
   });
 }

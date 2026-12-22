@@ -34,9 +34,9 @@ type LedgerFields = Readonly<{
   source_row: number;
   order_number: string;
   order_name: string;
-  sku: string;
-  product_name: string;
-  quantity: number;
+  sku: string | null;
+  product_name: string | null;
+  quantity: number | null;
   origin: SchedulePurchaseOrigin;
 }>;
 
@@ -54,8 +54,8 @@ export class SqliteScheduleReads implements ScheduleReadPort {
       (origin, sku, quantity, highestDay) => {
         const decision = this.entitlement(
           origin as SchedulePurchaseOrigin,
-          String(sku),
-          Number(quantity),
+          sku === null ? null : String(sku),
+          quantity === null ? null : Number(quantity),
           Number(highestDay),
         );
         return Number(decision.status !== "confirmed");
@@ -65,8 +65,8 @@ export class SqliteScheduleReads implements ScheduleReadPort {
 
   private entitlement(
     origin: SchedulePurchaseOrigin,
-    sku: string,
-    quantity: number,
+    sku: string | null,
+    quantity: number | null,
     highestDay: number,
   ) {
     return decideScheduleEntitlement(

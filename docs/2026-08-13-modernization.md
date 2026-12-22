@@ -90,6 +90,7 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Inline Recipes](2026-10-14-inline-recipes.md) | Shared cell editing, recovery, stable rendering, and Recipe renames |
 | [Planning, catalog and inline integration](2026-10-14-inline-settings-integration.md) | Catalog sync, dependent refresh, navigation, and save latency |
 | [Persistent Weekly Schedule](2026-12-22-persistent-weekly-schedule.md) | Order-backed recipients, explicit dated entries, skips, history and Dated Demand |
+| [Initialize historical schedules](2026-12-22-historical-schedules.md) | Private one-week import, incomplete in-person purchases and safe replay |
 | [Schedule Discovery](2026-12-21-schedule-discovery.md) | Bounded purchase search independent of the displayed week |
 
 ## Squarespace order fidelity

@@ -209,10 +209,15 @@ export function isOrderLine(value: unknown): value is LedgerLine {
     validLineFacts(value) &&
     Number.isSafeInteger(value.sourceRow) &&
     Number(value.sourceRow) > 1 &&
-    Number.isSafeInteger(value.quantity) &&
-    Number(value.quantity) > 0 &&
-    typeof value.productName === "string" &&
-    typeof value.sku === "string" &&
+    ((value.quantity === null &&
+      value.productName === null &&
+      value.sku === null &&
+      typeof value.recurringCustomerName === "string" &&
+      !!value.recurringCustomerName.trim()) ||
+      (Number.isSafeInteger(value.quantity) &&
+        Number(value.quantity) > 0 &&
+        typeof value.productName === "string" &&
+        typeof value.sku === "string")) &&
     [
       "freeTastingDeliveryDate",
       "deliveryDayNextWeek",
@@ -249,20 +254,19 @@ export function isOrder(value: unknown): value is Order {
   )
     return false;
   return (
-    [
-      "orderNumber",
-      "customerEmail",
-      "firstName",
-      "lastName",
-      "billingAddress",
-      "phone",
-      "createdOn",
-    ].every((field) => typeof value[field] === "string") &&
+    ["orderNumber", "customerEmail", "firstName", "lastName", "billingAddress", "phone"].every(
+      (field) => typeof value[field] === "string",
+    ) &&
     optionalText(value.shippingAddress) &&
     Number.isInteger(value.firstSourceRow) &&
     Array.isArray(value.lines) &&
     value.lines.length > 0 &&
     value.lines.every(isOrderLine) &&
+    (value.createdOn === null
+      ? String(value.orderNumber).startsWith("manual:") &&
+        value.lines.length === 1 &&
+        value.lines[0]?.sku === null
+      : typeof value.createdOn === "string" && value.lines.every((line) => line.sku !== null)) &&
     validOrderFacts(value)
   );
 }

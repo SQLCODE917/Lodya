@@ -132,7 +132,8 @@ The [automatic upgrade](2026-12-21-automatic-upgrade-of-existing-purchases.md) c
 A changed response preserves the fields and quantities of a completed match.
 Only live purchases enter the Order Ledger.
 Manual receipts use the prefix `manual:` in the ledger.
-Both sources require a product name, SKU and positive whole quantity on each line.
+Both ordinary intake paths require a product name, SKU and positive whole quantity on each line.
+[Historical initialization](2026-12-22-historical-schedules.md) can record a confirmed in-person purchase before receipt details are known.
 An invalid purchase leaves other valid purchases available.
 A failed fetch preserves completed imports and reports failure.
 The Kitchen User can run the same command again.

@@ -24,6 +24,7 @@
     "dev": "npm run build && LODYA_LOG_LEVEL=debug npm start",
     "demo:kitchen": "npm run build && exec node tools/product/demo/kitchen.mjs",
     "orders:fetch": "npm run build && node --env-file-if-exists=.local/squarespace.env apps/backend/dist/import-orders.js squarespace",
+    "schedule:history": "npm run build && node --env-file-if-exists=.local/squarespace.env apps/backend/dist/import-history.js",
     "orders:manual": "npm run build && node --env-file-if-exists=.local/squarespace.env apps/backend/dist/import-orders.js manual",
     "seed:workbook": "npm run build && npm run seed:workbook --workspace @lodya/backend --",
     "test": "npm run test:fixtures && npm run test:workspaces && npm run test:architecture && npm run test:browser",

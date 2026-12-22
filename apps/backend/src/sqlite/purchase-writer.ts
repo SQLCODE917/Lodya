@@ -143,3 +143,47 @@ export function createPurchaseWriter(db: DatabaseSync, mode: Mode) {
     }
   };
 }
+
+export function nextOrderRow(db: DatabaseSync) {
+  return Number(
+    db.prepare("SELECT COALESCE(MAX(source_row), 1) + 1 AS first FROM order_lines").get()?.first,
+  );
+}
+
+export function appendPendingPurchase(db: DatabaseSync, orderNumber: string, recipient: string) {
+  const write = snapshotWriter(db, "append");
+  const first = nextOrderRow(db);
+  write.header(
+    {
+      orderNumber,
+      firstSourceRow: first,
+      customerEmail: "",
+      firstName: "",
+      lastName: "",
+      phone: "",
+      billingAddress: "",
+      shippingAddress: null,
+      createdOn: null,
+    },
+    "manual",
+    {},
+  );
+  write.line(
+    orderNumber,
+    {
+      sourceRow: first,
+      recurringCustomerName: recipient,
+      sku: null,
+      quantity: null,
+      productName: null,
+      recurringDeliveryAddress: null,
+      freeTastingDueDate: null,
+      freeTastingDeliveryDate: null,
+      deliveryDayNextWeek: null,
+      healthyMealsDeliveryDate: null,
+      healthyMealsNote: null,
+    },
+    { destination_source: "missing" },
+  );
+  return first;
+}

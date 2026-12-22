@@ -10,7 +10,7 @@ import { expect, it, vi } from "vitest";
 import {
   runMigrations,
   CATALOG_SCHEMA_VERSION,
-  SCHEDULE_DAYS_SCHEMA_VERSION,
+  PENDING_PURCHASE_SCHEMA_VERSION,
 } from "../../../../apps/backend/src/sqlite/migrations.js";
 import { openDatabase } from "../../../../apps/backend/src/sqlite/open-database.js";
 import { SqliteCustomerDays } from "../../../../apps/backend/src/sqlite/customer-days.js";
@@ -456,7 +456,7 @@ it.each(["restart", "sync"])(
   },
 );
 
-it.each(Array.from({ length: SCHEDULE_DAYS_SCHEMA_VERSION + 1 }, (_, i) => i))(
+it.each(Array.from({ length: PENDING_PURCHASE_SCHEMA_VERSION + 1 }, (_, i) => i))(
   "upgrades schema version %i, checks foreign keys and reopens without a second pass",
   async (version) => {
     const { databasePath } = await kitchen();

@@ -63,7 +63,7 @@ type PurchaseEvidence = Readonly<{
   origin: SchedulePurchaseOrigin;
   rule: PackageRule | null;
   purchase: PurchasedDays;
-  quantity: number;
+  quantity: number | null;
 }>;
 
 export type EntitlementDecision = Readonly<{ evidence: PurchaseEvidence }> &
@@ -76,12 +76,17 @@ export type EntitlementDecision = Readonly<{ evidence: PurchaseEvidence }> &
 
 export function schedulePurchaseEvidence(
   origin: SchedulePurchaseOrigin,
-  sku: string,
-  quantity: number,
+  sku: string | null,
+  quantity: number | null,
   rules: ReadonlyMap<string, PackageRule>,
 ): PurchaseEvidence {
-  const rule = origin === "squarespace" ? rules.get(sku) : undefined;
-  return { origin, rule: rule ?? null, purchase: resolvePurchasedDays(rule, quantity), quantity };
+  const rule = origin === "squarespace" && sku !== null ? rules.get(sku) : undefined;
+  return {
+    origin,
+    rule: rule ?? null,
+    purchase: quantity === null ? { kind: "unknown" } : resolvePurchasedDays(rule, quantity),
+    quantity,
+  };
 }
 
 export function decideScheduleEntitlement(

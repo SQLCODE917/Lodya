@@ -37,12 +37,13 @@ export async function deriveHealthyMeals(
       through: settings.planningDateTo,
     })
     .flatMap((order) => {
+      if (order.createdOn === null) return [];
       const createdDate = order.createdOn.slice(0, 10);
       if (createdDate < settings.planningDateFrom || createdDate > settings.planningDateTo) {
         return [];
       }
       return order.lines.flatMap((line) =>
-        skus.has(line.sku)
+        line.sku !== null && skus.has(line.sku)
           ? [
               {
                 ...reportLine(order, line),

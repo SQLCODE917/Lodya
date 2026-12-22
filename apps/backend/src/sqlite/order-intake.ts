@@ -2,7 +2,7 @@ import { indexPage, registerOrderSearch } from "./order-aliases.js";
 import type { AcceptedOrder, OrderAppendPort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
-import { createPurchaseWriter } from "./purchase-writer.js";
+import { createPurchaseWriter, nextOrderRow } from "./purchase-writer.js";
 import { upgradePurchases } from "./purchase-upgrade.js";
 
 export class SqliteOrderIntake implements OrderAppendPort {
@@ -89,13 +89,11 @@ export class SqliteOrderIntake implements OrderAppendPort {
         ? "existing"
         : "conflict";
     }
-    const row = this.database
-      .prepare("SELECT COALESCE(MAX(source_row), 1) + 1 AS first FROM order_lines")
-      .get() as { first: number };
+    const first = nextOrderRow(this.database);
     this.writeOrder(
       order,
-      row.first,
-      order.lines.map((_, i) => row.first + i),
+      first,
+      order.lines.map((_, i) => first + i),
     );
     return "added";
   }

@@ -31,9 +31,9 @@ export type ScheduleLine = Readonly<{
   orderNumber: string;
   orderName: string;
   otherNames?: readonly string[];
-  sku: string;
-  productName: string;
-  quantity: number;
+  sku: string | null;
+  productName: string | null;
+  quantity: number | null;
   entitlement: EntitlementDecision;
   schedule: ServiceSchedule | null;
 }>;

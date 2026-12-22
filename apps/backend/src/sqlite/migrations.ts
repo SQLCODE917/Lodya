@@ -21,6 +21,7 @@ export const PURCHASE_SCHEMA_VERSION = 11;
 export const ORDER_REVIEW_SCHEMA_VERSION = 12;
 export const REPORT_WINDOW_SCHEMA_VERSION = 13;
 export const SCHEDULE_DAYS_SCHEMA_VERSION = 14;
+export const PENDING_PURCHASE_SCHEMA_VERSION = 15;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -332,6 +333,43 @@ const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE service_schedules DROP COLUMN delivery_allowance;
       ALTER TABLE service_schedules DROP COLUMN skipped_dates;
       `,
+  },
+  {
+    version: PENDING_PURCHASE_SCHEMA_VERSION,
+    name: "pending_manual_purchases",
+    sql: `
+      -- Replace only the four receipt fields. Keep both referenced tables and their keys in place.
+      DROP INDEX orders_purchase_date;
+      DROP INDEX order_lines_tasting;
+      ALTER TABLE orders RENAME COLUMN created_on TO old_created_on;
+      ALTER TABLE orders ADD COLUMN created_on TEXT;
+      UPDATE orders SET created_on=old_created_on;
+      ALTER TABLE orders DROP COLUMN old_created_on;
+      ALTER TABLE order_lines RENAME COLUMN sku TO old_sku;
+      ALTER TABLE order_lines RENAME COLUMN product_name TO old_product_name;
+      ALTER TABLE order_lines RENAME COLUMN quantity TO old_quantity;
+      ALTER TABLE order_lines ADD COLUMN sku TEXT;
+      ALTER TABLE order_lines ADD COLUMN product_name TEXT;
+      ALTER TABLE order_lines ADD COLUMN quantity INTEGER CHECK (
+        (quantity IS NOT NULL AND quantity>0 AND sku IS NOT NULL AND product_name IS NOT NULL)
+        OR (quantity IS NULL AND sku IS NULL AND product_name IS NULL)
+      );
+      UPDATE order_lines SET sku=old_sku, product_name=old_product_name, quantity=old_quantity;
+      ALTER TABLE order_lines DROP COLUMN old_sku;
+      ALTER TABLE order_lines DROP COLUMN old_product_name;
+      ALTER TABLE order_lines DROP COLUMN old_quantity;
+      CREATE INDEX orders_purchase_date ON orders(substr(created_on,1,10),order_number);
+      CREATE INDEX order_lines_tasting ON order_lines(sku,free_tasting_delivery_date,order_number)
+        WHERE free_tasting_delivery_date IS NOT NULL;
+      CREATE TRIGGER require_purchase_time BEFORE INSERT ON orders
+        WHEN NEW.created_on IS NULL AND NEW.origin <> 'manual'
+        BEGIN SELECT RAISE(ABORT,'Missing purchase time'); END;
+      CREATE TRIGGER require_purchase_terms BEFORE INSERT ON order_lines
+        WHEN NEW.quantity IS NULL AND NOT EXISTS (
+          SELECT 1 FROM orders WHERE order_number=NEW.order_number AND origin='manual' AND created_on IS NULL
+        )
+        BEGIN SELECT RAISE(ABORT,'Missing purchase terms'); END;
+    `,
   },
 ];
 

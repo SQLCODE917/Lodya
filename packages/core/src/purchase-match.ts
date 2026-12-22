@@ -3,9 +3,10 @@ import { validOrderTime, type AcceptedOrder, type StorePurchase } from "./order-
 
 export type StoredPurchase = Pick<
   OrderSnapshot,
-  "orderNumber" | "createdOn" | "customerEmail" | "firstSourceRow"
+  "orderNumber" | "customerEmail" | "firstSourceRow"
 > &
   Readonly<{
+    createdOn: string;
     origin: "squarespace" | "workbook";
     externalId: string | null;
     responseId: number | null;

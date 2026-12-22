@@ -90,6 +90,8 @@
 - Run `npx playwright test weekly-schedule.spec.ts service-scheduling.spec.ts schedule-entitlements.spec.ts` after building.
 - Verify [C3](2026-12-22-persistent-weekly-schedule.md) through the manual importer and synthetic Squarespace intake.
 - Check explicit mid-plan entries, unknown packages, order-backed names, shared Monday, cross-week skips and restart.
+- Verify [C4](2026-12-22-historical-schedules.md) with six manual purchases and one exact store line.
+  Check all 33 entries, replay, rollback, unchanged future edits, empty planning demand and private diagnostics.
 - Check kitchen midnight, same-week history, rejected stale edits, changed SKU limits and payment-only lines.
 - Verify migration, foreign keys, transactional rollback and preservation of imported weekdays.
 - Run `npx playwright test scheduling-trial.spec.ts schedule-discovery.spec.ts menu-planning.spec.ts` after building.

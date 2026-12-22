@@ -182,3 +182,4 @@ export {
   type StoredPurchase,
   type MatchFailure,
 } from "./purchase-match.js";
+export * from "./schedule-history.js";

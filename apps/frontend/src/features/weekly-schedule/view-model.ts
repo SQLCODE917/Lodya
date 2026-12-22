@@ -54,7 +54,12 @@ export function projectWeek(range: DemandRange, preview: ServicePreview, readOnl
       };
     });
     return [
-      { name, detail, title: `${line.productName} · ${line.sku} · line ${line.lineId}`, cells },
+      {
+        name,
+        detail,
+        title: `${line.productName ?? "Package pending"} · line ${line.lineId}`,
+        cells,
+      },
     ];
   });
   return {
@@ -80,7 +85,7 @@ export function projectResults(page: ScheduleDiscoveryPage) {
     matches: page.lines.map((line) => ({
       id: line.lineId,
       name: orderNames(line).join(" / ") || "No name on order",
-      detail: `#${line.orderNumber} · ${line.productName} · ${line.sku} × ${line.quantity} · line ${line.lineId}`,
+      detail: `#${line.orderNumber} · ${line.sku === null ? "Package pending" : `${line.productName} · ${line.sku} × ${line.quantity}`} · line ${line.lineId}`,
       blocked: line.entitlement.status === "payment",
       action: resultAction(line),
     })),
@@ -100,7 +105,7 @@ export function projectSchedule(
     ),
     schedule,
     issue: entitlement.reason,
-    order: `#${line.orderNumber} · ${line.productName} · line ${line.lineId}`,
+    order: `#${line.orderNumber} · ${line.productName ?? "Package pending"} · line ${line.lineId}`,
     start,
     days: entitlement.days,
     limit: entitlement.days ?? MAX_SERVICE_DAYS,
