@@ -37,7 +37,16 @@ test("matches the private Workbook HealthyMeals sheet without tracked Order valu
     lineItemProductName: row[7],
     lineItemQuantity: row[8],
   }));
-  expect(rows).toEqual(expected);
+  if ("state" in rows) throw Error("Expected Workbook report rows");
+  expect(
+    rows.map(({ sourceRow, contactRole, destination, reviewFields, ...values }) => values),
+  ).toEqual(expected);
+  expect(
+    rows.every(
+      (row) =>
+        row.sourceRow >= 2 && row.contactRole === "recorded" && row.reviewFields.length === 0,
+    ),
+  ).toBe(true);
 
   const response = HEALTHY_MEALS_CONTRACT.encodeResponse(rows);
   await page.route(`**${HEALTHY_MEALS_CONTRACT.path}`, (route) =>

@@ -39,10 +39,11 @@ You can reload to keep practising.
 
 1. Wait for sync to finish in **Orders**.
    Expect 14 orders, 19 lines, one skipped test order, nine products and nine inventory records.
-   Both rows of order 403 show Nova Fern with a blank phone.
-   Check `subscriptionCustomerName` for Nova Fern and Vale Birch on their separate lines.
-   Scroll right to see the two delivery dates for order 201, February 16 and 19.
-   Order 202 has a blank first date and February 16 on its second line.
+   Search for `403`. Nova Fern has a blank phone. Vale Birch has a phone and a different address.
+   Open **Details** to compare the recipient, shipping contact Glen Bay and purchaser Indigo Moss. Press **Escape** to return.
+   Search for `201` to see delivery dates of February 16 and 19.
+   On `202`, open the first line's **Details** to compare Monday at checkout with Thursday on the line.
+   Its date stays blank. The second line shows February 16.
    Order 302 has a one-day tasting on February 28.
    Open **2 warnings** for the conflict on order 202 and the historical correction on order 501.
 2. Open **Weekly schedule** for April 6–13, 2026.
@@ -254,10 +255,10 @@ SQLite saves each distinct successful page in full in `squarespace_responses` be
 This archive contains private customer details, including test purchases and unmapped fields.
 Keep database files and backups private.
 The Order Ledger shows only normalized live purchases.
-For new and matched Squarespace orders, the ledger shows the first named recipient, then the shipping contact or purchaser if needed.
+Each line shows its named recipient, otherwise the named shipping contact or purchaser.
 The phone belongs to that person and stays blank if they supplied none.
-The customer email comes from checkout.
-Manual receipts show the purchaser.
+A disputed recipient name leaves the contact under review. Details separates checkout and recipient email.
+An unmatched Workbook purchase keeps its recorded contact and explains why it needs review.
 The first import of an order number wins, including an order already present from the Workbook.
 
 On first open, the application and both import commands [upgrade older purchases](docs/2026-12-21-automatic-upgrade-of-existing-purchases.md) from the local archive.
@@ -319,7 +320,12 @@ Reusing the same receipt number returns `existing` and preserves the original pu
 
 After a command-line import, reload the application and open Orders.
 The read-only ledger lists Workbook rows first and appends new Order Lines in import order.
-Healthy Meals and Free Tastings use both sources with the configured filters.
+Search by order number, purchaser, shipping contact or recipient. Later names on the same purchase can also match.
+Search covers all pages. Each page shows up to 50 whole orders, including every line of a matching purchase.
+Open **Details** on a line to check the source of its address and compare any disputed answers.
+Confirm conflicting instructions with the purchaser before arranging delivery.
+Searching and reviewing leave saved deliveries unchanged.
+Healthy Meals and Free Tastings load when opened and use the same line contacts and destinations for the selected planning week.
 
 ## From purchase to planning
 

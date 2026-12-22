@@ -55,11 +55,15 @@ test("renders the seeded Order Ledger as a read-only semantic table", async ({ p
   });
   await expect(table).toBeVisible();
   await expect(table.getByRole("row")).toHaveCount(2);
-  await expect(table).toContainText("Keep cold");
-  await expect(table).toContainText("1/2/2026");
+  await table.getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Keep cold");
+  await expect(dialog).toContainText("1/2/2026");
+  await expect(dialog).toContainText("No matching store purchase");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Order Ledger" })).toBeVisible();
   await expect(page.locator("#order-ledger-view form")).toHaveCount(0);
-  await expect(page.locator("#order-ledger-view button")).toHaveCount(0);
+  await expect(table.locator("input,select,textarea")).toHaveCount(0);
 });
 
 test("syncs once from any landing section with global progress, lazy ledger and dependent refreshes", async ({
@@ -131,10 +135,11 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   expect(calls).toBe(1);
   await page.getByText("1 warning", { exact: true }).click();
   await expect(page.getByText("Corrected delivery date")).toBeVisible();
+  expect([meals, tastings]).toEqual([0, 0]);
   await page.getByRole("link", { name: "Healthy Meals" }).click();
-  await expect.poll(() => meals).toBe(2);
+  await expect.poll(() => meals).toBe(1);
   await page.getByRole("link", { name: "Free Tastings" }).click();
-  await expect.poll(() => tastings).toBe(2);
+  await expect.poll(() => tastings).toBe(1);
   await page.getByRole("link", { name: "Orders" }).click();
   expect(calls).toBe(1);
   await page.reload();
@@ -187,6 +192,10 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
   await expect(page.getByRole("progressbar")).toBeHidden();
   await expect(page.getByRole("table")).toContainText("1001");
   await expect(button).toBeEnabled();
+  await page.getByRole("table").getByRole("button").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("Unable to refresh Orders");
+  await expect(dialog).toContainText("Keep cold");
 });
 
 test("a failed startup sync keeps local orders available and coalesces retry clicks", async ({
@@ -319,8 +328,14 @@ test("refreshes the visible ledger when sync matches an existing Workbook purcha
   await page.goto("/#orders");
   const table = page.getByRole("table");
   await expect(table).toContainText("1001");
-  await expect(table).not.toContainText("2026-01-05");
+  await page.getByRole("searchbox").fill("1001");
+  await table.getByRole("button").click();
+  const details = page.getByRole("dialog");
+  await expect(details).not.toContainText("2026-01-05");
   release();
   await expect(page.locator("#order-fetch-status")).toContainText("No new orders");
+  await expect(details).toContainText("2026-01-05");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("searchbox")).toHaveValue("1001");
   await expect(table).toContainText("2026-01-05");
 });

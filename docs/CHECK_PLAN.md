@@ -74,6 +74,10 @@
   Check foreign keys and replay after a time zone change, report only counts and remove the copy.
 - Run `npx playwright test --workers=1 application-navigation.spec.ts order-ledger.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
   Verify a new Workbook link refreshes the ledger even when sync adds zero Orders.
+- Check [line review and search](2026-12-21-order-ledger-search-and-dependent-reports.md#acceptance-criteria) with raw page reads disabled after initialization.
+  Hold a real pre-sync response until a newer result appears. Verify search and open line identity across refresh.
+  Traverse all Workbook pages in order. Compare ledger and schedule names, report membership and saved line identities on disposable copies before and after upgrade.
+  Report only aggregate differences and remove the copies.
 - Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.
 - Verify repeated fetches fill missing purchases after a partial import and preserve existing rows.

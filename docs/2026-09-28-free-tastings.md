@@ -12,7 +12,7 @@ The sheet filters each Order Line Free Tasting Delivery Date through the inclusi
 
 The sheet orders selected Order Lines by Free Tasting Delivery Date.
 
-A Free Tasting Row contains the nine visible `FreeTastings` columns.
+A Free Tasting Row includes the nine `FreeTastings` fields and the [line contact, destination and review status](2026-12-21-order-ledger-search-and-dependent-reports.md#apis--interfaces).
 
 Lodya derives Free Tasting Rows from Orders, Order Lines and the active planning filters.
 
@@ -28,7 +28,7 @@ The primary flow is:
 
 - The Kitchen User can review the current Free Tasting Rows.
 - The view reflects current Orders and Planning Filters.
-- The view preserves the nine visible Workbook columns.
+- The view preserves the nine Workbook values for unresolved purchases.
 - An empty selection remains a valid table.
 
 ## Requirements
@@ -41,7 +41,7 @@ The primary flow is:
 - CO-04: Core must select an Order Line when its exact SKU equals the Active Free Tasting SKU.
 - CO-05: Core must select an Order Line when its Free Tasting Delivery Date is in the inclusive planning range.
 - CO-06: Core must exclude an Order Line with no Free Tasting Delivery Date.
-- CO-07: Core must project the nine visible `FreeTastings` columns without changing source values.
+- CO-07: Core must preserve all nine `FreeTastings` values on unresolved Workbook rows and use the selected line contact on matched purchases.
 - CO-08: Core must order Free Tasting Delivery Dates in ascending ISO date order.
 - CO-09: Core must use Order Line Source Row as the final ordering tie break.
 
@@ -61,7 +61,7 @@ The primary flow is:
 
 - FE-01: A pure controller must own loading and failure states.
 - FE-02: The renderer must use one semantic table.
-- FE-03: The table must show all nine visible `FreeTastings` columns.
+- FE-03: The table must show all nine values, grouping first and last names with the contact role.
 - FE-04: The renderer must preserve blank optional values.
 - FE-05: The Frontend must expose no Free Tastings write action.
 
@@ -114,7 +114,7 @@ Kitchen User  Frontend  Core Contract  Backend  Core Use Case  SQLite Ports
 
 ## Data Model
 
-The Free Tasting Row has these fields in Workbook column order:
+The Free Tasting Row includes these fields in Workbook column order.
 
 1. `firstName`
 2. `lastName`
@@ -150,7 +150,7 @@ Core preserves a null recurring delivery address or Free Tasting Due Date.
 
 Core returns one Free Tasting Row for each selected Order Line.
 
-Core uses the parent Order snapshot for Customer and Order fields.
+Core uses the Order number and the [line contact](2026-12-21-order-ledger-search-and-dependent-reports.md#contact-and-delivery-details). Unresolved purchases retain their recorded contact.
 
 Core uses the selected Order Line for address, delivery, quantity, product, and due-date fields.
 

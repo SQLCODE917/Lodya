@@ -6,14 +6,15 @@ import {
   viewVersion,
 } from "../../shared/editing/refresh-state.js";
 export type RefreshHandle = Readonly<{
-  refresh(): Promise<boolean>;
+  refresh(current: () => boolean): Promise<boolean>;
+  replacePending?: boolean;
   hasUnsaved?(): boolean;
   commitActive?(): void;
 }>;
 
 export function createWorkflowRegistry(dependencies: Readonly<Record<string, readonly string[]>>) {
   const handles = new Map<string, RefreshHandle>();
-  const refreshing = new Set<string>();
+  const refreshing = new Map<string, number>();
   let state = createRefreshState();
   let selected = "recipes";
   let scheduled = false;
@@ -21,25 +22,22 @@ export function createWorkflowRegistry(dependencies: Readonly<Record<string, rea
   async function refreshVisible() {
     const name = selected;
     const handle = handles.get(name);
-    if (
-      handle === undefined ||
-      !viewIsStale(state, name) ||
-      handle.hasUnsaved?.() === true ||
-      refreshing.has(name)
-    )
-      return;
+    if (handle === undefined || !viewIsStale(state, name) || handle.hasUnsaved?.() === true) return;
     const version = viewVersion(state, name);
-    refreshing.add(name);
+    const pending = refreshing.get(name);
+    if (pending !== undefined && (!handle.replacePending || pending === version)) return;
+    refreshing.set(name, version);
+    const current = () => viewVersion(state, name) === version;
     let accepted = false;
     try {
-      accepted = await handle.refresh();
+      accepted = await handle.refresh(current);
       if (accepted) state = acknowledgeRefresh(state, name, version);
     } catch {
       /* A failed refresh remains stale for the next selection. */
     } finally {
-      refreshing.delete(name);
+      if (refreshing.get(name) === version) refreshing.delete(name);
     }
-    if (accepted && viewIsStale(state, name)) schedule();
+    if (!current() && !handle.replacePending) schedule();
   }
   function schedule() {
     if (scheduled) return;

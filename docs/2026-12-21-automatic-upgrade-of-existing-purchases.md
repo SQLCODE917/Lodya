@@ -36,7 +36,7 @@ B3 uses different evidence for each origin.
 6. The Kitchen User opens Weekly schedule and finds the same Customer, dates and skips.
 
 The upgrade runs offline without a recovery command.
-[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) proposes to add role-specific views and replace the [archive search](../apps/backend/src/sqlite/schedule-reads.ts).
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) uses these roles and [stored aliases](../apps/backend/src/sqlite/order-aliases.ts) for review and search.
 
 ## Goals
 

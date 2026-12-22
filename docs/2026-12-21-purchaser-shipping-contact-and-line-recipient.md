@@ -15,10 +15,10 @@ Only Vale supplied a recipient phone.
 Selecting the first name and the first phone independently paired Nova's name with Vale's phone.
 
 Lodya now keeps those people separate when it accepts a purchase.
-The current Order Ledger has one pair of name and phone fields per Order.
+The Order summary has one pair of name and phone fields.
 Core selects both fields from one contact for new purchases.
 B3 upgrades stored purchases.
-B4 will show all contact roles together.
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) shows all contact roles together.
 
 ### Glossary
 
@@ -26,7 +26,7 @@ B4 will show all contact roles together.
 - The **shipping contact** appears on the shipping address.
 - The **recipient** supplies details for one Order Line.
 - The **Customer** is the local person the Kitchen User confirms on a Service Schedule.
-- The **summary** is the name and phone that the current ledger shows for the Order.
+- The **summary** is the name and phone saved for the Order as a whole.
 - A **provider ID** identifies a Squarespace record within the store.
 - The **local line ID** is the Source Row that a Service Schedule references.
 
@@ -94,7 +94,7 @@ Backend owns translations from external fields.
 Both adapters submit the same Core record to the production append path.
 Core owns the summary decision and the identity checks.
 The SQLite adapter maps the accepted Order to the existing columns.
-The Order Ledger continues to read those columns through its existing contract.
+The Order Ledger reads those columns alongside the contact roles.
 
 ## Key Interactions
 
@@ -232,8 +232,7 @@ The same rule applies to a repeated manual receipt number in its own namespace.
 A checkout customer ID identifies a store account.
 Only explicit confirmation establishes the scheduled Customer.
 B3 owns matching historical lines that lack provider IDs in SQLite.
-B4 owns the role-specific views and retirement of the archive search parser.
-Until then, the existing search must still find every recorded name.
+B4 owns the role-specific views and shared name search.
 
 ## Acceptance Criteria
 

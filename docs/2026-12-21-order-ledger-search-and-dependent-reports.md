@@ -1,6 +1,6 @@
 # B4 · Order Ledger, search and dependent reports
 
-**Draft for review · 5 points · Depends on [B3](2026-12-21-automatic-upgrade-of-existing-purchases.md)**
+**Implemented · 5 points · Depends on [B3](2026-12-21-automatic-upgrade-of-existing-purchases.md)**
 
 This is the last TDD in the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 B4 contributes to package AC-04, AC-05 and AC-06.
@@ -11,13 +11,13 @@ In the [offline demo](../README.md#offline-kitchen-demo), Indigo Moss paid for O
 Glen Bay appears on the shipping address.
 Nova Fern and Vale Birch each have a different delivery address.
 Only Vale supplied a recipient phone.
-The Order Ledger repeats Nova's summary on both lines.
+An Order summary alone would show Nova on both lines.
 The kitchen needs to see who receives each line and which person to call.
 
 [B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) stores those contacts separately.
-Healthy Meals and Free Tastings still use one name and phone for the whole Order.
-Weekly schedule still consults a second parser for names in the private archive.
-The warning for Order 202 identifies a conflict but omits the competing answers.
+Healthy Meals and Free Tastings need the same contact decision as Orders.
+Weekly schedule needs the same names without rereading private pages.
+The import warning for Order 202 identifies a conflict but omits the competing answers.
 
 ### Glossary
 
@@ -29,7 +29,7 @@ The warning for Order 202 identifies a conflict but omits the competing answers.
 - The **Source Row** is the permanent local identifier for an Order Line.
 - The **Customer** is the person the kitchen confirms on a Service Schedule.
 
-### Planned workflow
+### Kitchen workflow
 
 1. The Kitchen User searches Orders for the purchaser or a recipient.
 2. The Kitchen User opens one line and compares its contacts and delivery instructions.
@@ -88,7 +88,8 @@ Backend imports the provider answers once.
 Core owns the read contracts, contact selection and report rules.
 SQLite supplies the purchase and its names.
 The browser presents the result and keeps search local to the open view.
-Remove the [archive parser](../apps/backend/src/orders/recipient-names.ts) and its cache after AC-SEARCH passes.
+Orders and Weekly schedule use [stored aliases](../apps/backend/src/sqlite/order-aliases.ts) and the same [Core name rules](../packages/core/src/order-review.ts).
+Neither reads raw pages during search.
 
 ## Key Interactions
 
@@ -117,7 +118,7 @@ The reports continue to request the selected planning week.
 The [purchase schema](../apps/backend/src/sqlite/migrations.ts) already stores roles and provider references.
 It also stores weekday and tasting answers, disputed addresses and unresolved purchase reasons.
 The B1 mapper leaves a disputed name, phone or email empty.
-Only the original archive currently retains those competing answers.
+The import and startup upgrade retain those competing answers as line evidence.
 
 Add durable aliases by store Order number and provider Order ID.
 Keep sufficient source order to reproduce the same list after restart.
@@ -194,6 +195,8 @@ Trim outer whitespace and collapse internal whitespace before comparison.
 Keep the first spelling of each distinct name.
 Include the summary, purchaser, shipping contact, all line recipients and aliases.
 Return every line of a matching Order once, even when several names match.
+Search across the full ledger before paging. Keep all lines of each purchase together.
+Start a new search on the first page and follow an open line across refreshes.
 Keep the existing schedule filters, exact-match ranking and confirmed Customer search.
 
 Recognize structured person names and explicit name answers in checkout and line fields.
@@ -221,6 +224,7 @@ Keep the one-day tasting date visible in Orders.
 Preserve notes, due dates, quantities and the existing behavior when the catalog is missing.
 
 Refresh the results under the [sync rules](2026-12-20-order-intake.md#requirements).
+Load each report on demand and clear the old week when the planning dates change.
 Retain the current search and identify the open line by Source Row.
 Keep the last successful view visible with a clear failure message if refresh fails.
 

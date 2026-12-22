@@ -1,3 +1,4 @@
+import { upgradeOrderReview } from "./order-aliases.js";
 import {
   matchPurchase,
   resolveDestination,
@@ -123,6 +124,7 @@ export function upgradePurchases(db: DatabaseSync, timeZone = "America/New_York"
   try {
     db.exec("BEGIN IMMEDIATE");
     summary = reconcile(db, timeZone);
+    upgradeOrderReview(db, timeZone);
     db.exec("COMMIT");
   } catch {
     if (db.isTransaction) db.exec("ROLLBACK");

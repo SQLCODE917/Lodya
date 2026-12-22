@@ -38,7 +38,16 @@ test("matches the private Workbook FreeTastings sheet without tracked Order valu
     lineItemProductName: row[7],
     freeTastingDueDate: row[8] ?? null,
   }));
-  expect(rows).toEqual(expected);
+  if ("state" in rows) throw Error("Expected Workbook report rows");
+  expect(
+    rows.map(({ sourceRow, contactRole, destination, reviewFields, ...values }) => values),
+  ).toEqual(expected);
+  expect(
+    rows.every(
+      (row) =>
+        row.sourceRow >= 2 && row.contactRole === "recorded" && row.reviewFields.length === 0,
+    ),
+  ).toBe(true);
 
   const response = FREE_TASTINGS_CONTRACT.encodeResponse(rows);
   await page.route(`**${FREE_TASTINGS_CONTRACT.path}`, (route) =>

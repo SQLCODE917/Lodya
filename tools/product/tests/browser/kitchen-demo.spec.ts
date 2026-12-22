@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
 
 import {
   EMPTY_RUNTIME_STATUS,
+  ORDER_LEDGER_CONTRACT,
+  FETCH_ORDERS_CONTRACT,
   RUNTIME_STATUS_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
@@ -112,22 +114,59 @@ test("the offline kitchen schedules the selected gift, keeps skips on reload and
     const rows = (name: string) =>
       ledger.filter({ has: page.getByRole("cell", { name, exact: true }) });
     await expect(rows("403")).toHaveCount(2);
-    const columns = await page.locator("#orders thead th").allTextContents();
-    const values = (column: string, number = "403") =>
-      rows(number).locator(`td:nth-child(${columns.indexOf(column) + 1})`);
-    await expect(values("healthyMealsDeliveryDate", "201")).toHaveText([
-      "2026-02-16",
-      "2026-02-19",
-    ]);
-    await expect(values("deliveryDayNextWeek", "202")).toHaveText(["—", "Monday"]);
-    await expect(values("healthyMealsDeliveryDate", "202")).toHaveText(["—", "2026-02-16"]);
-    await expect(values("freeTastingDeliveryDate", "302")).toHaveText("2026-02-28");
+    const search = page.locator("#orders").getByRole("searchbox");
+    for (const name of ["indigo   moss", "GLEN BAY", "Nova Fern", "Vale Birch"]) {
+      await search.fill(name);
+      await expect(rows("403")).toHaveCount(2);
+    }
+    await search.fill("403");
+    await expect(ledger).toHaveCount(2);
+    await expect(ledger.first()).toContainText("Nova Fern");
+    await expect(ledger.first()).not.toContainText("0112");
+    await expect(ledger.last()).toContainText("Vale Birch");
+    await expect(ledger.last()).toContainText("0112");
+    const dialog = page.getByRole("dialog");
+    const details = ledger.first().getByRole("button");
+    await details.focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeVisible();
+    for (const text of [
+      "Indigo Moss",
+      "Glen Bay",
+      "Nova Fern",
+      "buyer5@example.test",
+      "nova@example.test",
+      "11 Example Court",
+      "9 Example Court",
+      "5 Sample Lane",
+      "PAID",
+      "PENDING",
+    ])
+      await expect(dialog).toContainText(text);
+    await expect(dialog).not.toContainText("vale@example.test");
+    await page.keyboard.press("Escape");
+    await expect(details).toBeFocused();
+    await ledger.last().getByRole("button").click();
+    await expect(dialog).toContainText("12 Example Court");
+    await expect(dialog).toContainText("vale@example.test");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await search.fill("201");
+    await expect(rows("201").first()).toContainText("2026-02-16");
+    await expect(rows("201").last()).toContainText("2026-02-19");
+    await search.fill("202");
+    await expect(rows("202").first()).toContainText("Review weekday");
+    await rows("202").first().getByRole("button").click();
+    await expect(dialog).toContainText("Checkout · Delivery Day Next Week");
+    await expect(dialog).toContainText("Line · Delivery Day Next Week");
+    await expect(dialog).toContainText("Thursday");
+    await expect(dialog).toContainText("Monday");
+    await page.keyboard.press("Escape");
+    await expect(rows("202").last()).toContainText("Monday");
+    await expect(rows("202").last()).toContainText("2026-02-16");
+    await search.fill("");
+    await expect(rows("302")).toContainText("2026-02-28");
     await page.getByText("2 warnings", { exact: true }).click();
     await expect(page.getByText(/deliveryDayNextWeek: conflicting answers/)).toBeVisible();
-    await expect(values("firstName")).toHaveText(["Nova", "Nova"]);
-    await expect(values("lastName")).toHaveText(["Fern", "Fern"]);
-    await expect(values("phone")).toHaveText(["", ""]);
-    await expect(values("subscriptionCustomerName")).toHaveText(["Nova Fern", "Vale Birch"]);
     await page.getByRole("navigation").getByRole("link", { name: "Weekly schedule" }).click();
     await expect(week.locator("[data-week-range]")).toHaveText("April 6 – April 13, 2026");
     await expect(week.getByText(/No scheduled deliveries this week/)).toBeVisible();
@@ -206,4 +245,75 @@ test("a cached catalog cannot hide a rejected demo request", async ({ page }) =>
     },
     "refresh",
   );
+});
+
+test("a delayed real pre-sync ledger cannot replace a refreshed gift or close its details", async ({
+  page,
+}) => {
+  await session("SIGINT", async (url) => {
+    let allowSync!: () => void;
+    const firstRead = new Promise<void>((resolve) => {
+      allowSync = resolve;
+    });
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${FETCH_ORDERS_CONTRACT.path}`, async (route) => {
+      await firstRead;
+      await route.continue();
+    });
+    await page.route(
+      `**${ORDER_LEDGER_CONTRACT.path}`,
+      async (route) => {
+        const response = await route.fetch();
+        expect(await response.json()).toEqual([]);
+        allowSync();
+        await held;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    try {
+      await page.goto(url);
+      await expect(page.locator("#orders tbody tr")).toHaveCount(19);
+      const search = page.locator("#orders").getByRole("searchbox");
+      await search.fill("Vale Birch");
+      await expect(page.locator("#orders tbody tr td:first-child")).toHaveText([
+        "401",
+        "403",
+        "403",
+        "404",
+      ]);
+      await page
+        .getByRole("button", { name: /Details for order 403,/ })
+        .last()
+        .click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText("vale@example.test");
+      const late = page.waitForResponse(
+        (r) => new URL(r.url()).pathname === ORDER_LEDGER_CONTRACT.path,
+      );
+      release();
+      await (await late).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((done) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => done())),
+          ),
+      );
+      await expect(dialog).toContainText("vale@example.test");
+      await expect(search).toHaveValue("Vale Birch");
+      await expect(page.locator("#orders tbody tr td:first-child")).toHaveText([
+        "401",
+        "403",
+        "403",
+        "404",
+      ]);
+      await expect(dialog).toContainText("Order #403");
+    } finally {
+      release();
+      allowSync();
+    }
+  });
 });

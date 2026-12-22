@@ -1,4 +1,5 @@
-import type { AcceptedOrder, Order, OrderAppendPort } from "@lodya/core";
+import { indexPage } from "./order-aliases.js";
+import type { AcceptedOrder, OrderSnapshot, OrderAppendPort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 import { createPurchaseWriter } from "./purchase-writer.js";
@@ -19,7 +20,7 @@ export function createOrderWriter(database: DatabaseSync) {
       recurring_customer_name, healthy_meals_note, free_tasting_due_date
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  return (order: Order) => {
+  return (order: OrderSnapshot) => {
     insertOrder.run(
       order.orderNumber,
       order.firstSourceRow,
@@ -90,10 +91,12 @@ export class SqliteOrderIntake implements OrderAppendPort {
         `)
         .get({ body });
       if (stored) return Number(stored.id);
-      return Number(
+      const id = Number(
         this.database.prepare("INSERT INTO squarespace_responses (body) VALUES (?)").run(body)
           .lastInsertRowid,
       );
+      indexPage(this.database, body);
+      return id;
     });
   }
 

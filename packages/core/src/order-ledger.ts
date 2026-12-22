@@ -1,4 +1,15 @@
 import {
+  type LedgerOrder,
+  type LedgerLine,
+  workbookOrder,
+  validLineFacts,
+  validOrderFacts,
+  exact,
+  optionalText,
+  record as isRecord,
+} from "./order-review.js";
+export type Order = LedgerOrder;
+import {
   contractFailure,
   parseResponseStatus,
   type ContractParseResult,
@@ -41,7 +52,7 @@ export type OrderLine = Readonly<{
   freeTastingDueDate: string | null;
 }>;
 
-export type Order = Readonly<{
+export type OrderSnapshot = Readonly<{
   orderNumber: string;
   firstSourceRow: number;
   customerEmail: string;
@@ -121,7 +132,7 @@ export function invalidOrderLineField(line: Pick<OrderLine, "quantity" | "produc
 }
 
 export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly Order[] {
-  const orders = new Map<string, { order: Order; firstSource: OrderSourceRow }>();
+  const orders = new Map<string, { order: OrderSnapshot; firstSource: OrderSourceRow }>();
   const sourceRowsSeen = new Set<number>();
   const diagnostics: OrderSeedDiagnostic[] = [];
   for (const row of sourceRows) {
@@ -204,7 +215,8 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
       ...order,
       lines: [...order.lines].sort((a, b) => a.sourceRow - b.sourceRow),
     }))
-    .sort((a, b) => a.firstSourceRow - b.firstSourceRow);
+    .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
+    .map(workbookOrder);
 }
 
 export async function listOrderLedger(port: OrderLedgerPort): Promise<readonly Order[]> {
@@ -216,26 +228,15 @@ export async function listOrderLedger(port: OrderLedgerPort): Promise<readonly O
     .sort((a, b) => a.firstSourceRow - b.firstSourceRow);
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function exact(value: Record<string, unknown>, fields: readonly string[]): boolean {
-  const actual = Object.keys(value).sort();
-  const expected = [...fields].sort();
-  return (
-    actual.length === expected.length && actual.every((field, index) => field === expected[index])
-  );
-}
-
-function optionalText(value: unknown): value is string | null {
-  return value === null || typeof value === "string";
-}
-
-export function isOrderLine(value: unknown): value is OrderLine {
+export function isOrderLine(value: unknown): value is LedgerLine {
   if (
     !isRecord(value) ||
     !exact(value, [
+      "recipientPhone",
+      "recipientEmail",
+      "review",
+      "contact",
+      "destination",
       "sourceRow",
       "quantity",
       "productName",
@@ -251,8 +252,11 @@ export function isOrderLine(value: unknown): value is OrderLine {
   )
     return false;
   return (
-    Number.isInteger(value.sourceRow) &&
-    Number.isInteger(value.quantity) &&
+    validLineFacts(value) &&
+    Number.isSafeInteger(value.sourceRow) &&
+    Number(value.sourceRow) > 1 &&
+    Number.isSafeInteger(value.quantity) &&
+    Number(value.quantity) > 0 &&
     typeof value.productName === "string" &&
     typeof value.sku === "string" &&
     [
@@ -281,6 +285,12 @@ export function isOrder(value: unknown): value is Order {
       "phone",
       "createdOn",
       "lines",
+      "purchaser",
+      "shipping",
+      "paymentState",
+      "fulfillmentStatus",
+      "issue",
+      "names",
     ])
   )
     return false;
@@ -297,7 +307,9 @@ export function isOrder(value: unknown): value is Order {
     optionalText(value.shippingAddress) &&
     Number.isInteger(value.firstSourceRow) &&
     Array.isArray(value.lines) &&
-    value.lines.every(isOrderLine)
+    value.lines.length > 0 &&
+    value.lines.every(isOrderLine) &&
+    validOrderFacts(value)
   );
 }
 
@@ -337,7 +349,7 @@ export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<void, readonly Ord
     encodeResponse(value) {
       return {
         status: 200,
-        headers: { "content-type": "application/json; charset=utf-8" },
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
         body: `${JSON.stringify(value)}\n`,
       };
     },

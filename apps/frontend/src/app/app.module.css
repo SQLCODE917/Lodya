@@ -654,3 +654,121 @@
     flex-basis: 100%;
   }
 }
+
+.application [data-ledger-search] {
+  display: flex;
+  align-items: end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.application [data-ledger-search] label {
+  display: grid;
+  gap: 0.3rem;
+  width: min(100%, 27rem);
+  font-weight: 600;
+}
+.application [data-ledger-search] input {
+  font-weight: 400;
+  border: 1px solid #7d8a79;
+  border-radius: 0.3rem;
+}
+.application [data-ledger-search] output {
+  color: #405c47;
+  padding-block: 0.4rem;
+}
+.application [data-ledger-line] button,
+.application [data-order-dialog] button {
+  border-radius: 0.3rem;
+}
+.application [data-ledger-line] button {
+  background: transparent;
+  color: #315b3d;
+  min-height: 2rem;
+}
+.application [data-ledger-line]:hover {
+  background: #edf3e9;
+}
+.application [data-purchases] table {
+  font-size: 0.92rem;
+  min-width: 58rem;
+}
+.application [data-purchases] thead {
+  background: #e9efe5;
+  color: #274932;
+}
+.application [data-purchases] :is(td, th) {
+  border-color: #d6ded1;
+  overflow-wrap: anywhere;
+  min-width: 3rem;
+}
+.application [data-ledger-line] td:nth-child(3) {
+  width: 24%;
+}
+.application [data-ledger-line] td:nth-child(5) {
+  width: 17%;
+}
+.application [data-ledger-line] td:nth-child(6) {
+  width: 22%;
+}
+.application [data-purchases] small {
+  display: block;
+  font-size: 0.83rem;
+  color: #43594a;
+}
+.application [data-review] {
+  display: block;
+  color: #743d04;
+  background: #fff1cf;
+  padding: 0.4rem;
+  border-radius: 0.25rem;
+}
+.application [data-order-dialog] {
+  width: min(52rem, 95vw);
+  max-height: 90dvh;
+  padding: 1.5rem;
+  border: 1px solid #849883;
+  color: inherit;
+  background: #fffef8;
+  border-radius: 0.55rem;
+  overflow-wrap: anywhere;
+}
+.application [data-order-dialog]::backdrop {
+  background: rgb(12 31 22 / 45%);
+}
+.application [data-order-dialog] button {
+  float: right;
+  margin-left: 1rem;
+}
+.application [data-order-dialog] h3 {
+  margin: 0;
+  color: #204c2c;
+  font-size: 1.3rem;
+}
+.application [data-order-dialog] h4 {
+  margin: 0.4rem 0;
+  border-bottom: 1px solid #d4d9d1;
+  padding-bottom: 0.25rem;
+}
+.application [data-order-dialog] dl {
+  margin: 0;
+  font-size: 0.91rem;
+}
+.application [data-order-dialog] dt {
+  color: #43594a;
+  font-size: 0.82rem;
+}
+.application [data-order-dialog] dd {
+  margin: 0 0 0.5rem;
+}
+.application [data-contact-grid] {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+}
+.application [data-purchases] thead th,
+.application [data-ledger-line] button {
+  white-space: nowrap;
+}
+.application [data-ledger-line] td:nth-child(2) {
+  min-width: 4rem;
+}

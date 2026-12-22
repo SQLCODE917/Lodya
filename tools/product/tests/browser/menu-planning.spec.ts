@@ -46,6 +46,8 @@ test("renders every empty workflow without unexpected browser or API errors", as
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await expect(page.locator("#order-ledger-view [data-empty-state]")).toBeVisible();
   for (const section of ["recipes", "healthy-meals", "free-tastings"]) {
+    await page.locator(`a[href="#${section}"]`).click();
+    await expect(page.locator(`#${section} [data-empty-state]`)).toBeVisible();
     await expect(page.locator(`#${section} [data-empty-state]`)).toHaveCount(1);
   }
   await expect(page.locator("#customer-days")).toHaveCount(0);

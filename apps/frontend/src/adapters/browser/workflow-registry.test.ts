@@ -90,3 +90,31 @@ describe("Workflow Registry", () => {
     expect(count).toBe(2);
   });
 });
+
+it("discards a slow read when a new version is ready to display", async () => {
+  const registry = createWorkflowRegistry({ sync: ["orders"] });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const rendered: number[] = [];
+  let count = 0;
+  registry.register("orders", {
+    replacePending: true,
+    async refresh(current) {
+      const read = ++count;
+      if (read === 1) await held;
+      if (current()) rendered.push(read);
+      return current();
+    },
+  });
+  registry.select("orders");
+  registry.accepted("sync");
+  await tick();
+  registry.accepted("sync");
+  await tick();
+  expect(rendered).toEqual([2]);
+  release();
+  await tick();
+  expect(rendered).toEqual([2]);
+});

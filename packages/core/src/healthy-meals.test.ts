@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { EditableSettings, PlanningFiltersPort } from "./editable-settings.js";
 import { HEALTHY_MEALS_CONTRACT, deriveHealthyMeals, isHealthyMealRow } from "./healthy-meals.js";
 
-import type { Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
+import { workbookOrder } from "./order-review.js";
+import type { OrderSnapshot as Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
 
 const settings: EditableSettings = {
   freeTastingSkus: ["FREE"],
@@ -46,7 +47,7 @@ function ports(
   orders: readonly Order[],
   values: EditableSettings | null = settings,
 ): readonly [OrderLedgerPort, PlanningFiltersPort] {
-  return [{ list: () => orders }, { load: () => values }];
+  return [{ list: () => orders.map(workbookOrder) }, { load: () => values }];
 }
 
 describe("Healthy Meals", () => {
@@ -104,6 +105,10 @@ describe("Healthy Meals", () => {
       "Later Tie",
     ]);
     expect(rows[0]).toEqual({
+      sourceRow: 2,
+      contactRole: "recorded",
+      reviewFields: [],
+      destination: { source: "shipping", address: "Ship" },
       firstName: "Projected",
       lastName: "Name",
       shippingAddress: "Ship",
@@ -183,5 +188,17 @@ describe("Healthy Meals contract", () => {
       { ...response, body: JSON.stringify([{ firstName: "Extra", extra: true }]) },
     ])
       expect(HEALTHY_MEALS_CONTRACT.parseResponse(invalid)).toMatchObject({ ok: false });
+  });
+});
+
+it("keeps an unresolved Workbook phone without assigning it to a named person", async () => {
+  const rows = await deriveHealthyMeals(...ports([order({ firstName: "", lastName: "" })]));
+  if ("state" in rows) throw Error("Expected rows");
+  expect(isHealthyMealRow(rows[0])).toBe(true);
+  expect(rows[0]).toMatchObject({
+    contactRole: "recorded",
+    firstName: "",
+    lastName: "",
+    phone: "555-0100",
   });
 });

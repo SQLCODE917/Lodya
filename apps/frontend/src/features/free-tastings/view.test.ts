@@ -7,6 +7,11 @@ const READY: FreeTastingsViewModel = {
   phase: "ready",
   rows: [
     {
+      line: "2",
+      role: "Recipient",
+      destination: "South",
+      source: "Line address",
+      review: "Review weekday",
       firstName: "First <Name>",
       lastName: "Last",
       recurringDeliveryAddress: "",
@@ -28,6 +33,10 @@ describe("Free Tastings Renderer", () => {
     );
     expect(html).toContain("First &lt;Name&gt;");
     expect(html).toContain("Tasting &amp; Meal");
+    expect(html).toContain("Review weekday");
+    expect(html).toContain("Recipient");
+    expect(html).toContain("South");
+    expect(html).toContain("Line address");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("<button");
   });

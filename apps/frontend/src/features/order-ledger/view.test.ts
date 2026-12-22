@@ -1,48 +1,49 @@
-import { describe, expect, it } from "vitest";
-
-import { renderOrderLedger } from "./view.js";
-import type { OrderLedgerViewModel } from "./view-model.js";
-
-const READY: OrderLedgerViewModel = {
-  phase: "ready",
-  rows: [
-    {
-      orderNumber: "1001",
-      customerEmail: "customer@example.test",
-      firstName: "Test",
-      lastName: "Customer",
-      billingAddress: "Billing <address>",
-      shippingAddress: "—",
-      phone: "555",
-      lineItemQuantity: "2",
-      lineItemProductName: "Meal",
-      lineItemSku: "SKU",
-      freeTastingDeliveryDate: "2026-01-02",
-      deliveryDayNextWeek: "—",
-      healthyMealsDeliveryDate: "—",
-      createdOn: "2026-01-01T12:00:00.000Z",
-      recurringDeliveryAddress: "—",
-      recurringCustomerName: "—",
-      healthyMealsNote: "Keep cold",
-      freeTastingDueDate: "1/2/2026",
-    },
-  ],
-};
-
-describe("Order Ledger Renderer", () => {
-  it("renders a read-only semantic table with escaped values", () => {
-    const html = renderOrderLedger(READY);
-    expect(html).toContain("<caption>Orders and Order Lines in ledger order</caption>");
-    expect(html).toContain("Billing &lt;address&gt;");
-    expect(html).not.toContain("<form");
-    expect(html).not.toContain("<button");
+import { expect, it } from "vitest";
+import { renderOrderLedger, renderDetails } from "./view.js";
+it("identifies the exact line in a read-only row and escapes all private answers", () => {
+  const html = renderOrderLedger({
+    phase: "ready",
+    filtered: false,
+    rows: [
+      {
+        orderNumber: "1001",
+        name: "Name",
+        phone: "—",
+        role: "Recipient",
+        source: "Shipping address",
+        destination: "Billing <address>",
+        line: 2,
+        sku: "A",
+        product: "Meal",
+        quantity: "2",
+        day: null,
+        date: null,
+        tasting: null,
+        review: "Review weekday",
+      },
+    ],
   });
-
-  it("renders loading, Empty, and failure states", () => {
-    expect(renderOrderLedger({ phase: "loading", rows: [] })).toContain("Loading Orders");
-    expect(renderOrderLedger({ phase: "ready", rows: [] })).toContain(
-      'role="status" data-empty-state',
-    );
-    expect(renderOrderLedger({ phase: "failed", rows: [] })).toContain('role="alert"');
-  });
+  expect(html).toContain("<caption>Orders and Order Lines in ledger order</caption>");
+  expect(html).toContain("Billing &lt;address&gt;");
+  expect(html).toContain("Details for order 1001, line 2");
+  expect(html).not.toContain("<form");
+  expect(
+    renderDetails({
+      phase: "ready",
+      title: "Order",
+      product: "Meals",
+      issue: null,
+      review: [{ title: "Review", fields: [["Line", "<script>"]] }],
+      sections: [],
+    }),
+  ).toContain("&lt;script&gt;");
+});
+it("renders loading, empty, filtered and failure states", () => {
+  const empty = { filtered: false, rows: [] };
+  expect(renderOrderLedger({ ...empty, phase: "loading" })).toContain("Loading Orders");
+  expect(renderOrderLedger({ ...empty, phase: "ready" })).toContain("data-empty-state");
+  expect(renderOrderLedger({ ...empty, filtered: true, phase: "ready" })).toContain(
+    "No orders match",
+  );
+  expect(renderOrderLedger({ ...empty, phase: "failed" })).toContain('role="alert"');
 });

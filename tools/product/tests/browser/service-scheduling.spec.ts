@@ -158,7 +158,7 @@ async function schedule(
   skips = "",
 ) {
   await page.getByRole("link", { name: "Weekly schedule", exact: true }).click();
-  await page.getByRole("searchbox").fill(orderNumber);
+  await page.locator("#week").getByRole("searchbox").fill(orderNumber);
   await page.locator("[data-line]").click();
   await page.getByLabel("Customer name").selectOption({ label: recipient });
   await page.getByLabel("First delivery").fill(start);

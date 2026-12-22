@@ -76,6 +76,9 @@ export function createPurchaseWriter(db: DatabaseSync, mode: Mode) {
           provider_position: provider ? i : null,
           product_id: provider?.productId ?? null,
           variant_id: provider?.variantId ?? null,
+          recipient_disputes: line.recipientDisputes
+            ? JSON.stringify(line.recipientDisputes)
+            : null,
           recipient_phone: recipient?.phone ?? null,
           recipient_email: recipient?.email ?? null,
           recurring_customer_name: recipient?.name ?? null,

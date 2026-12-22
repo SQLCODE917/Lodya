@@ -18,6 +18,8 @@ export const ORDER_SYNC_SCHEMA_VERSION = 9;
 export const CATALOG_SCHEMA_VERSION = 10;
 export const PURCHASE_SCHEMA_VERSION = 11;
 
+export const ORDER_REVIEW_SCHEMA_VERSION = 12;
+
 const MIGRATIONS: readonly Migration[] = [
   {
     version: RECIPE_SCHEMA_VERSION,
@@ -258,6 +260,21 @@ const MIGRATIONS: readonly Migration[] = [
        version INTEGER PRIMARY KEY,
        time_zone TEXT NOT NULL
       ) STRICT;
+    `,
+  },
+  {
+    version: ORDER_REVIEW_SCHEMA_VERSION,
+    name: "order_review",
+    sql: `
+      ALTER TABLE order_lines ADD COLUMN recipient_disputes TEXT
+        CHECK(recipient_disputes IS NULL OR json_valid(recipient_disputes));
+      CREATE TABLE order_aliases (
+        order_number TEXT NOT NULL,
+        provider_id TEXT NOT NULL,
+        names TEXT NOT NULL CHECK(json_valid(names)),
+        PRIMARY KEY(order_number,provider_id)
+      ) STRICT;
+      CREATE INDEX aliases_provider ON order_aliases(provider_id);
     `,
   },
 ];

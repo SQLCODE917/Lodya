@@ -7,7 +7,7 @@ import { SqliteServiceSchedules } from "../../../../apps/backend/src/sqlite/serv
 import { exampleOrder } from "../../fixtures/squarespace/variations.mjs";
 import { kitchen, provider } from "./kitchen.mjs";
 
-it("matches workbook names through the archive while isolating manual purchases, notes and test orders", async () => {
+it("matches workbook names through stored aliases while isolating manual purchases, notes and test orders", async () => {
   using db = await openDatabase((await kitchen()).databasePath);
   db.exec(`
     INSERT INTO orders (order_number,first_source_row,customer_email,first_name,last_name,billing_address,phone,created_on,origin)
@@ -66,4 +66,22 @@ it("matches workbook names through the archive while isolating manual purchases,
   expect(db.prepare("SELECT display_name FROM customers").all()).toEqual([
     { display_name: "Ada Chan" },
   ]);
+});
+
+it("withdraws aliases as soon as two provider identities claim an unlinked Workbook number", async () => {
+  using db = await openDatabase((await kitchen()).databasePath);
+  db.exec(`INSERT INTO orders(order_number,first_source_row,customer_email,first_name,last_name,billing_address,phone,created_on)
+ VALUES('12',2,'','Recorded','Buyer','','','2026-02-01');
+ INSERT INTO order_lines(source_row,order_number,quantity,product_name,sku) VALUES(2,'12',1,'Plan','A')`);
+  const store = new SqliteOrderIntake(db);
+  const reads = new SqliteScheduleReads(db);
+  const raw = exampleOrder(203, 12);
+  raw.formSubmission = [{ label: "名字", value: "Name One" }];
+  await fetchOrders(store, provider({ orders: [raw] }), "full");
+  expect(reads.exact([2])[0]?.otherNames).toContain("Name One");
+  raw.id = "other-12";
+  raw.formSubmission = [{ label: "名字", value: "Name Two" }];
+  await fetchOrders(store, provider({ orders: [raw] }), "full");
+  expect(reads.exact([2])[0]?.otherNames).toBeUndefined();
+  expect(reads.exact([2])[0]?.orderName).toBe("Recorded Buyer");
 });

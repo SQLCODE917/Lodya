@@ -1,3 +1,4 @@
+import { searchText } from "./order-review.js";
 import { decideScheduleEntitlement, type EntitlementDecision } from "./purchased-days.js";
 import { validCalendarDate } from "./calendar-date.js";
 import type { CustomerDaysPort } from "./customer-days.js";
@@ -277,7 +278,7 @@ export async function discoverScheduleLines(
 ): Promise<ScheduleDiscovery> {
   const found = reads.discover({
     ...query,
-    search: query.search.trim().replace(/\s+/g, " ").toLowerCase(),
+    search: searchText(query.search),
   });
   return { ...found, customers: await scheduleCustomers(customers) };
 }

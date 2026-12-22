@@ -203,6 +203,9 @@ describe("Local Runtime", () => {
           'Billing', NULL, '555-0100', '2026-01-01T00:00:00.000Z')`,
       )
       .run();
+    database.exec(
+      "INSERT INTO order_lines(source_row,order_number,quantity,product_name,sku) VALUES (2,'100',1,'Meal','MEAL')",
+    );
     database.close();
     const runtime = await startLodyaRuntime({
       databasePath: values.databasePath,
@@ -415,6 +418,7 @@ describe("Local Runtime", () => {
       { name: "editable_settings" },
       { name: "menu_assignments" },
       { name: "menu_positions" },
+      { name: "order_aliases" },
       { name: "order_lines" },
       { name: "orders" },
       { name: "purchase_upgrade" },

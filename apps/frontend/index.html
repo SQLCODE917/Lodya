@@ -75,7 +75,12 @@
       </section>
       <section id="orders" data-application-section aria-labelledby="order-ledger-heading" hidden>
         <h2 id="order-ledger-heading" tabindex="-1">Order Ledger</h2>
-        <article id="order-ledger-view" aria-busy="true">
+        <search><form data-ledger-search><label>Find an order<input type="search" placeholder="Customer name or order number" autocomplete="off"></label><output aria-live="polite"></output>
+          <button type="button" data-page-step="-1" hidden>Previous orders</button>
+          <button type="button" data-page-step="1" hidden>Next orders</button>
+        </form></search>
+        <dialog data-order-dialog aria-labelledby="order-title"><button type="button">Close</button><div></div></dialog>
+        <article id="order-ledger-view" data-purchases aria-busy="true">
           <p>Loading Orders…</p>
         </article>
       </section>
@@ -87,7 +92,7 @@
       >
         <h2 id="healthy-meals-heading" tabindex="-1">Healthy Meals</h2>
         <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
-        <article id="healthy-meals-view" aria-busy="true">
+        <article id="healthy-meals-view" data-purchases aria-busy="true">
           <p>Loading Healthy Meals…</p>
         </article>
       </section>
@@ -99,7 +104,7 @@
       >
         <h2 id="free-tastings-heading" tabindex="-1">Free Tastings</h2>
         <p data-planning-label>Planning week <strong data-planning-week></strong> <a href="#week">Change week</a></p>
-        <article id="free-tastings-view" aria-busy="true">
+        <article id="free-tastings-view" data-purchases aria-busy="true">
           <p>Loading Free Tastings…</p>
         </article>
       </section>

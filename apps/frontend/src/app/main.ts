@@ -23,7 +23,7 @@ const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) =
 const workflows = createWorkflowRegistry({
   catalog: ["healthy-meals"],
   planning: ["healthy-meals", "free-tastings"],
-  startup: ["orders", "week"],
+  startup: ["orders", "week", "healthy-meals", "free-tastings"],
   remote: ["week"],
   orders: ["week", "orders", "healthy-meals", "free-tastings"],
 });
@@ -87,11 +87,7 @@ const mountPlanning = async () => {
       },
     ),
   );
-  void mountHealthyMeals(document, execute, calendar).then((handle) =>
-    workflows.register("healthy-meals", handle),
-  );
-  void mountFreeTastings(document, execute, calendar).then((handle) =>
-    workflows.register("free-tastings", handle),
-  );
+  workflows.register("healthy-meals", mountHealthyMeals(document, execute, calendar));
+  workflows.register("free-tastings", mountFreeTastings(document, execute, calendar));
 };
 void mountPlanning();

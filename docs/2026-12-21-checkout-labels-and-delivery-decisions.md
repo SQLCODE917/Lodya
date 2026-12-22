@@ -32,7 +32,7 @@ The [mapper](../apps/backend/src/orders/squarespace-order.ts) now preserves thes
 
 B2 covers new purchases.
 [B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) persists the evidence and upgrades existing purchases.
-[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) proposes to show the evidence beside each affected line.
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) shows the evidence beside each affected line.
 
 ## Goals
 
@@ -107,7 +107,7 @@ SQLite already stores the full response and its link to the purchase.
 The Order stores the shipping address.
 Each Order Line stores the custom address, weekday text, Healthy Meals date, tasting date and combined notes.
 B2 adds no columns.
-The archive retains the individual answers that the current ledger cannot express.
+The archive retains all source answers. B3 and B4 store disputed answers for review.
 
 ## APIs / Interfaces
 
@@ -193,9 +193,8 @@ Never copy another line's notes.
 ### Kitchen review
 
 A warning identifies the archived response, purchase position, line position and disputed field.
-Until B4, an operator can compare those answers privately against the original purchase.
-In B4 the Kitchen User will open the exact Order Line and compare the labeled answers.
-For Order 202 the first line will show checkout Monday and line Thursday.
+The Kitchen User opens **Details** on the exact Order Line to compare the labeled answers.
+For Order 202 the first line shows checkout Monday and line Thursday.
 The Kitchen User asks the purchaser to confirm the instruction before arranging delivery.
 The imported field stays unresolved.
 A confirmed Service Schedule remains independent of the imported instruction.

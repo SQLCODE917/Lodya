@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { EditableSettings, PlanningFiltersPort } from "./editable-settings.js";
 import { FREE_TASTINGS_CONTRACT, deriveFreeTastings, isFreeTastingRow } from "./free-tastings.js";
 import { ConfigurationRequiredError } from "./editable-settings.js";
-import type { Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
+import { workbookOrder } from "./order-review.js";
+import type { OrderSnapshot as Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
 
 const settings: EditableSettings = {
   freeTastingSkus: ["ACTIVE", "INACTIVE"],
@@ -46,7 +47,7 @@ function ports(
   orders: readonly Order[],
   values: EditableSettings | null = settings,
 ): readonly [OrderLedgerPort, PlanningFiltersPort] {
-  return [{ list: () => orders }, { load: () => values }];
+  return [{ list: () => orders.map(workbookOrder) }, { load: () => values }];
 }
 
 describe("Free Tastings", () => {
@@ -98,6 +99,10 @@ describe("Free Tastings", () => {
       "Later Tie",
     ]);
     expect(rows[0]).toEqual({
+      sourceRow: 2,
+      contactRole: "recorded",
+      reviewFields: [],
+      destination: { source: "line", address: "Recurring" },
       firstName: "Projected",
       lastName: "Name",
       recurringDeliveryAddress: "Recurring",
@@ -133,7 +138,7 @@ describe("Free Tastings", () => {
 
   it("requires settings when Orders exist", async () => {
     await expect(
-      deriveFreeTastings({ list: () => [order()] }, { load: () => null }),
+      deriveFreeTastings({ list: () => [workbookOrder(order())] }, { load: () => null }),
     ).rejects.toThrowError(ConfigurationRequiredError);
   });
 });

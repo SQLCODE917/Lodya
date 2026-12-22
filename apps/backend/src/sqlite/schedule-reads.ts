@@ -1,5 +1,7 @@
 import {
   type PackageRule,
+  namesForPurchase,
+  searchText,
   decideScheduleEntitlement,
   schedulePurchaseEvidence,
   SCHEDULE_PAGE_SIZE,
@@ -10,11 +12,13 @@ import {
   type ScheduleReadPort,
 } from "@lodya/core";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { archivedRecipients, distinctNames } from "../orders/recipient-names.js";
+import { ORDER_ALIASES, storedNames } from "./order-aliases.js";
 import { mapSchedule, type ScheduleRow } from "./service-schedules.js";
 
-const ORDER_NAME = `schedule_order_names(o.origin,o.order_number,o.squarespace_id,o.first_name,o.last_name,
-  (SELECT json_group_array(r.recurring_customer_name) FROM order_lines r
+const ORDER_NAME = `schedule_order_names(o.first_name,o.last_name,
+  concat_ws(' ',o.purchaser_first_name,o.purchaser_last_name),
+  concat_ws(' ',o.shipping_first_name,o.shipping_last_name),${ORDER_ALIASES},
+  (SELECT json_group_array(r.recurring_customer_name ORDER BY r.source_row) FROM order_lines r
    WHERE r.order_number=o.order_number AND r.recurring_customer_name IS NOT NULL))`;
 const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_NAME} AS order_name,
   l.sku, l.product_name, l.quantity, o.origin, s.line_id, s.customer_id,
@@ -41,39 +45,24 @@ type LedgerFields = Readonly<{
 type ReadRow = LedgerFields & (ScheduleRow | { readonly line_id: null });
 
 export class SqliteScheduleReads implements ScheduleReadPort {
-  private lastPage = 0;
-  private readonly archived = new Map<string, Map<string, string[]>>();
-
-  // Pages are append-only. Project each once, including orders first imported from the workbook.
-  private readNewNames() {
-    for (const row of this.database
-      .prepare("SELECT id,body FROM squarespace_responses WHERE id > ? ORDER BY id")
-      .iterate(this.lastPage)) {
-      for (const order of archivedRecipients(String(row.body))) {
-        const byId = this.archived.get(order.number) ?? new Map<string, string[]>();
-        byId.set(order.id, distinctNames([...(byId.get(order.id) ?? []), ...order.names]));
-        this.archived.set(order.number, byId);
-      }
-      this.lastPage = Number(row.id);
-    }
-  }
-
   constructor(
     private readonly database: DatabaseSync,
     private readonly rules: ReadonlyMap<string, PackageRule> = new Map(),
   ) {
-    database.function("schedule_order_names", (origin, number, id, first, last, recurring) => {
-      const byId = origin === "manual" ? undefined : this.archived.get(String(number));
-      const archived =
-        id !== null
-          ? byId?.get(String(id))
-          : byId?.size === 1
-            ? byId.values().next().value
-            : undefined;
-      return JSON.stringify(
-        distinctNames([`${first} ${last}`, ...JSON.parse(String(recurring)), ...(archived ?? [])]),
-      );
-    });
+    database.function(
+      "schedule_order_names",
+      { deterministic: true },
+      (first, last, purchaser, shipping, aliases, recurring) =>
+        JSON.stringify(
+          namesForPurchase(
+            `${first} ${last}`,
+            storedNames(recurring),
+            String(purchaser),
+            String(shipping),
+            storedNames(aliases),
+          ),
+        ),
+    );
     database.function("schedule_fold", { deterministic: true }, (value) =>
       String(value ?? "").toLowerCase(),
     );
@@ -133,9 +122,8 @@ export class SqliteScheduleReads implements ScheduleReadPort {
   }
 
   discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage {
-    this.readNewNames();
     const filter = `${FROM_LEDGER} LEFT JOIN customers c ON c.customer_id = s.customer_id ${MATCH}`;
-    const bindings = { search: query.search, status: query.status };
+    const bindings = { search: searchText(query.search), status: query.status };
     const { total } = this.database.prepare(`SELECT COUNT(*) AS total ${filter}`).get(bindings) as {
       total: number;
     };
@@ -177,7 +165,6 @@ export class SqliteScheduleReads implements ScheduleReadPort {
   }
 
   private read(sql: string, params: readonly SQLInputValue[]): readonly ScheduleLine[] {
-    this.readNewNames();
     const rows = this.database.prepare(sql).all(...params) as unknown as ReadRow[];
     return rows.map((row) => this.map(row));
   }

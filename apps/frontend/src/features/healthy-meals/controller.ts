@@ -9,19 +9,10 @@ export type HealthyMealsAction =
   | Readonly<{ type: "loaded"; rows: readonly HealthyMealRow[] }>
   | Readonly<{ type: "failed" | "catalog-required" }>;
 
-export type HealthyMealsEffect = Readonly<{ type: "load" }>;
-
 export const INITIAL_HEALTHY_MEALS_STATE: HealthyMealsState = Object.freeze({
   rows: [],
   phase: "loading",
 });
-
-export function startHealthyMeals(): Readonly<{
-  state: HealthyMealsState;
-  effects: readonly HealthyMealsEffect[];
-}> {
-  return { state: INITIAL_HEALTHY_MEALS_STATE, effects: [{ type: "load" }] };
-}
 
 export function reduceHealthyMeals(
   state: HealthyMealsState,

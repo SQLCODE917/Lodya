@@ -1,3 +1,4 @@
+import type { Dispute } from "./order-review.js";
 import type { resolveDelivery, resolveDestination } from "./delivery.js";
 import { validCalendarDate } from "./calendar-date.js";
 import { invalidOrderLineField, type Order, type OrderLine } from "./order-ledger.js";
@@ -20,7 +21,11 @@ type PurchasedLine = Omit<
   OrderLine,
   "sourceRow" | "recurringDeliveryAddress" | "recurringCustomerName"
 > &
-  Readonly<{ recipient: Recipient | null; destination: ReturnType<typeof resolveDestination> }>;
+  Readonly<{
+    recipientDisputes?: readonly Dispute[];
+    recipient: Recipient | null;
+    destination: ReturnType<typeof resolveDestination>;
+  }>;
 
 type StoreLine = Readonly<{ lineId: string; productId: string; variantId: string }>;
 type StoreOrigin = Readonly<{

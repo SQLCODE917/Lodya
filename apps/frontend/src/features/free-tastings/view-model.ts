@@ -1,3 +1,4 @@
+import { contactLabel, destinationLabel, reviewLabel } from "../../shared/presentation/delivery.js";
 import type { FreeTastingRow } from "@lodya/core";
 
 import type { FreeTastingsState } from "./controller.js";
@@ -5,6 +6,11 @@ import type { FreeTastingsState } from "./controller.js";
 export type FreeTastingsViewModel = Readonly<{
   phase: FreeTastingsState["phase"];
   rows: readonly Readonly<{
+    line: string;
+    role: string;
+    destination: string;
+    source: string;
+    review: string;
     firstName: string;
     lastName: string;
     recurringDeliveryAddress: string;
@@ -23,6 +29,11 @@ function display(value: string | null): string {
 
 function projectRow(row: FreeTastingRow): FreeTastingsViewModel["rows"][number] {
   return {
+    line: String(row.sourceRow),
+    role: contactLabel(row.contactRole),
+    destination: row.destination.address ?? "—",
+    source: destinationLabel(row.destination.source),
+    review: reviewLabel(row.reviewFields),
     firstName: row.firstName,
     lastName: row.lastName,
     recurringDeliveryAddress: display(row.recurringDeliveryAddress),

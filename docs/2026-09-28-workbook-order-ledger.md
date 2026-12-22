@@ -80,7 +80,7 @@ The primary flow is:
 
 - FE-01: A pure projector must flatten Orders into table-ready Order Line rows.
 - FE-02: The renderer must use one semantic table and source-order caption.
-- FE-03: The renderer must include every Workbook Order column.
+- FE-03: The table and its keyboard-accessible details must expose every Workbook Order field.
 - FE-04: The Order Ledger must not provide a manual create or edit action.
 - FE-05: The DOM adapter must load records through the generic network executor.
 
@@ -149,7 +149,7 @@ SQLite stores Orders and Order Lines in separate tables with a foreign key.
 
 The Order Ledger contract owns `GET /api/orders`.
 
-The response contains Orders with nested Order Lines.
+The response contains Orders with nested Order Lines and [contact, destination and review fields](2026-12-21-order-ledger-search-and-dependent-reports.md#apis--interfaces).
 
 The Order intake design owns the separate Squarespace fetch command.
 
@@ -165,7 +165,7 @@ Core preserves `deliveryDayNextWeek` and `freeTastingDueDate` as optional source
 
 Core permits an absent shipping address.
 
-The Order Ledger repeats Order snapshot columns on each visible Order Line row.
+Each row shows the line contact and destination. Details includes the Order snapshot and any unresolved match reason.
 
 ## Acceptance Criteria
 

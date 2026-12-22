@@ -1,10 +1,8 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — Epic A and B1–B3 are complete (37 of 42 points).
-[B4 · Order Ledger, search and dependent reports](2026-12-21-order-ledger-search-and-dependent-reports.md) is ready for review.
-This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
-The package plans ten TDDs with an initial estimate of **42 story points**.
-Review and implement one TDD at a time.
+**Complete · 10 TDDs · 42 of 42 story points**
+
+This brief describes the kitchen workflow, design and [technical design documents](#tdd-backlog).
 
 ## Kitchen outcome
 
@@ -13,7 +11,7 @@ I can distinguish the purchaser from each recipient and see where each delivery 
 I can see conflicting instructions before I schedule a delivery.
 The [offline demo](../README.md#offline-kitchen-demo) uses fictional purchases that reproduce the store's contact and delivery cases.
 
-### Planned workflow
+### Kitchen workflow
 
 1. Lodya syncs Squarespace Orders and the catalog on application load.
 2. The Order Ledger shows the purchaser and each Order Line's recipient and delivery instructions.
@@ -167,9 +165,9 @@ Preserve dated choices and the postpartum N/A option under the existing intake r
 ### Historical records and cutover
 
 Core selects the [summary](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#summary-for-new-purchases) from one contact for new purchases.
-[Weekly schedule](../apps/backend/src/sqlite/schedule-reads.ts) separately extracts names from archived responses.
-The proposed design gives all views one set of canonical contact facts.
-Retire the [second name parser](../apps/backend/src/orders/recipient-names.ts) when equivalent search coverage passes.
+[B4](2026-12-21-order-ledger-search-and-dependent-reports.md) uses [Core](../packages/core/src/order-review.ts) to select a contact and destination for each line in Orders and both reports.
+Orders and [Weekly schedule](../apps/backend/src/sqlite/schedule-reads.ts) search the same names, including [aliases](../apps/backend/src/sqlite/order-aliases.ts) added by later syncs.
+The kitchen confirms the scheduled Customer separately.
 
 [Ordinary intake](../apps/backend/src/sqlite/order-intake.ts) preserves an existing purchase on repeat fetch.
 A mapper change alone cannot repair older rows.
@@ -186,8 +184,7 @@ Repeated sync and restart must leave the same result without an operator recover
 
 ## TDD backlog
 
-Use the [TDD authoring guide](agent/writing-tdds.md) and add a link here when each file exists.
-Each row defines one TDD and its planned proof.
+Each row links a TDD to its dependencies and verification scope.
 The estimates use Fibonacci points and include verification.
 
 ### Epic A · Representative fixtures and demo · 21 points
@@ -196,7 +193,7 @@ The estimates use Fibonacci points and include verification.
 
 The main risks are privacy, consistent references and schema drift.
 
-| ID | TDD | Points | Depends on | Planned proof |
+| ID | TDD | Points | Depends on | Verification |
 | --- | --- | ---: | --- | --- |
 | A1 | [Squarespace response contract](2026-12-21-squarespace-response-contract.md) | 3 | None | Check a pinned schema offline, explain observed exceptions and reject unrelated malformed values. |
 | A2 | [Representative Order fixtures](2026-12-21-representative-order-fixtures.md) | 5 | A1 | Validate fictional examples for all Order scenarios, including line identity and historical labels. |
@@ -216,7 +213,7 @@ The [store replay](../tools/product/tests/fixtures/store-replay.test.mjs) checks
 
 B3 carries the greatest risk because saved schedules refer to existing Order Lines.
 
-| ID | TDD | Points | Depends on | Planned proof |
+| ID | TDD | Points | Depends on | Verification |
 | --- | --- | ---: | --- | --- |
 | B1 | [Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) | 5 | A5 | Prove distinct roles and stable identities for both input adapters, including a multiline gift purchase. |
 | B2 | [Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) | 3 | B1 | Test historical aliases, independent line days, checkout fallback and explicit review of conflicts. |

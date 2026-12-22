@@ -115,6 +115,7 @@ try {
       "editable_settings",
       "menu_assignments",
       "menu_positions",
+      "order_aliases",
       "order_lines",
       "orders",
       "purchase_upgrade",

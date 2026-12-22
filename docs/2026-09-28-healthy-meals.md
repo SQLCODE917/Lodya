@@ -12,7 +12,7 @@ The sheet filters each parent Order Created On calendar date through the inclusi
 
 The sheet orders selected Order Lines by Healthy Meals Delivery Date.
 
-A Healthy Meal Row contains the nine visible `HealthyMeals` columns.
+A Healthy Meal Row includes the nine `HealthyMeals` fields and the [line contact, destination and review status](2026-12-21-order-ledger-search-and-dependent-reports.md#apis--interfaces).
 
 Lodya derives Healthy Meal Rows from Orders, Order Lines and the active planning filters.
 
@@ -28,7 +28,7 @@ The primary flow is:
 
 - The Kitchen User can review the current Healthy Meal Rows.
 - The view reflects current Orders and Planning Filters.
-- The view preserves the nine visible Workbook columns.
+- The view preserves the nine Workbook values for unresolved purchases.
 - An empty selection remains a valid table.
 
 ## Requirements
@@ -39,7 +39,7 @@ The primary flow is:
 - CO-02: Core must select an Order Line when its exact SKU occurs in `healthyMealSkus`.
 - CO-03: Core must select an Order Line when its parent Order Created On date is in the inclusive planning range.
 - CO-04: Core must compare the first ten ISO date characters of Order Created On.
-- CO-05: Core must project the nine visible `HealthyMeals` columns without changing source values.
+- CO-05: Core must preserve all nine `HealthyMeals` values on unresolved Workbook rows and use the selected line contact on matched purchases.
 - CO-06: Core must order null Healthy Meals Delivery Dates before non-null dates.
 - CO-07: Core must order non-null Healthy Meals Delivery Dates in ascending ISO date order.
 - CO-08: Core must use Order Line Source Row as the final ordering tie break.
@@ -61,7 +61,7 @@ The primary flow is:
 
 - FE-01: A pure controller must own loading and failure states.
 - FE-02: The renderer must use one semantic table.
-- FE-03: The table must show all nine visible `HealthyMeals` columns.
+- FE-03: The table must show all nine values, grouping first and last names with the contact role.
 - FE-04: The renderer must preserve blank optional values.
 - FE-05: The Frontend must expose no Healthy Meals write action.
 
@@ -114,7 +114,7 @@ Kitchen User  Frontend  Core Contract  Backend  Core Use Case  SQLite Ports
 
 ## Data Model
 
-The Healthy Meal Row has these fields in Workbook column order:
+The Healthy Meal Row includes these fields in Workbook column order.
 
 1. `firstName`
 2. `lastName`
@@ -144,7 +144,7 @@ Core preserves a null Shipping Address, Healthy Meals Delivery Date, or Healthy 
 
 Core returns one Healthy Meal Row for each selected Order Line.
 
-Core uses the parent Order snapshot for Customer and Order fields.
+Core uses the Order number and the [line contact](2026-12-21-order-ledger-search-and-dependent-reports.md#contact-and-delivery-details). Unresolved purchases retain their recorded contact.
 
 Core uses the selected Order Line for delivery, note, product, and quantity fields.
 

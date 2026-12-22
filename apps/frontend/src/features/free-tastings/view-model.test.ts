@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import { projectFreeTastings } from "./view-model.js";
 
 const ROW: FreeTastingRow = {
+  sourceRow: 2,
+  contactRole: "recorded",
+  reviewFields: [],
+  destination: { source: "missing", address: null },
   firstName: "First",
   lastName: "Last",
   recurringDeliveryAddress: null,
