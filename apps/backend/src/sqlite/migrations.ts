@@ -19,6 +19,7 @@ export const CATALOG_SCHEMA_VERSION = 10;
 export const PURCHASE_SCHEMA_VERSION = 11;
 
 export const ORDER_REVIEW_SCHEMA_VERSION = 12;
+export const REPORT_WINDOW_SCHEMA_VERSION = 13;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -275,6 +276,15 @@ const MIGRATIONS: readonly Migration[] = [
         PRIMARY KEY(order_number,provider_id)
       ) STRICT;
       CREATE INDEX aliases_provider ON order_aliases(provider_id);
+    `,
+  },
+  {
+    version: REPORT_WINDOW_SCHEMA_VERSION,
+    name: "report_windows",
+    sql: `
+      CREATE INDEX orders_purchase_date ON orders(substr(created_on,1,10),order_number);
+      CREATE INDEX order_lines_tasting ON order_lines(sku,free_tasting_delivery_date,order_number)
+        WHERE free_tasting_delivery_date IS NOT NULL;
     `,
   },
 ];

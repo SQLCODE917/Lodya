@@ -41,6 +41,7 @@ import {
   type CustomerDaysPort,
   type PlanningFiltersPort,
   type OrderLedgerPort,
+  type OrderReportPort,
   type RecipeCatalogPort,
   type RuntimeStatePort,
   type WireRequest,
@@ -108,7 +109,7 @@ export function createApiHandler(
   recipeCatalog: RecipeCatalogPort,
   filters: PlanningFiltersPort,
   refreshCatalog: () => Promise<CatalogSyncReport>,
-  orderLedger: OrderLedgerPort,
+  orderLedger: OrderLedgerPort & OrderReportPort,
   customerDays: CustomerDaysPort,
   runtimeState: RuntimeStatePort,
   fetchPurchases: OrderFetchPort,
@@ -187,7 +188,7 @@ export function createApiHandler(
       if (wireRequest.path === ORDER_LEDGER_CONTRACT.path) {
         const parsed = ORDER_LEDGER_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
-          ? ORDER_LEDGER_CONTRACT.encodeResponse(await listOrderLedger(orderLedger))
+          ? ORDER_LEDGER_CONTRACT.encodeResponse(listOrderLedger(orderLedger, parsed.value))
           : diagnosticResponse(parsed.diagnostic, ORDER_LEDGER_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;

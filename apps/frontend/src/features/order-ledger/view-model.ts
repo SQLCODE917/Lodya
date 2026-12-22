@@ -1,6 +1,6 @@
-import type { Order, LedgerLine } from "@lodya/core";
+import { ORDERS_PER_PAGE, type Order, type LedgerLine } from "@lodya/core";
 import { contactLabel, destinationLabel, reviewLabel } from "../../shared/presentation/delivery.js";
-import { ORDERS_PER_PAGE, matchingOrders, type OrderLedgerState } from "./controller.js";
+import type { OrderLedgerState } from "./controller.js";
 
 const reasons = {
   MISSING_SOURCE: "No matching store purchase yet.",
@@ -37,17 +37,15 @@ export type OrderLedgerViewModel = Readonly<{
   filtered: boolean;
 }>;
 export function projectOrderLedgerView(state: OrderLedgerState) {
-  const matches = matchingOrders(state);
+  const { orders, total } = state;
   const start = state.page * ORDERS_PER_PAGE;
-  const visible = matches.slice(start, start + ORDERS_PER_PAGE);
-  const end = start + visible.length;
+  const end = start + orders.length;
   return {
     previous: start > 0,
-    next: end < matches.length,
-    range:
-      matches.length > ORDERS_PER_PAGE ? `Orders ${start + 1}–${end} of ${matches.length}` : null,
+    next: end < total,
+    range: total > ORDERS_PER_PAGE ? `Orders ${start + 1}–${end} of ${total}` : null,
     phase: state.phase,
-    rows: projectOrderLedger(visible),
+    rows: projectOrderLedger(orders),
     filtered: !!state.search,
   };
 }

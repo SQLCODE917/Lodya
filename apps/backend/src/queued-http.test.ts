@@ -82,7 +82,11 @@ describe("Queued HTTP writes", () => {
       async () => {
         throw new Error("Unexpected catalog sync");
       },
-      { list: () => [] },
+      {
+        page: () => ({ orders: [], page: 0, total: 0 }),
+        hasOrders: () => false,
+        candidates: () => [],
+      },
       {
         list: () => initial.customers,
         find: () => null,

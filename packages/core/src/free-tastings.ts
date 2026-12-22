@@ -13,7 +13,7 @@ import {
   type PlanningFiltersPort,
 } from "./editable-settings.js";
 import { planningReport } from "./planning-report.js";
-import type { OrderLedgerPort } from "./order-ledger.js";
+import type { OrderReportPort } from "./order-ledger.js";
 
 export type FreeTastingRow = ReportLine &
   Readonly<{
@@ -23,18 +23,23 @@ export type FreeTastingRow = ReportLine &
   }>;
 
 export async function deriveFreeTastings(
-  orderLedger: OrderLedgerPort,
+  orderLedger: OrderReportPort,
   filters: PlanningFiltersPort,
   monday?: string,
 ): Promise<readonly FreeTastingRow[]> {
-  const orders = await orderLedger.list();
-  if (orders.length === 0) return [];
+  if (!orderLedger.hasOrders()) return [];
   const stored = await filters.load("free-tastings");
   if (stored === null) throw new ConfigurationRequiredError();
   const settings = settingsForWeek(stored, monday);
   const activeSku = settings.freeTastingSkus[0];
   if (activeSku === undefined) return [];
-  return orders
+  return orderLedger
+    .candidates({
+      date: "tasting",
+      skus: [activeSku],
+      from: settings.planningDateFrom,
+      through: settings.planningDateTo,
+    })
     .flatMap((order) =>
       order.lines.flatMap((line) => {
         const deliveryDate = line.freeTastingDeliveryDate;

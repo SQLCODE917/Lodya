@@ -8,12 +8,18 @@ import {
   ORDER_LEDGER_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
   buildOrderSeed,
+  workbookOrder,
 } from "../../../../packages/core/dist/index.js";
 
 test.beforeEach(async ({ page }) => {
   await page.route(`**${SYNC_CATALOG_CONTRACT.path}`, (route) =>
     route.fulfill(
-      SYNC_CATALOG_CONTRACT.encodeResponse({ status: "updated", products: 20, inventory: 135 }),
+      SYNC_CATALOG_CONTRACT.encodeResponse({
+        status: "updated",
+        mealSkusChanged: true,
+        products: 20,
+        inventory: 135,
+      }),
     ),
   );
 });
@@ -42,8 +48,13 @@ const SOURCE_ROWS = [
   },
 ];
 
+function seedPage(rows: Parameters<typeof buildOrderSeed>[0]) {
+  const orders = buildOrderSeed(rows).map(workbookOrder);
+  return { orders, total: orders.length, page: 0 };
+}
+
 test("renders the seeded Order Ledger as a read-only semantic table", async ({ page }) => {
-  const response = ORDER_LEDGER_CONTRACT.encodeResponse(buildOrderSeed(SOURCE_ROWS));
+  const response = ORDER_LEDGER_CONTRACT.encodeResponse(seedPage(SOURCE_ROWS));
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
     route.fulfill({ status: response.status, headers: response.headers, body: response.body }),
   );
@@ -74,7 +85,7 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   const gate = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const orders = buildOrderSeed(SOURCE_ROWS);
+  const orders = seedPage(SOURCE_ROWS);
   let ledgerReads = 0;
   let demandReads = 0;
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) => {
@@ -103,6 +114,7 @@ test("syncs once from any landing section with global progress, lazy ledger and 
     await route.fulfill(
       FETCH_ORDERS_CONTRACT.encodeResponse({
         pages: 1,
+        changed: calls === 1,
         added: calls === 1 ? 1 : 0,
         existing: calls === 1 ? 0 : 1,
         testOrders: 2,
@@ -146,6 +158,7 @@ test("syncs once from any landing section with global progress, lazy ledger and 
   await expect(status).toContainText("No new orders");
   expect(calls).toBe(2);
   await expect(page.getByRole("row")).toHaveCount(2);
+  expect(ledgerReads).toBe(2);
   await expect(page.getByText("Corrected delivery date")).toHaveCount(0);
 });
 
@@ -156,9 +169,7 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
     attempt === 2
       ? route.abort()
-      : route.fulfill(
-          ORDER_LEDGER_CONTRACT.encodeResponse(buildOrderSeed(attempt ? SOURCE_ROWS : [])),
-        ),
+      : route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(seedPage(attempt ? SOURCE_ROWS : []))),
   );
   await page.route(`**${FETCH_ORDERS_CONTRACT.path}`, (route) => {
     attempt++;
@@ -167,6 +178,7 @@ test("shows partial results, retains rows on a failed refresh and allows retry",
       : route.fulfill(
           FETCH_ORDERS_CONTRACT.encodeResponse({
             pages: 1,
+            changed: true,
             added: 1,
             existing: 0,
             testOrders: 0,
@@ -212,6 +224,7 @@ test("a failed startup sync keeps local orders available and coalesces retry cli
     await route.fulfill(
       FETCH_ORDERS_CONTRACT.encodeResponse({
         pages: 1,
+        changed: true,
         added: 0,
         existing: 1,
         testOrders: 0,
@@ -221,7 +234,7 @@ test("a failed startup sync keeps local orders available and coalesces retry cli
     );
   });
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
-    route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(buildOrderSeed(SOURCE_ROWS))),
+    route.fulfill(ORDER_LEDGER_CONTRACT.encodeResponse(seedPage(SOURCE_ROWS))),
   );
   await page.goto("/#production-list");
   const status = page.locator("#order-fetch-status");
@@ -253,6 +266,7 @@ test("waits for inventory after orders settle and refreshes Healthy Meals on a c
     return route.fulfill(
       FETCH_ORDERS_CONTRACT.encodeResponse({
         pages: 1,
+        changed: false,
         added: 0,
         existing: 0,
         testOrders: 0,
@@ -269,7 +283,7 @@ test("waits for inventory after orders settle and refreshes Healthy Meals on a c
       SYNC_CATALOG_CONTRACT.encodeResponse(
         catalog === 1
           ? { status: "cached", failure: "Squarespace HTTP 503 on page 2" }
-          : { status: "updated", products: 20, inventory: 135 },
+          : { status: "updated", mealSkusChanged: true, products: 20, inventory: 135 },
       ),
     );
   });
@@ -305,6 +319,7 @@ test("refreshes the visible ledger when sync matches an existing Workbook purcha
     await route.fulfill(
       FETCH_ORDERS_CONTRACT.encodeResponse({
         pages: 1,
+        changed: true,
         added: 0,
         existing: 1,
         testOrders: 0,
@@ -316,7 +331,7 @@ test("refreshes the visible ledger when sync matches an existing Workbook purcha
   await page.route(`**${ORDER_LEDGER_CONTRACT.path}`, (route) =>
     route.fulfill(
       ORDER_LEDGER_CONTRACT.encodeResponse(
-        buildOrderSeed(
+        seedPage(
           SOURCE_ROWS.map((row) => ({
             ...row,
             healthyMealsDeliveryDate: linked ? "2026-01-05" : null,

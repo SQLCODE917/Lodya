@@ -4,6 +4,7 @@ import {
   HEALTHY_MEALS_CONTRACT,
   deriveHealthyMeals,
   seedWorkbook,
+  workbookOrder,
   type HealthyMealRow,
   type OrderSourceRow,
   type WorkbookSeed,
@@ -55,7 +56,10 @@ async function seededRows(
     },
   );
   if (seed === undefined) throw new Error("Workbook Seed did not create Healthy Meal records.");
-  return deriveHealthyMeals({ list: () => seed.orders }, { load: () => seed.settings });
+  return deriveHealthyMeals(
+    { hasOrders: () => seed.orders.length > 0, candidates: () => seed.orders.map(workbookOrder) },
+    { load: () => seed.settings },
+  );
 }
 
 test("renders exact SKU matches on both planning date boundaries", async ({ page }) => {

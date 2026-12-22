@@ -3,7 +3,15 @@ import { FETCH_ORDERS_CONTRACT as contract } from "./order-fetch.js";
 import { encodeApiFailure, STORE_UNAVAILABLE_FAILURE } from "./network-contract.js";
 
 const request = contract.encodeRequest();
-const report = { pages: 1, added: 2, existing: 3, testOrders: 0, warnings: [], errors: ["field"] };
+const report = {
+  pages: 1,
+  changed: true,
+  added: 2,
+  existing: 3,
+  testOrders: 0,
+  warnings: [],
+  errors: ["field"],
+};
 const response = contract.encodeResponse(report);
 
 it("round trips a fetch command and complete or interrupted reports", () => {
@@ -33,6 +41,8 @@ it("rejects malformed reports and recognizes service failures", () => {
     null,
     {},
     { ...report, added: -1 },
+    { ...report, changed: false },
+    { ...report, changed: null },
     { ...report, pages: 1.1 },
     { ...report, extra: "" },
     { ...report, warnings: [false] },

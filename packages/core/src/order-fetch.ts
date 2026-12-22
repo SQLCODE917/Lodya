@@ -8,6 +8,7 @@ import {
 } from "./network-contract.js";
 
 export type OrderFetchReport = Readonly<{
+  changed: boolean;
   pages: number;
   added: number;
   existing: number;
@@ -36,7 +37,9 @@ function isReport(value: unknown): value is OrderFetchReport {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const fields = value as Record<string, unknown>;
   return (
-    Object.keys(fields).length === ("failure" in fields ? 7 : 6) &&
+    Object.keys(fields).length === ("failure" in fields ? 8 : 7) &&
+    typeof fields.changed === "boolean" &&
+    (fields.added === 0 || fields.changed) &&
     (!("failure" in fields) || (typeof fields.failure === "string" && fields.failure.length > 0)) &&
     [fields.pages, fields.added, fields.existing, fields.testOrders].every(
       (n) => typeof n === "number" && Number.isSafeInteger(n) && n >= 0,

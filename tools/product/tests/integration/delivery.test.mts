@@ -45,7 +45,7 @@ it("keeps the disputed Healthy Meal visible and excludes the one-day purchase fr
     { orderNumber: "301", freeTastingDeliveryDate: "2026-02-21" },
   ]);
   expect(
-    ledger.list().find((o) => o.orderNumber === "302")?.lines[0]?.freeTastingDeliveryDate,
+    ledger.page().orders.find((o) => o.orderNumber === "302")?.lines[0]?.freeTastingDeliveryDate,
   ).toBe("2026-02-28");
   expect(await deriveFreeTastings(ledger, filters, "2026-02-23")).toEqual([]);
 });
@@ -66,7 +66,7 @@ it("issues one warning for each disputed field and retains the original answers"
       "response 1 result[0]: lineItems[0].freeTastingDeliveryDate: conflicting answers",
     ],
   });
-  expect(new SqliteOrderLedger(db).list()[0]?.lines[0]).toMatchObject({
+  expect(new SqliteOrderLedger(db).page().orders[0]?.lines[0]).toMatchObject({
     deliveryDayNextWeek: null,
     healthyMealsDeliveryDate: null,
     freeTastingDeliveryDate: null,
@@ -100,6 +100,7 @@ it.each([
     store.completeSync(123);
     expect(await fetchOrders(store, { apiKey: source.apiKey, request }, "full")).toEqual({
       pages: 1,
+      changed: true,
       added: 1,
       existing: 0,
       testOrders: 0,

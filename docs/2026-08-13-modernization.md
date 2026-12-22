@@ -5,7 +5,7 @@
 The kitchen plans from purchases and saved, dated deliveries. The goal is to minimize unique dishes
 per service date while respecting each customer's package, restrictions and preferences.
 
-1. Orders lists Squarespace and in-person purchases. The application synchronizes orders and the product catalog on load.
+1. Orders lists Squarespace and in-person purchases. The application synchronizes orders and the product catalog on load. Persisted changes refresh affected views. Orders reads whole purchases by page and the two delivery reports request candidates for their planning week.
 2. Weekly schedule owns the editable Monday-to-Monday sheet. Find purchases, choose the recipient,
    review allowances and adjust skips here. The two Monday cells across adjacent weeks represent the same date.
 3. **Plan** uses the selected week and its saved Dated Demand and opens **Customer Menus**.

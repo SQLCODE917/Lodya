@@ -1,59 +1,14 @@
-import { indexPage } from "./order-aliases.js";
-import type { AcceptedOrder, OrderSnapshot, OrderAppendPort } from "@lodya/core";
+import { indexPage, registerOrderSearch } from "./order-aliases.js";
+import type { AcceptedOrder, OrderAppendPort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 import { createPurchaseWriter } from "./purchase-writer.js";
 import { upgradePurchases } from "./purchase-upgrade.js";
 
-export function createOrderWriter(database: DatabaseSync) {
-  const insertOrder = database.prepare(`
-    INSERT INTO orders (
-      order_number, first_source_row, customer_email, first_name, last_name,
-      billing_address, shipping_address, phone, created_on
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  const insertOrderLine = database.prepare(`
-    INSERT INTO order_lines (
-      source_row, order_number, quantity, product_name, sku,
-      free_tasting_delivery_date, delivery_day_next_week,
-      healthy_meals_delivery_date, recurring_delivery_address,
-      recurring_customer_name, healthy_meals_note, free_tasting_due_date
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-  return (order: OrderSnapshot) => {
-    insertOrder.run(
-      order.orderNumber,
-      order.firstSourceRow,
-      order.customerEmail,
-      order.firstName,
-      order.lastName,
-      order.billingAddress,
-      order.shippingAddress,
-      order.phone,
-      order.createdOn,
-    );
-    for (const line of order.lines) {
-      insertOrderLine.run(
-        line.sourceRow,
-        order.orderNumber,
-        line.quantity,
-        line.productName,
-        line.sku,
-        line.freeTastingDeliveryDate,
-        line.deliveryDayNextWeek,
-        line.healthyMealsDeliveryDate,
-        line.recurringDeliveryAddress,
-        line.recurringCustomerName,
-        line.healthyMealsNote,
-        line.freeTastingDueDate,
-      );
-    }
-  };
-}
-
 export class SqliteOrderIntake implements OrderAppendPort {
   private readonly writeOrder;
   constructor(private readonly database: DatabaseSync) {
+    registerOrderSearch(database);
     this.writeOrder = createPurchaseWriter(database, "append");
   }
 
@@ -62,21 +17,22 @@ export class SqliteOrderIntake implements OrderAppendPort {
     return row ? Number(row.through_ms) : null;
   }
 
-  completeSync(through: number, timeZone?: string): void {
-    upgradePurchases(this.database, timeZone);
+  completeSync(through: number, timeZone?: string): boolean {
+    const changed = upgradePurchases(this.database, timeZone);
     this.database
       .prepare(`
       INSERT INTO squarespace_sync (id, through_ms) VALUES (1, ?)
       ON CONFLICT(id) DO UPDATE SET through_ms = MAX(through_ms, excluded.through_ms)
     `)
       .run(through);
+    return changed;
   }
 
-  archive(body: string): number {
+  archive(body: string) {
     const exact = this.database
       .prepare("SELECT id FROM squarespace_responses WHERE body = ?")
       .get(body);
-    if (exact) return Number(exact.id);
+    if (exact) return { id: Number(exact.id), aliasesChanged: false };
     return this.transaction(() => {
       const stored = this.database
         .prepare(`
@@ -90,13 +46,12 @@ export class SqliteOrderIntake implements OrderAppendPort {
           ORDER BY id LIMIT 1
         `)
         .get({ body });
-      if (stored) return Number(stored.id);
+      if (stored) return { id: Number(stored.id), aliasesChanged: false };
       const id = Number(
         this.database.prepare("INSERT INTO squarespace_responses (body) VALUES (?)").run(body)
           .lastInsertRowid,
       );
-      indexPage(this.database, body);
-      return id;
+      return { id, aliasesChanged: indexPage(this.database, body) };
     });
   }
 

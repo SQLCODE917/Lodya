@@ -227,8 +227,9 @@ A failed catalog sync leaves the prior snapshot available. Before the first succ
 Healthy Meals identifies missing catalog data. Orders and Free Tastings work independently.
 Open **Orders** to see the ledger.
 If a sync fails or rejects purchases, check the message and use **Retry sync**.
-Orders, Weekly schedule, Healthy Meals and Free Tastings refresh when sync returns new or existing purchases.
-This includes the first store match for an existing Workbook purchase.
+Orders, Weekly schedule, Healthy Meals and Free Tastings refresh when sync adds a purchase, changes searchable names or updates a Workbook match.
+Rechecking unchanged orders leaves those views in place. The first catalog and later changes to the Meal Order SKU set refresh Healthy Meals.
+Stock changes still update the saved catalog. A lost response prompts a refresh because an import may have finished.
 
 The first order sync reads all pages.
 Later loads request purchases modified since the last successful sync with a five-minute overlap.
@@ -321,7 +322,7 @@ Reusing the same receipt number returns `existing` and preserves the original pu
 After a command-line import, reload the application and open Orders.
 The read-only ledger lists Workbook rows first and appends new Order Lines in import order.
 Search by order number, purchaser, shipping contact or recipient. Later names on the same purchase can also match.
-Search covers all pages. Each page shows up to 50 whole orders, including every line of a matching purchase.
+Search covers all pages. Lodya reads up to 50 whole orders at a time from SQLite and keeps all lines of a matching purchase together.
 Open **Details** on a line to check the source of its address and compare any disputed answers.
 Confirm conflicting instructions with the purchaser before arranging delivery.
 Searching and reviewing leave saved deliveries unchanged.

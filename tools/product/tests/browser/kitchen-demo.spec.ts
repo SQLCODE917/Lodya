@@ -267,7 +267,7 @@ test("a delayed real pre-sync ledger cannot replace a refreshed gift or close it
       `**${ORDER_LEDGER_CONTRACT.path}`,
       async (route) => {
         const response = await route.fetch();
-        expect(await response.json()).toEqual([]);
+        expect(await response.json()).toEqual({ orders: [], page: 0, total: 0 });
         allowSync();
         await held;
         await route.fulfill({ response });
@@ -314,6 +314,57 @@ test("a delayed real pre-sync ledger cannot replace a refreshed gift or close it
     } finally {
       release();
       allowSync();
+    }
+  });
+});
+
+test("a held search reply cannot replace a newer successful search", async ({ page }) => {
+  await session("SIGINT", async (url) => {
+    await page.goto(url);
+    const rows = page.locator("#orders tbody tr");
+    await expect(rows).toHaveCount(19);
+    const search = page.locator("#orders").getByRole("searchbox");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let ready!: () => void;
+    const held = new Promise<void>((resolve) => {
+      ready = resolve;
+    });
+    await page.route(
+      `**${ORDER_LEDGER_CONTRACT.path}`,
+      async (route) => {
+        const response = await route.fetch();
+        expect(
+          (await response.json()).orders.map((order: { orderNumber: string }) => order.orderNumber),
+        ).toEqual(["201"]);
+        ready();
+        await gate;
+        await route.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    try {
+      await search.fill("201");
+      await held;
+      await search.fill("403");
+      await expect(rows.first()).toContainText("Nova Fern");
+      const late = page.waitForResponse(
+        (r) => new URL(r.url()).pathname === ORDER_LEDGER_CONTRACT.path,
+      );
+      release();
+      await (await late).finished();
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+      await expect(rows.last()).toContainText("Vale Birch");
+      await expect(search).toHaveValue("403");
+    } finally {
+      release();
     }
   });
 });

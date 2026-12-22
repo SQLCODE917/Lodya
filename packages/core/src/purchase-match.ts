@@ -1,18 +1,15 @@
-import type { Order } from "./order-ledger.js";
+import type { OrderSnapshot, OrderLine } from "./order.js";
 import { validOrderTime, type AcceptedOrder, type StorePurchase } from "./order-intake.js";
 
 export type StoredPurchase = Pick<
-  Order,
+  OrderSnapshot,
   "orderNumber" | "createdOn" | "customerEmail" | "firstSourceRow"
 > &
   Readonly<{
     origin: "squarespace" | "workbook";
     externalId: string | null;
     responseId: number | null;
-    lines: readonly Pick<
-      Order["lines"][number],
-      "sourceRow" | "quantity" | "productName" | "sku"
-    >[];
+    lines: readonly Pick<OrderLine, "sourceRow" | "quantity" | "productName" | "sku">[];
   }>;
 
 export type ArchivedPurchase = Readonly<{
@@ -35,7 +32,7 @@ type Match =
       sourceRows: readonly number[];
     }>;
 
-function product(line: Pick<Order["lines"][number], "quantity" | "productName" | "sku">) {
+function product(line: Pick<OrderLine, "quantity" | "productName" | "sku">) {
   return JSON.stringify([line.sku, line.productName, line.quantity]);
 }
 

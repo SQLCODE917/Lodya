@@ -4,7 +4,15 @@ import { renderFetchDetails } from "./view.js";
 
 it("distinguishes pending, missing credentials, no changes and interrupted imports", () => {
   const state = { ledgerFailed: false } as const;
-  const report = { added: 0, existing: 3, pages: 1, testOrders: 1, errors: [], warnings: [] };
+  const report = {
+    changed: false,
+    added: 0,
+    existing: 3,
+    pages: 1,
+    testOrders: 1,
+    errors: [],
+    warnings: [],
+  };
   expect(projectSync({ ...state, intake: "pending" })).toMatchObject({
     retry: false,
     pending: true,
@@ -13,7 +21,10 @@ it("distinguishes pending, missing credentials, no changes and interrupted impor
     projectSync({
       ...state,
       ledgerFailed: result === null,
-      intake: { report: result, catalog: { status: "updated", products: 4, inventory: 12 } },
+      intake: {
+        report: result,
+        catalog: { status: "updated", mealSkusChanged: true, products: 4, inventory: 12 },
+      },
     });
   expect(project(report).message).toBe(
     "Squarespace · No new orders · 3 already saved · 1 test order skipped · 4 products · 12 inventory records",
@@ -29,7 +40,15 @@ it("distinguishes pending, missing credentials, no changes and interrupted impor
 });
 
 it("distinguishes cached products, absent data, missing keys and a lost response", () => {
-  const report = { added: 0, existing: 0, pages: 1, testOrders: 0, errors: [], warnings: [] };
+  const report = {
+    changed: false,
+    added: 0,
+    existing: 0,
+    pages: 1,
+    testOrders: 0,
+    errors: [],
+    warnings: [],
+  };
   for (const [catalog, message] of [
     [{ status: "cached", failure: "offline" }, "Using saved products and inventory"],
     [{ status: "unavailable", failure: "offline" }, "No saved catalog"],

@@ -35,7 +35,7 @@ The primary flow is:
 
 ### Core
 
-- CO-01: Core must derive Free Tasting Rows from the Order Ledger and Planning Filters Ports.
+- CO-01: Core must derive Free Tasting Rows from the Order Report and Planning Filters Ports.
 - CO-02: Core must use the first `freeTastingSkus` value as the Active Free Tasting SKU.
 - CO-03: Core must return an empty list when `freeTastingSkus` is empty.
 - CO-04: Core must select an Order Line when its exact SKU equals the Active Free Tasting SKU.
@@ -94,7 +94,7 @@ The primary flow is:
 
 Core owns selection, projection, and ordering.
 
-Backend composes the existing Order Ledger and Planning Filters Ports.
+SQLite narrows candidate purchases by tasting date and the active free SKU. Core checks eligible lines on those purchases independently of the open ledger page.
 
 Frontend owns semantic rendering.
 
@@ -166,7 +166,7 @@ Core uses the selected Order Line for address, delivery, quantity, product, and 
 ## Reference Implementations
 
 - Derived view and contract: follow `packages/core/src/healthy-meals.ts`.
-- Order projection: follow `packages/core/src/order-ledger.ts`.
+- Order projection: follow `packages/core/src/order-review.ts`.
 - Read-only table: follow `apps/frontend/src/features/healthy-meals/view.ts`.
 
 ## Constraints and Halt Conditions

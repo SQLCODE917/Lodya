@@ -9,9 +9,9 @@ import { squarespaceOrder } from "./squarespace-order.js";
 const endpoint = "https://api.squarespace.com/1.0/commerce/orders";
 
 type Archive = {
-  archive(body: string): number;
+  archive(body: string): { id: number; aliasesChanged: boolean };
   lastSync(): number | null;
-  completeSync(through: number, timeZone?: string): void;
+  completeSync(through: number, timeZone?: string): boolean;
 };
 
 const OVERLAP_MS = 5 * 60 * 1000;
@@ -27,6 +27,7 @@ function firstPage(previous: number | null, through: number): URL {
 
 function emptyReport() {
   return {
+    changed: false,
     pages: 0,
     added: 0,
     existing: 0,
@@ -49,8 +50,8 @@ export async function fetchOrders(
     await fetchPages(store, options, report, start, writes);
     if (report.errors.length === 0) {
       const complete = () => store.completeSync(through, options.timeZone);
-      if (writes) await writes.enqueue(complete);
-      else complete();
+      const linked = writes ? await writes.enqueue(complete) : complete();
+      report.changed ||= linked;
     }
     return report;
   } catch (error) {
@@ -82,6 +83,7 @@ async function fetchPages(
         if (result.outcome === "conflict") throw new OrderInputError("identity conflict");
         report[result.outcome]++;
         if (result.outcome === "added") {
+          report.changed = true;
           for (const warning of mapped.warnings)
             report.warnings.push(`response ${responseId} result[${index}]: ${warning}`);
         }
@@ -94,7 +96,11 @@ async function fetchPages(
   }
 
   await squarespacePages(start, options, (body) => {
-    const save = () => importPage(store.archive(body), body);
+    const save = () => {
+      const archived = store.archive(body);
+      report.changed ||= archived.aliasesChanged;
+      return importPage(archived.id, body);
+    };
     return writes ? writes.enqueue(save) : save();
   });
 }

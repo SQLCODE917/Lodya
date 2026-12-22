@@ -1,9 +1,13 @@
-import type { Dispute } from "./order-review.js";
 import type { resolveDelivery, resolveDestination } from "./delivery.js";
 import { validCalendarDate } from "./calendar-date.js";
-import { invalidOrderLineField, type Order, type OrderLine } from "./order-ledger.js";
+import {
+  invalidOrderLineField,
+  type Dispute,
+  type OrderSnapshot,
+  type OrderLine,
+} from "./order.js";
 
-type Contact = Readonly<{
+type AddressContact = Readonly<{
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
@@ -42,8 +46,8 @@ type Purchase<Origin, LineSource> = Readonly<{
   origin: Origin;
   orderNumber: string;
   createdOn: string;
-  purchaser: Contact & Readonly<{ email: string | null }>;
-  shipping: Contact | null;
+  purchaser: AddressContact & Readonly<{ email: string | null }>;
+  shipping: AddressContact | null;
   lines: readonly (PurchasedLine & Readonly<LineSource>)[];
 }>;
 
@@ -54,7 +58,7 @@ export type StorePurchase = Purchase<
 export type IncomingOrder =
   | Purchase<Readonly<{ kind: "manual" }>, { provider: null; delivery: null }>
   | StorePurchase;
-type Summary = Pick<Order, "firstName" | "lastName" | "phone">;
+type Summary = Pick<OrderSnapshot, "firstName" | "lastName" | "phone">;
 export type AcceptedOrder<T extends IncomingOrder = IncomingOrder> = T & {
   readonly summary: Summary;
 };
@@ -65,7 +69,7 @@ export interface OrderAppendPort {
 
 // Choose one person before reading any summary fields.
 function orderSummary(order: IncomingOrder): Summary {
-  let contact: Contact = order.purchaser;
+  let contact: AddressContact = order.purchaser;
   if (order.origin.kind === "squarespace") {
     for (const { recipient } of order.lines) {
       if (!recipient?.name) continue;

@@ -77,7 +77,10 @@ export function catalogMealSkus(snapshot: unknown) {
 
 export async function syncCatalog(
   options: SquarespaceOptions,
-  store: { replace(snapshot: string): Promise<void>; hasSnapshot(): boolean },
+  store: {
+    replace(snapshot: string, skus: readonly string[]): Promise<boolean> | boolean;
+    hasSnapshot(): boolean;
+  },
 ): Promise<CatalogSyncReport> {
   try {
     const results = await Promise.allSettled([
@@ -91,9 +94,14 @@ export async function syncCatalog(
     });
     if (!storePages || !products || !inventory) throw new OrderInputError("Incomplete catalog");
     const catalog: Catalog = { storePages, products, inventory };
-    catalogMealSkus(catalog);
-    await store.replace(JSON.stringify(catalog));
-    return { status: "updated", products: products.length, inventory: inventory.length };
+    const skus = catalogMealSkus(catalog);
+    const mealSkusChanged = await store.replace(JSON.stringify(catalog), skus);
+    return {
+      status: "updated",
+      mealSkusChanged,
+      products: products.length,
+      inventory: inventory.length,
+    };
   } catch (error) {
     if (!(error instanceof OrderInputError)) throw error;
     return { status: store.hasSnapshot() ? "cached" : "unavailable", failure: error.message };

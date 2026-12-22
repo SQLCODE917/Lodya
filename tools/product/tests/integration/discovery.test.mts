@@ -81,7 +81,13 @@ it("withdraws aliases as soon as two provider identities claim an unlinked Workb
   expect(reads.exact([2])[0]?.otherNames).toContain("Name One");
   raw.id = "other-12";
   raw.formSubmission = [{ label: "名字", value: "Name Two" }];
-  await fetchOrders(store, provider({ orders: [raw] }), "full");
+  expect(await fetchOrders(store, provider({ orders: [raw] }), "full")).toMatchObject({
+    added: 0,
+    changed: true,
+  });
   expect(reads.exact([2])[0]?.otherNames).toBeUndefined();
+  expect(await fetchOrders(store, provider({ orders: [raw] }), "full")).toMatchObject({
+    changed: false,
+  });
   expect(reads.exact([2])[0]?.orderName).toBe("Recorded Buyer");
 });

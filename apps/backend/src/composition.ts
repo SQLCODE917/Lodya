@@ -58,7 +58,7 @@ export async function openLodyaApplication(
   let activeCatalog: Promise<CatalogSyncReport> | undefined;
   function refreshCatalog() {
     activeCatalog ??= syncCatalog(squarespace, {
-      replace: (snapshot) => writes.enqueue(() => catalog.replace(snapshot)),
+      replace: (snapshot, skus) => writes.enqueue(() => catalog.replace(snapshot, skus)),
       hasSnapshot: () => catalog.hasSnapshot(),
     }).finally(() => {
       activeCatalog = undefined;

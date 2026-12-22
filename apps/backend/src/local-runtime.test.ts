@@ -90,7 +90,7 @@ describe("Local Runtime", () => {
 
     const orders = await fetch(`${runtime.origin}${ORDER_LEDGER_CONTRACT.path}`);
     expect(orders.status).toBe(200);
-    expect(await orders.json()).toEqual([]);
+    expect(await orders.json()).toEqual({ orders: [], page: 0, total: 0 });
 
     for (const contract of [
       LIST_RECIPES_CONTRACT,

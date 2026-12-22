@@ -149,7 +149,7 @@ SQLite stores Orders and Order Lines in separate tables with a foreign key.
 
 The Order Ledger contract owns `GET /api/orders`.
 
-The response contains Orders with nested Order Lines and [contact, destination and review fields](2026-12-21-order-ledger-search-and-dependent-reports.md#apis--interfaces).
+The response contains a page of whole Orders with nested Order Lines and [contact, destination and review fields](2026-12-21-order-ledger-search-and-dependent-reports.md#apis--interfaces).
 
 The Order intake design owns the separate Squarespace fetch command.
 

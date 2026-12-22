@@ -51,7 +51,7 @@ it("reads all four views, confirms by exact line and keeps disputed answers off 
   using db = await openDatabase(databasePath);
   db.exec("ALTER TABLE squarespace_responses RENAME TO inaccessible");
   const ledger = new SqliteOrderLedger(db);
-  const orders = ledger.list();
+  const orders = ledger.page().orders;
   const [gift, card, first, second] = ["403", "303", "502", "503"].map((number) =>
     orders.find((o) => o.orderNumber === number),
   );
@@ -124,15 +124,18 @@ it("adds aliases on overlap without replacing original roles or linking a manual
     }),
     store,
   );
-  const original = ledger.list()[0];
+  const original = ledger.page().orders[0];
   raw.formSubmission = [
     { label: "Recipient Name", value: "  Extra   Alias " },
     { label: "Note", value: "Not a person" },
   ];
   raw.shippingAddress.firstName = "Different";
   raw.lineItems.reverse();
-  expect(await sync()).toMatchObject({ existing: 1, added: 0 });
-  const [gift, manual] = ledger.list();
+  expect(await sync()).toMatchObject({ existing: 1, added: 0, changed: true });
+  expect(await sync()).toMatchObject({ existing: 1, changed: false });
+  raw.formSubmission.push({ label: "Note", value: "Another note" });
+  expect(await sync()).toMatchObject({ existing: 1, changed: false });
+  const [gift, manual] = ledger.page().orders;
   expect(gift?.names).toContain("Extra Alias");
   expect(gift?.names).not.toContain("Not a person");
   expect(gift?.lines).toEqual(original?.lines);
@@ -168,7 +171,7 @@ it("rebuilds aliases and disputes for a B3 match atomically from the original ve
     db.exec("DROP TRIGGER stop");
   }
   using db = await openDatabase(databasePath);
-  expect(new SqliteOrderLedger(db).list()[0]?.lines[0]?.review).toHaveLength(4);
+  expect(new SqliteOrderLedger(db).page().orders[0]?.lines[0]?.review).toHaveLength(4);
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
 });
 
@@ -176,11 +179,11 @@ it("rejects corrupt delivery evidence and mismatched contact data without return
   using db = await openDatabase((await kitchen()).databasePath);
   await fetchOrders(new SqliteOrderIntake(db), provider({ orders: [exampleOrder(202)] }), "full");
   const ledger = new SqliteOrderLedger(db);
-  expect(ledger.list()[0]?.lines[0]?.review[0]).toMatchObject({ field: "weekday" });
+  expect(ledger.page().orders[0]?.lines[0]?.review[0]).toMatchObject({ field: "weekday" });
   for (const column of ["delivery_evidence", "recipient_disputes"]) {
     db.exec("SAVEPOINT malformed");
     db.prepare(`UPDATE order_lines SET ${column}=?`).run('{"private":"private@example.test"}');
-    expect(() => ledger.list()).toThrowError(
+    expect(() => ledger.page().orders).toThrowError(
       expect.objectContaining({
         code: "MALFORMED_STORED_ORDER",
         message: expect.not.stringContaining("private@example.test"),
@@ -189,7 +192,7 @@ it("rejects corrupt delivery evidence and mismatched contact data without return
     db.exec("ROLLBACK TO malformed; RELEASE malformed");
   }
   db.exec("UPDATE order_lines SET destination_source='missing'");
-  expect(() => ledger.list()).toThrowError(
+  expect(() => ledger.page().orders).toThrowError(
     expect.objectContaining({ code: "MALFORMED_STORED_ORDER" }),
   );
 });

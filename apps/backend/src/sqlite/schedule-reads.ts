@@ -1,6 +1,5 @@
 import {
   type PackageRule,
-  namesForPurchase,
   searchText,
   decideScheduleEntitlement,
   schedulePurchaseEvidence,
@@ -12,14 +11,9 @@ import {
   type ScheduleReadPort,
 } from "@lodya/core";
 import type { DatabaseSync, SQLInputValue } from "node:sqlite";
-import { ORDER_ALIASES, storedNames } from "./order-aliases.js";
+import { ORDER_NAME, registerOrderSearch } from "./order-aliases.js";
 import { mapSchedule, type ScheduleRow } from "./service-schedules.js";
 
-const ORDER_NAME = `schedule_order_names(o.first_name,o.last_name,
-  concat_ws(' ',o.purchaser_first_name,o.purchaser_last_name),
-  concat_ws(' ',o.shipping_first_name,o.shipping_last_name),${ORDER_ALIASES},
-  (SELECT json_group_array(r.recurring_customer_name ORDER BY r.source_row) FROM order_lines r
-   WHERE r.order_number=o.order_number AND r.recurring_customer_name IS NOT NULL))`;
 const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_NAME} AS order_name,
   l.sku, l.product_name, l.quantity, o.origin, s.line_id, s.customer_id,
   s.first_service_date, s.delivery_allowance, s.skipped_dates, s.revision`;
@@ -27,7 +21,7 @@ const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_
 const FROM_LEDGER = `FROM order_lines l JOIN orders o USING (order_number)
   LEFT JOIN service_schedules s ON s.line_id = l.source_row`;
 
-const MATCH = `WHERE (:search = '' OR schedule_contains(:search, ${ORDER_NAME},
+const MATCH = `WHERE (:search = '' OR purchase_contains(:search, ${ORDER_NAME},
   l.order_number, l.sku, l.product_name, CAST(l.source_row AS TEXT), s.customer_id, c.display_name))
   AND (:status = 'all' OR schedule_needs_review(o.origin, l.sku, l.quantity,
     s.line_id, s.delivery_allowance) = (:status = 'review'))`;
@@ -49,35 +43,7 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     private readonly database: DatabaseSync,
     private readonly rules: ReadonlyMap<string, PackageRule> = new Map(),
   ) {
-    database.function(
-      "schedule_order_names",
-      { deterministic: true },
-      (first, last, purchaser, shipping, aliases, recurring) =>
-        JSON.stringify(
-          namesForPurchase(
-            `${first} ${last}`,
-            storedNames(recurring),
-            String(purchaser),
-            String(shipping),
-            storedNames(aliases),
-          ),
-        ),
-    );
-    database.function("schedule_fold", { deterministic: true }, (value) =>
-      String(value ?? "").toLowerCase(),
-    );
-    database.function(
-      "schedule_contains",
-      { deterministic: true, varargs: true },
-      (search, names, ...fields) =>
-        Number(
-          [...JSON.parse(String(names)), ...fields].some((field) =>
-            String(field ?? "")
-              .toLowerCase()
-              .includes(String(search)),
-          ),
-        ),
-    );
+    registerOrderSearch(database);
     database.function(
       "schedule_needs_review",
       { deterministic: true },

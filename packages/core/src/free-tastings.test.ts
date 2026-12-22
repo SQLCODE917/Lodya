@@ -4,7 +4,8 @@ import type { EditableSettings, PlanningFiltersPort } from "./editable-settings.
 import { FREE_TASTINGS_CONTRACT, deriveFreeTastings, isFreeTastingRow } from "./free-tastings.js";
 import { ConfigurationRequiredError } from "./editable-settings.js";
 import { workbookOrder } from "./order-review.js";
-import type { OrderSnapshot as Order, OrderLedgerPort, OrderLine } from "./order-ledger.js";
+import type { OrderSnapshot as Order, OrderLine } from "./order.js";
+import type { OrderReportPort } from "./order-ledger.js";
 
 const settings: EditableSettings = {
   freeTastingSkus: ["ACTIVE", "INACTIVE"],
@@ -46,8 +47,11 @@ const order = (values: Partial<Order> = {}): Order => ({
 function ports(
   orders: readonly Order[],
   values: EditableSettings | null = settings,
-): readonly [OrderLedgerPort, PlanningFiltersPort] {
-  return [{ list: () => orders.map(workbookOrder) }, { load: () => values }];
+): readonly [OrderReportPort, PlanningFiltersPort] {
+  return [
+    { hasOrders: () => orders.length > 0, candidates: () => orders.map(workbookOrder) },
+    { load: () => values },
+  ];
 }
 
 describe("Free Tastings", () => {
@@ -124,7 +128,12 @@ describe("Free Tastings", () => {
     let settingsLoaded = false;
     await expect(
       deriveFreeTastings(
-        { list: () => [] },
+        {
+          hasOrders: () => false,
+          candidates: () => {
+            throw Error("No orders");
+          },
+        },
         {
           load: () => {
             settingsLoaded = true;
@@ -138,7 +147,10 @@ describe("Free Tastings", () => {
 
   it("requires settings when Orders exist", async () => {
     await expect(
-      deriveFreeTastings({ list: () => [workbookOrder(order())] }, { load: () => null }),
+      deriveFreeTastings(
+        { hasOrders: () => true, candidates: () => [workbookOrder(order())] },
+        { load: () => null },
+      ),
     ).rejects.toThrowError(ConfigurationRequiredError);
   });
 });

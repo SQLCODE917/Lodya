@@ -1,4 +1,4 @@
-import { createOrderWriter } from "./order-intake.js";
+import { createWorkbookOrderWriter } from "./purchase-writer.js";
 import type { RecipeSeed, RecipeSeedStore, WorkbookSeed, WorkbookSeedStore } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
@@ -120,7 +120,7 @@ export class SqliteRecipeSeedStore implements RecipeSeedStore, WorkbookSeedStore
             insertSku.run(category, position, sku);
           });
         }
-        const writeOrder = createOrderWriter(this.database);
+        const writeOrder = createWorkbookOrderWriter(this.database);
         for (const order of seed.orders) writeOrder(order);
         const insertCustomer = this.database.prepare(`
           INSERT INTO customers (

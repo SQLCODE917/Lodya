@@ -42,7 +42,7 @@ Imported calendar dates describe the workbook snapshot. Reusing them at runtime 
 - A-02: Recipe writes reset the planning result.
 - A-03: Schedule changes refresh Weekly schedule and clear the planning result across open tabs.
 - A-04: Selecting a planning week updates Customer Menus and Production List.
-- A-05: Catalog refreshes invalidate Healthy Meals. Week changes invalidate both order reports.
+- A-05: Catalog sync reports `mealSkusChanged` when the first catalog arrives or the Meal Order SKU set changes. These changes and lost responses invalidate Healthy Meals. Week changes invalidate both order reports.
 - A-06: Invalidated Views refresh when selected or when a dependency commits while they are selected.
 - A-07: Editable views defer refresh while they contain drafts, pending saves, or failures.
 - A-08: A refresh preserves active text and ignores acknowledgements from a replaced snapshot generation.

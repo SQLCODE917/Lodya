@@ -1,15 +1,22 @@
 export {
   ledgerOrder,
+  workbookOrder,
   namesForPurchase,
   purchaseNames,
   searchText,
   validDispute,
-  type OrderRoles,
-  type LedgerLine,
-  type ReviewField,
-  type Dispute,
-  type RecipientFacts,
 } from "./order-review.js";
+export type {
+  OrderRoles,
+  LedgerLine,
+  ReviewField,
+  Dispute,
+  RecipientFacts,
+  Order,
+  OrderLine,
+  OrderSourceRow,
+  OrderSnapshot,
+} from "./order.js";
 export {
   FREE_TASTINGS_CONTRACT,
   deriveFreeTastings,
@@ -52,12 +59,14 @@ export {
   isOrder,
   isOrderLine,
   listOrderLedger,
-  type Order,
+  ORDERS_PER_PAGE,
+  FIRST_ORDERS,
+  type OrderQuery,
+  type OrderPage,
   type OrderLedgerPort,
-  type OrderLine,
+  type OrderReportPort,
+  type ReportWindow,
   type OrderSeedDiagnostic,
-  type OrderSourceRow,
-  type OrderSnapshot,
 } from "./order-ledger.js";
 export {
   PLANNING_WEEK_CONTRACT,

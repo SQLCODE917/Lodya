@@ -118,12 +118,14 @@ test("production intake preserves the complete fictional store, archive links an
     try {
       assert.deepEqual(await syncCatalog(source, new SqliteCatalog(db)), {
         status: "updated",
+        mealSkusChanged: !replay,
         products: 9,
         inventory: 9,
       });
       const report = await fetchOrders(new SqliteOrderIntake(db), source, "full");
       assert.deepEqual(report, {
         pages: 4,
+        changed: !replay,
         added: replay ? 0 : 14,
         existing: replay ? 14 : 0,
         testOrders: 1,

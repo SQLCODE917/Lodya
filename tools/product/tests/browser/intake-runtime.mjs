@@ -22,6 +22,7 @@ if (scenario === "reservation") {
     source.assertExpected();
     assert.deepEqual(report, {
       pages: 1,
+      changed: true,
       added: 1,
       existing: 0,
       testOrders: 0,

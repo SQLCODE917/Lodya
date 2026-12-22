@@ -3,13 +3,16 @@ import { catalogMealSkus } from "../orders/catalog.js";
 
 export class SqliteCatalog {
   constructor(private readonly database: DatabaseSync) {}
-  replace(snapshot: string) {
+  replace(snapshot: string, skus: readonly string[]) {
+    const prior = this.mealSkus();
+    const incoming = new Set(skus);
     this.database
       .prepare(`
         INSERT INTO squarespace_catalog (id, snapshot) VALUES (1, ?)
-        ON CONFLICT(id) DO UPDATE SET snapshot = excluded.snapshot, refreshed_at = CURRENT_TIMESTAMP
+        ON CONFLICT(id) DO UPDATE SET snapshot = excluded.snapshot, refreshed_at = CURRENT_TIMESTAMP WHERE snapshot <> excluded.snapshot
       `)
       .run(snapshot);
+    return prior === null || prior.length !== incoming.size || prior.some((s) => !incoming.has(s));
   }
   hasSnapshot() {
     return (

@@ -9,6 +9,7 @@ export function mountOrderLedger(
   root: ParentNode,
   execute: NetworkExecutor,
   onRead: (ok: boolean) => void,
+  queryChanged: () => void,
 ) {
   const container = root.querySelector<HTMLElement>("#order-ledger-view");
   const search = root.querySelector<HTMLInputElement>("[data-ledger-search] input");
@@ -20,6 +21,7 @@ export function mountOrderLedger(
   if (!container || !search || !dialog || !body || !count || !previous || !next)
     throw Error("Order Ledger is missing.");
   let state = INITIAL_ORDER_LEDGER_STATE;
+  let focusPage: HTMLButtonElement | null = null;
   const showDetails = () => {
     const details = projectDetails(state);
     if (!details) {
@@ -37,7 +39,9 @@ export function mountOrderLedger(
     previous.disabled = !view.previous;
     next.disabled = !view.next;
     count.value =
-      view.range ?? `${view.rows.length} order ${view.rows.length === 1 ? "line" : "lines"}`;
+      view.phase === "loading"
+        ? "Loading orders…"
+        : (view.range ?? `${view.rows.length} order ${view.rows.length === 1 ? "line" : "lines"}`);
     if (focus)
       container
         .querySelector<HTMLElement>(`[data-open-line="${focus}"]`)
@@ -47,13 +51,16 @@ export function mountOrderLedger(
   for (const button of [previous, next])
     button.addEventListener("click", () => {
       state = reduceOrderLedger(state, { type: "page", step: Number(button.dataset.pageStep) });
+      focusPage = button;
       render();
-      if (button.disabled) (button === previous ? next : previous).focus();
+      queryChanged();
     });
   search.form?.addEventListener("submit", (e) => e.preventDefault());
   search.addEventListener("input", () => {
     state = reduceOrderLedger(state, { type: "search", value: search.value });
+    focusPage = null;
     render();
+    queryChanged();
   });
   container.addEventListener("click", (event) => {
     const line = event.target instanceof HTMLElement ? event.target.dataset.openLine : null;
@@ -73,16 +80,24 @@ export function mountOrderLedger(
     replacePending: true,
     async refresh(current: () => boolean) {
       container.setAttribute("aria-busy", "true");
-      const orders = await execute(ORDER_LEDGER_CONTRACT, undefined).catch(() => null);
+      const { search, page, selected } = state;
+      const result = await execute(ORDER_LEDGER_CONTRACT, { search, page, selected }).catch(
+        () => null,
+      );
       if (!current()) return false;
       state = reduceOrderLedger(
         state,
-        orders === null ? { type: "failed" } : { type: "loaded", orders },
+        result === null ? { type: "failed" } : { type: "loaded", result },
       );
       render();
       container.setAttribute("aria-busy", "false");
-      onRead(orders !== null);
-      return orders !== null;
+      if (focusPage && document.activeElement === document.body) {
+        const other = focusPage === next ? previous : next;
+        (focusPage.disabled ? other : focusPage).focus();
+      }
+      focusPage = null;
+      onRead(result !== null);
+      return result !== null;
     },
   };
 }

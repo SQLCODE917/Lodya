@@ -9,7 +9,8 @@ import {
   type SettingsDiagnostic,
   validateEditableSettings,
 } from "./editable-settings.js";
-import { buildOrderSeed, type Order, type OrderSourceRow } from "./order-ledger.js";
+import { buildOrderSeed } from "./order-ledger.js";
+import type { OrderSnapshot, OrderSourceRow } from "./order.js";
 import { buildCustomerSeed, type Customer, type CustomerDaysSourceRow } from "./customer-days.js";
 import {
   buildMenuPositionSeed,
@@ -21,7 +22,7 @@ import {
 export type WorkbookSeed = RecipeSeed &
   Readonly<{
     settings: EditableSettings;
-    orders: readonly Order[];
+    orders: readonly OrderSnapshot[];
     customers: readonly Customer[];
     menuPositions: readonly MenuPosition[];
   }>;

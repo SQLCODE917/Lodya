@@ -46,12 +46,16 @@ const roles = {
   issue: null,
 };
 const facts = { recipientPhone: null, recipientEmail: null, review: [] };
-const purchase = ledgerOrder(
-  order,
-  roles,
-  [facts, { ...facts, recipientPhone: "333" }, facts],
-  ["  Ada   Chan ", "ada chan"],
-);
+const normalized = {
+  ...order,
+  ...roles,
+  lines: order.lines.map((line) => ({
+    ...line,
+    ...facts,
+    recipientPhone: line.sourceRow === 3 ? "333" : null,
+  })),
+};
+const purchase = ledgerOrder(normalized, ["  Ada   Chan ", "ada chan"]);
 const filters = {
   load: () => ({
     planningDateFrom: "2026-02-09",
@@ -61,7 +65,7 @@ const filters = {
     oneDayTastingSkus: [],
   }),
 };
-const port = { list: () => [purchase] };
+const port = { hasOrders: () => true, candidates: () => [purchase] };
 it("keeps first spellings and searches every name across lines", () => {
   expect(purchase.names).toEqual([
     "Nova Fern",
@@ -99,22 +103,18 @@ it("chooses a contact per line and gives both reports the same destination", asy
   ];
   expect(await deriveHealthyMeals(port, filters)).toMatchObject(expected);
   expect(await deriveFreeTastings(port, filters)).toMatchObject(expected);
-  const single = { ...order, lines: order.lines.slice(2) };
-  expect(ledgerOrder(single, { ...roles, shipping: null }, [facts]).lines[0]?.contact?.name).toBe(
-    "Indigo Moss",
-  );
-  expect(
-    ledgerOrder(single, { ...roles, purchaser: null, shipping: null }, [facts]).lines[0]?.contact,
-  ).toBeNull();
+  const single = { ...normalized, lines: normalized.lines.slice(2) };
+  expect(ledgerOrder({ ...single, shipping: null }).lines[0]?.contact?.name).toBe("Indigo Moss");
+  expect(ledgerOrder({ ...single, purchaser: null, shipping: null }).lines[0]?.contact).toBeNull();
 });
 it("rejects extra fields and inconsistent review states across read contracts", async () => {
   const bad = { ok: false, diagnostic: { code: "INVALID_RESPONSE" } };
   const check = (value: unknown) =>
     ORDER_LEDGER_CONTRACT.parseResponse({
-      ...ORDER_LEDGER_CONTRACT.encodeResponse([]),
-      body: JSON.stringify([value]),
+      ...ORDER_LEDGER_CONTRACT.encodeResponse({ orders: [], total: 0, page: 0 }),
+      body: JSON.stringify({ orders: [value], page: 0, total: 1 }),
     });
-  expect(check(purchase)).toEqual({ ok: true, value: [purchase] });
+  expect(check(purchase)).toEqual({ ok: true, value: { orders: [purchase], total: 1, page: 0 } });
   for (const extra of [
     { providerId: "hidden" },
     { issue: "unrecognized" },

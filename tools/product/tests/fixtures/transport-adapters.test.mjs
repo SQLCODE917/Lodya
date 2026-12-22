@@ -44,7 +44,12 @@ test("an interrupted window retains purchases and resumes from the last complete
       const report = await fetchOrders(store, transport, mode);
       transport.assertExpected();
       assert.ok(
-        isDeepStrictEqual(report, { errors: [], warnings: [], ...expected }),
+        isDeepStrictEqual(report, {
+          errors: [],
+          warnings: [],
+          changed: expected.added > 0,
+          ...expected,
+        }),
         "unexpected sync report",
       );
       const trace = transport.requests.slice(offset);
@@ -154,7 +159,12 @@ test("concurrent catalog continuations assemble one complete snapshot and a fail
   t.after(() => transport.assertExpected());
   const success = await syncCatalog(transport, catalog);
   transport.assertExpected();
-  assert.deepEqual(success, { status: "updated", products: 9, inventory: 9 });
+  assert.deepEqual(success, {
+    status: "updated",
+    mealSkusChanged: true,
+    products: 9,
+    inventory: 9,
+  });
   const trace = transport.requests;
   assert.deepEqual(
     trace

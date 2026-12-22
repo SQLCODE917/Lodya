@@ -73,7 +73,10 @@
   On a disposable private copy, compare matched fields with fresh intake and every original column on unresolved rows.
   Check foreign keys and replay after a time zone change, report only counts and remove the copy.
 - Run `npx playwright test --workers=1 application-navigation.spec.ts order-ledger.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
-  Verify a new Workbook link refreshes the ledger even when sync adds zero Orders.
+  Verify a new Workbook link or alias refreshes the ledger even when sync adds zero Orders.
+  Replay unchanged pages, unrelated archived fields and stock-only changes without invalidating dependent views.
+  Verify a held search reply cannot overwrite a newer search. Check last-page lookup, unclipped multiline purchases, and rejection of malformed pages.
+  Check that unrelated purchases are never mapped for a page or planning week. Compare every page and both reports with the complete Workbook baseline.
 - Check [line review and search](2026-12-21-order-ledger-search-and-dependent-reports.md#acceptance-criteria) with raw page reads disabled after initialization.
   Hold a real pre-sync response until a newer result appears. Verify search and open line identity across refresh.
   Traverse all Workbook pages in order. Compare ledger and schedule names, report membership and saved line identities on disposable copies before and after upgrade.

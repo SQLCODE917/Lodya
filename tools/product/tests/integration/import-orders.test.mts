@@ -18,10 +18,8 @@ import { runOrderImport } from "../../../../apps/backend/src/import-orders.js";
 import { startLodyaRuntime } from "../../../../apps/backend/src/local-runtime.js";
 import { openDatabase } from "../../../../apps/backend/src/sqlite/open-database.js";
 import { SqliteOrderLedger } from "../../../../apps/backend/src/sqlite/order-ledger.js";
-import {
-  createOrderWriter,
-  SqliteOrderIntake,
-} from "../../../../apps/backend/src/sqlite/order-intake.js";
+import { createWorkbookOrderWriter } from "../../../../apps/backend/src/sqlite/purchase-writer.js";
+import { SqliteOrderIntake } from "../../../../apps/backend/src/sqlite/order-intake.js";
 
 let dir: string;
 let dbPath: string;
@@ -78,6 +76,7 @@ it("keeps 20–40 and adds only 41–45 across pages, restarts and manual receip
   expect(JSON.parse(output[0] as string)).toMatchObject({ added: 21 });
   expect(JSON.parse(output[1] as string)).toEqual({
     pages: 2,
+    changed: true,
     added: 5,
     existing: 17,
     testOrders: 1,
@@ -112,7 +111,7 @@ it("keeps 20–40 and adds only 41–45 across pages, restarts and manual receip
     db.prepare("SELECT origin,response_id FROM orders WHERE order_number='manual:20'").get(),
   ).toEqual({ origin: "manual", response_id: null });
   expect(db.prepare("PRAGMA foreign_key_check").all()).toEqual([]);
-  const records = new SqliteOrderLedger(db).list();
+  const records = new SqliteOrderLedger(db).page().orders;
   expect(records.map((o) => o.orderNumber)).toEqual([
     ...purchaseRange(20, 45).map((o) => o.orderNumber),
     "manual:20",
@@ -125,7 +124,7 @@ it("keeps 20–40 and adds only 41–45 across pages, restarts and manual receip
     expect(text).not.toMatch(
       /providerExtension|sample-store|fictional-squarespace-key|squarespace_id|response_id/,
     );
-    expect(JSON.parse(text)).toHaveLength(27);
+    expect(JSON.parse(text).orders).toHaveLength(27);
     expect(output.join("")).not.toMatch(/example.test|sample-store|fictional-squarespace-key/);
   } finally {
     await runtime.close();
@@ -134,7 +133,7 @@ it("keeps 20–40 and adds only 41–45 across pages, restarts and manual receip
 
 it("preserves seeded numbers and archives malformed responses before mapping", async () => {
   using db = await openDatabase(dbPath);
-  createOrderWriter(db)({
+  createWorkbookOrderWriter(db)({
     ...purchase,
     firstSourceRow: 44,
     customerEmail: "",
@@ -186,7 +185,9 @@ it("preserves seeded numbers and archives malformed responses before mapping", a
     body: "{bad",
   });
   expect(
-    new SqliteOrderLedger(db).list().map((o) => [o.orderNumber, o.firstSourceRow, o.firstName]),
+    new SqliteOrderLedger(db)
+      .page()
+      .orders.map((o) => [o.orderNumber, o.firstSourceRow, o.firstName]),
   ).toEqual([
     ["20", 44, "Test"],
     ["22", 45, "Ari"],
@@ -202,7 +203,7 @@ it("rolls back both lines when the second fails, retaining the original page", a
   await expect(
     fetchOrders(new SqliteOrderIntake(db), provider({ orders: [order] }), "full"),
   ).rejects.toThrow("private");
-  expect(new SqliteOrderLedger(db).list()).toEqual([]);
+  expect(new SqliteOrderLedger(db).page().orders).toEqual([]);
   expect(db.prepare("SELECT * FROM order_lines").all()).toEqual([]);
   expect(
     JSON.parse(String(db.prepare("SELECT body FROM squarespace_responses").get()?.body)).result,
@@ -234,7 +235,7 @@ it("keeps page one on rate limiting and never prints confidential error details"
     "Order import failed: Squarespace request failed on page 1",
   ]);
   using db = await openDatabase(dbPath);
-  expect(new SqliteOrderLedger(db).list()).toHaveLength(1);
+  expect(new SqliteOrderLedger(db).page().orders).toHaveLength(1);
 });
 
 it.each([
@@ -295,6 +296,7 @@ it("imports a previously rejected purchase on retry and replays without duplicat
   expect(await run(["squarespace"], source)).toBe(0);
   expect(JSON.parse(output[1] as string)).toEqual({
     pages: 1,
+    changed: true,
     added: 1,
     existing: 1,
     testOrders: 1,
@@ -320,6 +322,7 @@ it("imports a previously rejected purchase on retry and replays without duplicat
   expect(await run(["squarespace"], source)).toBe(0);
   expect(JSON.parse(output[2] as string)).toEqual({
     pages: 1,
+    changed: false,
     added: 0,
     existing: 2,
     testOrders: 1,
@@ -345,7 +348,7 @@ it("retries a full fetch with a fresh cursor and archives only changed content",
   orders[0].providerExtension.source = "changed";
   expect(await run(["squarespace"], provider({ orders, pageSize: 1 }))).toBe(0);
   using db = await openDatabase(dbPath);
-  expect(new SqliteOrderLedger(db).list().map((o) => o.orderNumber)).toEqual(["50", "51"]);
+  expect(new SqliteOrderLedger(db).page().orders.map((o) => o.orderNumber)).toEqual(["50", "51"]);
   expect(
     db
       .prepare(
@@ -391,6 +394,7 @@ it("fetches into the running ledger, reports partial results and shares an activ
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({
         pages: 1,
+        changed: true,
         added: 1,
         existing: 0,
         testOrders: 0,
@@ -402,6 +406,7 @@ it("fetches into the running ledger, reports partial results and shares an activ
     expect(source.requests).toHaveLength(2);
     expect(await (await fetch(url, command)).json()).toEqual({
       pages: 2,
+      changed: true,
       added: 1,
       existing: 1,
       testOrders: 1,
@@ -409,7 +414,10 @@ it("fetches into the running ledger, reports partial results and shares an activ
       warnings: [],
     });
     const ledger = await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path);
-    expect(await ledger.json()).toMatchObject([{ orderNumber: "20" }, { orderNumber: "21" }]);
+    expect((await ledger.json()).orders).toMatchObject([
+      { orderNumber: "20" },
+      { orderNumber: "21" },
+    ]);
   } finally {
     release();
     await runtime.close();
@@ -425,7 +433,11 @@ it("keeps the app usable without Squarespace configuration", async () => {
       failure: "SQUARESPACE_API_KEY required",
       added: 0,
     });
-    expect(await (await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path)).json()).toEqual([]);
+    expect(await (await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path)).json()).toEqual({
+      orders: [],
+      total: 0,
+      page: 0,
+    });
   } finally {
     await runtime.close();
   }

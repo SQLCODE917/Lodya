@@ -9,6 +9,7 @@ import { readSettingsSheet } from "../../../../apps/backend/dist/workbook/read-s
 import {
   FREE_TASTINGS_CONTRACT,
   buildOrderSeed,
+  workbookOrder,
   deriveFreeTastings,
 } from "../../../../packages/core/dist/index.js";
 
@@ -23,7 +24,10 @@ test("matches the private Workbook FreeTastings sheet without tracked Order valu
     readSheet(workbookPath, "FreeTastings", { trim: false }),
   ]);
   const rows = await deriveFreeTastings(
-    { list: () => buildOrderSeed(orderRows) },
+    {
+      hasOrders: () => orderRows.length > 0,
+      candidates: () => buildOrderSeed(orderRows).map(workbookOrder),
+    },
     { load: () => settings },
   );
   const expected = workbookRows.slice(1).map((row) => ({

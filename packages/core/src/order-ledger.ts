@@ -1,69 +1,26 @@
 import {
-  type LedgerOrder,
+  invalidOrderLineField,
+  type Order,
+  type OrderLine,
+  type OrderSnapshot,
   type LedgerLine,
-  workbookOrder,
+  type OrderSourceRow,
+} from "./order.js";
+import {
+  searchText,
   validLineFacts,
   validOrderFacts,
   exact,
   optionalText,
   record as isRecord,
 } from "./order-review.js";
-export type Order = LedgerOrder;
+
 import {
   contractFailure,
   parseResponseStatus,
   type ContractParseResult,
   type FirstPartyNetworkContract,
 } from "./network-contract.js";
-
-export type OrderSourceRow = Readonly<{
-  sourceRow: number;
-  orderNumber: string;
-  customerEmail: string;
-  firstName: string;
-  lastName: string;
-  billingAddress: string;
-  shippingAddress: string | null;
-  phone: string;
-  lineItemQuantity: number;
-  lineItemProductName: string;
-  lineItemSku: string;
-  freeTastingDeliveryDate: string | null;
-  deliveryDayNextWeek: string | null;
-  healthyMealsDeliveryDate: string | null;
-  createdOn: string;
-  recurringDeliveryAddress: string | null;
-  recurringCustomerName: string | null;
-  healthyMealsNote: string | null;
-  freeTastingDueDate: string | null;
-}>;
-
-export type OrderLine = Readonly<{
-  sourceRow: number;
-  quantity: number;
-  productName: string;
-  sku: string;
-  freeTastingDeliveryDate: string | null;
-  deliveryDayNextWeek: string | null;
-  healthyMealsDeliveryDate: string | null;
-  recurringDeliveryAddress: string | null;
-  recurringCustomerName: string | null;
-  healthyMealsNote: string | null;
-  freeTastingDueDate: string | null;
-}>;
-
-export type OrderSnapshot = Readonly<{
-  orderNumber: string;
-  firstSourceRow: number;
-  customerEmail: string;
-  firstName: string;
-  lastName: string;
-  billingAddress: string;
-  shippingAddress: string | null;
-  phone: string;
-  createdOn: string;
-  lines: readonly OrderLine[];
-}>;
 
 export type OrderSeedDiagnostic = Readonly<{
   severity: "error";
@@ -86,8 +43,22 @@ export class OrderSeedValidationError extends Error {
   }
 }
 
+export const ORDERS_PER_PAGE = 50;
+export type OrderQuery = Readonly<{ search: string; page: number; selected: number | null }>;
+export const FIRST_ORDERS: OrderQuery = Object.freeze({ search: "", page: 0, selected: null });
+export type OrderPage = Readonly<{ orders: readonly Order[]; total: number; page: number }>;
 export interface OrderLedgerPort {
-  list(): Promise<readonly Order[]> | readonly Order[];
+  page(query: OrderQuery): OrderPage;
+}
+export type ReportWindow = Readonly<{
+  date: "purchase" | "tasting";
+  from: string;
+  through: string;
+  skus: readonly string[];
+}>;
+export interface OrderReportPort {
+  hasOrders(): boolean;
+  candidates(window: ReportWindow): readonly Order[];
 }
 
 const SNAPSHOT_FIELDS = [
@@ -124,18 +95,12 @@ function lineFromSource(row: OrderSourceRow): OrderLine {
   };
 }
 
-export function invalidOrderLineField(line: Pick<OrderLine, "quantity" | "productName" | "sku">) {
-  if (!Number.isSafeInteger(line.quantity) || line.quantity <= 0) return "quantity";
-  if (!line.productName.trim()) return "productName";
-  if (!line.sku.trim()) return "sku";
-  return null;
-}
-
-export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly Order[] {
-  const orders = new Map<string, { order: OrderSnapshot; firstSource: OrderSourceRow }>();
+export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly OrderSnapshot[] {
+  const orders = new Map<string, Omit<OrderSnapshot, "lines"> & { lines: OrderLine[] }>();
   const sourceRowsSeen = new Set<number>();
   const diagnostics: OrderSeedDiagnostic[] = [];
-  for (const row of sourceRows) {
+  // Insertion order now defines both the purchase position and the line order.
+  for (const row of [...sourceRows].sort((a, b) => a.sourceRow - b.sourceRow)) {
     if (!Number.isInteger(row.sourceRow) || row.sourceRow < 2) {
       diagnostics.push(
         diagnostic(
@@ -181,23 +146,20 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
     const existing = orders.get(row.orderNumber);
     if (existing === undefined) {
       orders.set(row.orderNumber, {
-        firstSource: row,
-        order: {
-          orderNumber: row.orderNumber,
-          firstSourceRow: row.sourceRow,
-          customerEmail: row.customerEmail,
-          firstName: row.firstName,
-          lastName: row.lastName,
-          billingAddress: row.billingAddress,
-          shippingAddress: row.shippingAddress,
-          phone: row.phone,
-          createdOn: row.createdOn,
-          lines: [line],
-        },
+        orderNumber: row.orderNumber,
+        firstSourceRow: row.sourceRow,
+        customerEmail: row.customerEmail,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        billingAddress: row.billingAddress,
+        shippingAddress: row.shippingAddress,
+        phone: row.phone,
+        createdOn: row.createdOn,
+        lines: [line],
       });
       continue;
     }
-    if (SNAPSHOT_FIELDS.some((field) => existing.firstSource[field] !== row[field])) {
+    if (SNAPSHOT_FIELDS.some((field) => existing[field] !== row[field])) {
       diagnostics.push(
         diagnostic(
           "ORDER_SNAPSHOT_CONFLICT",
@@ -207,25 +169,17 @@ export function buildOrderSeed(sourceRows: readonly OrderSourceRow[]): readonly 
       );
       continue;
     }
-    (existing.order.lines as OrderLine[]).push(line);
+    existing.lines.push(line);
   }
   if (diagnostics.length > 0) throw new OrderSeedValidationError(diagnostics);
-  return [...orders.values()]
-    .map(({ order }) => ({
-      ...order,
-      lines: [...order.lines].sort((a, b) => a.sourceRow - b.sourceRow),
-    }))
-    .sort((a, b) => a.firstSourceRow - b.firstSourceRow)
-    .map(workbookOrder);
+  return [...orders.values()];
 }
 
-export async function listOrderLedger(port: OrderLedgerPort): Promise<readonly Order[]> {
-  return (await port.list())
-    .map((order) => ({
-      ...order,
-      lines: [...order.lines].sort((a, b) => a.sourceRow - b.sourceRow),
-    }))
-    .sort((a, b) => a.firstSourceRow - b.firstSourceRow);
+export function listOrderLedger(
+  port: OrderLedgerPort,
+  query: OrderQuery = FIRST_ORDERS,
+): OrderPage {
+  return port.page({ ...query, search: searchText(query.search) });
 }
 
 export function isOrderLine(value: unknown): value is LedgerLine {
@@ -324,16 +278,54 @@ function parseJson(body: string): ContractParseResult<unknown> {
 const ORDER_LEDGER_PATH = "/api/orders";
 const ORDER_LEDGER_METHODS = Object.freeze(["GET", "HEAD"]);
 
-export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<void, readonly Order[]> =
+const QUERY_HEADER = "x-lodya-orders";
+function validQuery(value: unknown): value is OrderQuery {
+  return (
+    isRecord(value) &&
+    exact(value, ["search", "page", "selected"]) &&
+    typeof value.search === "string" &&
+    value.search.length <= 256 &&
+    Number.isSafeInteger(value.page) &&
+    Number(value.page) >= 0 &&
+    (value.selected === null ||
+      (Number.isSafeInteger(value.selected) && Number(value.selected) > 1))
+  );
+}
+function validPage(value: unknown): value is OrderPage {
+  if (
+    !isRecord(value) ||
+    !exact(value, ["orders", "page", "total"]) ||
+    !Number.isSafeInteger(value.total) ||
+    !Number.isSafeInteger(value.page) ||
+    !Array.isArray(value.orders)
+  )
+    return false;
+  const { orders } = value;
+  const page = Number(value.page),
+    total = Number(value.total),
+    start = page * ORDERS_PER_PAGE;
+  return (
+    page >= 0 &&
+    total >= 0 &&
+    start < Math.max(1, total) &&
+    orders.length === Math.min(ORDERS_PER_PAGE, total - start) &&
+    orders.every(isOrder) &&
+    orders.every((o, i) => (orders[i - 1]?.firstSourceRow ?? 0) < o.firstSourceRow)
+  );
+}
+export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<OrderQuery | undefined, OrderPage> =
   Object.freeze({
     method: "GET",
     path: ORDER_LEDGER_PATH,
     allowedMethods: ORDER_LEDGER_METHODS,
-    encodeRequest() {
+    encodeRequest(query = FIRST_ORDERS) {
       return {
         method: "GET",
         path: ORDER_LEDGER_PATH,
-        headers: { accept: "application/json" },
+        headers: {
+          accept: "application/json",
+          [QUERY_HEADER]: encodeURIComponent(JSON.stringify(query)),
+        },
         body: "",
       };
     },
@@ -344,7 +336,15 @@ export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<void, readonly Ord
         return contractFailure("METHOD_NOT_ALLOWED", "The Order Ledger method is invalid.");
       if (request.body.length > 0)
         return contractFailure("BODY_NOT_ALLOWED", "The Order Ledger request body must be empty.");
-      return { ok: true, value: undefined };
+      const encoded = request.headers[QUERY_HEADER];
+      if (encoded === undefined) return { ok: true, value: FIRST_ORDERS };
+      try {
+        const query: unknown = JSON.parse(decodeURIComponent(encoded));
+        if (validQuery(query)) return { ok: true, value: query };
+      } catch {
+        /* Never echo private search text in diagnostics. */
+      }
+      return contractFailure("INVALID_REQUEST", "Invalid Order Ledger search or page.");
     },
     encodeResponse(value) {
       return {
@@ -360,7 +360,7 @@ export const ORDER_LEDGER_CONTRACT: FirstPartyNetworkContract<void, readonly Ord
         return contractFailure("INVALID_RESPONSE", "The Order Ledger response is invalid.");
       const parsed = parseJson(response.body);
       if (!parsed.ok) return parsed;
-      return Array.isArray(parsed.value) && parsed.value.every(isOrder)
+      return validPage(parsed.value)
         ? { ok: true, value: parsed.value }
         : contractFailure(
             "INVALID_RESPONSE",

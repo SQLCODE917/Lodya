@@ -25,7 +25,7 @@ import {
   RUNTIME_STATUS_CONTRACT,
   deriveFreeTastings,
   deriveHealthyMeals,
-  listOrderLedger,
+  workbookOrder,
   listRecipeCatalog,
   seedWorkbook,
 } from "../../../../packages/core/dist/index.js";
@@ -154,7 +154,11 @@ try {
     planningDateTo: "2026-12-28",
   };
   const settingsPort = { load: () => activeSettings, replace: () => undefined };
-  const orderPort = { list: () => expectedSeed.orders };
+  const expectedOrders = expectedSeed.orders.map(workbookOrder);
+  const orderPort = {
+    hasOrders: () => expectedOrders.length > 0,
+    candidates: () => expectedOrders,
+  };
   runtime = await startLodyaRuntime({
     databasePath,
     today: () => "2026-12-24",
@@ -191,7 +195,14 @@ try {
   assert.deepEqual(await request(RUNTIME_STATUS_CONTRACT), RUNTIME_STATUS);
   assert.deepEqual(await request(LIST_RECIPES_CONTRACT), await listRecipeCatalog(recipePort));
   assert.equal(await request(PLANNING_WEEK_CONTRACT), activeSettings.planningDateFrom);
-  assert.deepEqual(await request(ORDER_LEDGER_CONTRACT), await listOrderLedger(orderPort));
+  const actualOrders = [];
+  for (let page = 0; actualOrders.length < expectedOrders.length; page++) {
+    const batch = await request(ORDER_LEDGER_CONTRACT, { page, search: "", selected: null });
+    assert.equal(batch.page, page);
+    assert.equal(batch.total, expectedOrders.length);
+    actualOrders.push(...batch.orders);
+  }
+  assert.deepEqual(actualOrders, expectedOrders);
   assert.deepEqual(
     await request(HEALTHY_MEALS_CONTRACT),
     await deriveHealthyMeals(orderPort, settingsPort),

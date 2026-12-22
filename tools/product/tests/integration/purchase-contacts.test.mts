@@ -116,7 +116,7 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
     })),
   });
   const ledger = new SqliteOrderLedger(db);
-  const saved = ledger.list();
+  const saved = ledger.page().orders;
   expect(saved[1]).toMatchObject({
     orderNumber: "manual:403",
     phone: "555-0100",
@@ -137,7 +137,7 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
     added: 0,
     errors: [],
   });
-  expect(ledger.list()).toEqual(saved);
+  expect(ledger.page().orders).toEqual(saved);
   expect(db.prepare("SELECT count(*) AS n FROM squarespace_responses").get()).toEqual({ n: 1 });
 });
 
@@ -158,6 +158,7 @@ it("reads both email labels and keeps distinct conflicting answers private on fi
   const intake = new Intake(db);
   expect(await fetchOrders(intake, source, "full")).toEqual({
     pages: 1,
+    changed: true,
     added: 2,
     existing: 0,
     testOrders: 0,
@@ -270,7 +271,7 @@ it("preserves namesakes, local line IDs and the confirmed Customer after reorder
     ["line-201-b", "Second Guest"],
     ["line-201-a", "First Guest"],
   ]);
-  expect(new SqliteOrderLedger(db).list()[0]).toMatchObject({
+  expect(new SqliteOrderLedger(db).page().orders[0]).toMatchObject({
     firstName: "First",
     lines: [
       { sourceRow: 2, recurringCustomerName: "First Guest" },
@@ -308,6 +309,7 @@ it.each([
     const intake = new Intake(db);
     expect(await fetchOrders(intake, { apiKey: source.apiKey, request }, "full")).toEqual({
       pages: 1,
+      changed: true,
       added: 1,
       existing: 0,
       testOrders: 0,

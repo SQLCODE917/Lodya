@@ -1,5 +1,5 @@
 import { INITIAL_ORDER_LEDGER_STATE, reduceOrderLedger } from "./controller.js";
-import { buildOrderSeed, type OrderSourceRow } from "@lodya/core";
+import { buildOrderSeed, workbookOrder, type OrderSourceRow } from "@lodya/core";
 import { describe, expect, it } from "vitest";
 
 import { projectOrderLedger, projectOrderLedgerView, projectDetails } from "./view-model.js";
@@ -28,7 +28,7 @@ const ROW: OrderSourceRow = {
 
 describe("Order Ledger View Model", () => {
   it("projects every Workbook column and optional display value", () => {
-    const orders = buildOrderSeed([ROW]);
+    const orders = buildOrderSeed([ROW]).map(workbookOrder);
     expect(projectOrderLedger(orders)).toEqual([
       expect.objectContaining({
         orderNumber: "1001",
@@ -39,17 +39,21 @@ describe("Order Ledger View Model", () => {
       }),
     ]);
     expect(
-      projectOrderLedgerView({ orders, page: 0, phase: "ready", search: "", selected: null }).phase,
+      projectOrderLedgerView({
+        orders,
+        total: 1,
+        page: 0,
+        phase: "ready",
+        search: "",
+        selected: null,
+      }).phase,
     ).toBe("ready");
   });
 });
 
 it("keeps the search and the selected Source Row after another order appears", () => {
-  const orders = buildOrderSeed([
-    ROW,
-    { ...ROW, orderNumber: "1002", sourceRow: 3, firstName: "Another" },
-  ]);
-  const state = { orders, page: 0, phase: "ready", search: "test", selected: 2 } as const;
+  const orders = buildOrderSeed([ROW]).map(workbookOrder);
+  const state = { orders, total: 1, page: 0, phase: "ready", search: "test", selected: 2 } as const;
   expect(projectOrderLedgerView(state).rows.map((row) => row.line)).toEqual([2]);
   const details = projectDetails(state);
   expect(details?.title).toContain("1001");
@@ -57,36 +61,35 @@ it("keeps the search and the selected Source Row after another order appears", (
   expect(projectDetails({ ...state, selected: 99 })).toBeNull();
 });
 
-it("pages by purchase, keeps a selected line in view on refresh and searches all pages", () => {
-  const orders = buildOrderSeed([
-    ...Array.from({ length: 50 }, (_, i) => ({
-      ...ROW,
-      sourceRow: i + 2,
-      orderNumber: String(1000 + i),
-    })),
-    { ...ROW, sourceRow: 52, orderNumber: "1049" },
-    { ...ROW, sourceRow: 53, orderNumber: "1050", firstName: "Last" },
-  ]);
-  const state = { ...INITIAL_ORDER_LEDGER_STATE, orders };
-  expect(projectOrderLedgerView(state).rows.map((row) => row.line)).toEqual(
-    Array.from({ length: 51 }, (_, i) => i + 2),
-  );
-  const last = reduceOrderLedger(state, { type: "page", step: 1 });
-  expect(projectOrderLedgerView(last).rows.map((row) => row.line)).toEqual([53]);
-  expect(reduceOrderLedger(last, { type: "page", step: 1 }).page).toBe(1);
-  expect(reduceOrderLedger(last, { type: "search", value: "Test" }).page).toBe(0);
-  expect(
-    projectOrderLedgerView(reduceOrderLedger(state, { type: "search", value: "Last" })).rows.map(
-      (row) => row.line,
-    ),
-  ).toEqual([53]);
-  const refresh = reduceOrderLedger(
-    { ...last, selected: 53 },
-    { type: "loaded", orders: [...orders.slice(50), ...orders.slice(0, 50)] },
-  );
-  expect(refresh).toMatchObject({ page: 0, selected: 53 });
-  expect(reduceOrderLedger(refresh, { type: "loaded", orders: [] })).toMatchObject({
-    page: 0,
-    selected: null,
+it("shows the returned page once, preserves an open line, and clears unrelated rows on search", () => {
+  const orders = buildOrderSeed([ROW]).map(workbookOrder);
+  const last = reduceOrderLedger(INITIAL_ORDER_LEDGER_STATE, {
+    type: "loaded",
+    result: { orders, total: 51, page: 1 },
   });
+  expect(projectOrderLedgerView(last)).toMatchObject({
+    range: "Orders 51–51 of 51",
+    previous: true,
+    next: false,
+    rows: [{ line: 2 }],
+  });
+  expect(reduceOrderLedger(last, { type: "page", step: 1 })).toBe(last);
+  expect(reduceOrderLedger(last, { type: "page", step: -1 })).toMatchObject({
+    page: 0,
+    phase: "loading",
+  });
+  expect(reduceOrderLedger(last, { type: "search", value: "Other" })).toMatchObject({
+    page: 0,
+    orders: [],
+    phase: "loading",
+  });
+  const moved = reduceOrderLedger(
+    { ...last, selected: 2 },
+    { type: "loaded", result: { orders, total: 1, page: 0 } },
+  );
+  expect(moved).toMatchObject({ page: 0, selected: 2 });
+  expect(
+    reduceOrderLedger(moved, { type: "loaded", result: { orders: [], total: 0, page: 0 } })
+      .selected,
+  ).toBeNull();
 });

@@ -4,6 +4,7 @@ import {
   FREE_TASTINGS_CONTRACT,
   deriveFreeTastings,
   seedWorkbook,
+  workbookOrder,
   type FreeTastingRow,
   type OrderSourceRow,
   type WorkbookSeed,
@@ -55,7 +56,10 @@ async function seededRows(
     },
   );
   if (seed === undefined) throw new Error("Workbook Seed did not create Free Tasting records.");
-  return deriveFreeTastings({ list: () => seed.orders }, { load: () => seed.settings });
+  return deriveFreeTastings(
+    { hasOrders: () => seed.orders.length > 0, candidates: () => seed.orders.map(workbookOrder) },
+    { load: () => seed.settings },
+  );
 }
 
 test("renders only the active SKU on both Free Tasting delivery date boundaries", async ({

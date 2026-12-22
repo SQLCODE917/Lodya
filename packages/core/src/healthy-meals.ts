@@ -9,7 +9,7 @@ import {
 } from "./order-review.js";
 import { settingsForWeek, type PlanningFiltersPort } from "./editable-settings.js";
 import { planningReport } from "./planning-report.js";
-import type { OrderLedgerPort } from "./order-ledger.js";
+import type { OrderReportPort } from "./order-ledger.js";
 
 export type HealthyMealRow = ReportLine &
   Readonly<{
@@ -20,17 +20,22 @@ export type HealthyMealRow = ReportLine &
 
 type HealthyMealsResult = readonly HealthyMealRow[] | Readonly<{ state: "catalog-required" }>;
 export async function deriveHealthyMeals(
-  orderLedger: OrderLedgerPort,
+  orderLedger: OrderReportPort,
   filters: PlanningFiltersPort,
   monday?: string,
 ): Promise<HealthyMealsResult> {
-  const orders = await orderLedger.list();
-  if (orders.length === 0) return [];
+  if (!orderLedger.hasOrders()) return [];
   const stored = await filters.load("healthy-meals");
   if (stored === null) return { state: "catalog-required" };
   const settings = settingsForWeek(stored, monday);
   const skus = new Set(settings.healthyMealSkus);
-  return orders
+  return orderLedger
+    .candidates({
+      date: "purchase",
+      skus: settings.healthyMealSkus,
+      from: settings.planningDateFrom,
+      through: settings.planningDateTo,
+    })
     .flatMap((order) => {
       const createdDate = order.createdOn.slice(0, 10);
       if (createdDate < settings.planningDateFrom || createdDate > settings.planningDateTo) {

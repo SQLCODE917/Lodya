@@ -52,6 +52,7 @@ function reconcile(db: DatabaseSync, timeZone: string) {
    ORDER BY first_source_row`)
     .all(Number(first), latest) as unknown as Omit<StoredPurchase, "lines">[];
   const manual = first ? preserveReceipts(db) : 0;
+  let changed = manual > 0;
   const counts = {
     squarespace: { orders: 0, lines: 0 },
     workbook: { orders: 0, lines: 0 },
@@ -92,10 +93,13 @@ function reconcile(db: DatabaseSync, timeZone: string) {
         claimed,
       );
       if ("issue" in match) {
+        // Missing source is already the displayed default for unlinked Workbook purchases.
+        changed ||= match.issue !== "MISSING_SOURCE";
         counts.unresolved[match.issue] = (counts.unresolved[match.issue] ?? 0) + 1;
         unresolved.run(match.issue, latest, saved.orderNumber);
         continue;
       }
+      changed = true;
       write(match.order, saved.firstSourceRow, match.sourceRows);
       claimed.add(match.order.origin.externalId);
       counts[saved.origin].orders++;
@@ -116,7 +120,7 @@ function reconcile(db: DatabaseSync, timeZone: string) {
   if (first || pending.length) {
     if (db.prepare("PRAGMA foreign_key_check").get()) throw new PurchaseUpgradeError();
   }
-  return pending.length || manual ? counts : null;
+  return { changed, counts: pending.length || manual ? counts : null };
 }
 
 export function upgradePurchases(db: DatabaseSync, timeZone = "America/New_York") {
@@ -130,5 +134,7 @@ export function upgradePurchases(db: DatabaseSync, timeZone = "America/New_York"
     if (db.isTransaction) db.exec("ROLLBACK");
     throw new PurchaseUpgradeError();
   }
-  if (summary) process.stderr.write(`${JSON.stringify({ purchaseUpgrade: summary })}\n`);
+  if (summary.counts)
+    process.stderr.write(`${JSON.stringify({ purchaseUpgrade: summary.counts })}\n`);
+  return summary.changed;
 }

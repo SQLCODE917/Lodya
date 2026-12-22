@@ -22,6 +22,7 @@ const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) =
 });
 const workflows = createWorkflowRegistry({
   catalog: ["healthy-meals"],
+  ledgerQuery: ["orders"],
   planning: ["healthy-meals", "free-tastings"],
   startup: ["orders", "week", "healthy-meals", "free-tastings"],
   remote: ["week"],
@@ -45,7 +46,10 @@ const onLedgerRead = mountSquarespaceSync(document, execute, (source) => {
   if (source === "orders") resetDraft();
   workflows.accepted(source);
 });
-workflows.register("orders", mountOrderLedger(document, execute, onLedgerRead));
+workflows.register(
+  "orders",
+  mountOrderLedger(document, execute, onLedgerRead, () => workflows.accepted("ledgerQuery")),
+);
 workflows.accepted("startup");
 mountApplicationNavigation(document, window, workflows.select);
 

@@ -87,7 +87,7 @@ Kitchen User --> Browser --> Backend <--> SQLite
 Backend imports the provider answers once.
 Core owns the read contracts, contact selection and report rules.
 SQLite supplies the purchase and its names.
-The browser presents the result and keeps search local to the open view.
+The browser keeps the search text and requests one matching page from Backend. SQLite narrows purchases by that search or the report's date and SKU criteria. Core owns report eligibility and ordering.
 Orders and Weekly schedule use [stored aliases](../apps/backend/src/sqlite/order-aliases.ts) and the same [Core name rules](../packages/core/src/order-review.ts).
 Neither reads raw pages during search.
 
@@ -103,7 +103,11 @@ Kitchen User       Browser           Backend           Core          SQLite
      |                |                 |                |<-------------|
      |                |<----------------|<---------------|              |
      | search by name |                 |                |              |
-     |--------------->|                 |                |              |
+     |--------------->| request page    |                |              |
+     |                |---------------->| query          |              |
+     |                |                 |--------------->| match names  |
+     |                |                 |                |------------->|
+     |                |<----------------|<---------------|<-------------|
      |<---------------| matching lines  |                |              |
      | open one line  |                 |                |              |
      |--------------->|                 |                |              |
@@ -114,6 +118,10 @@ Weekly schedule continues to send its search to Backend.
 The reports continue to request the selected planning week.
 
 ## Data Model
+
+[Order records](../packages/core/src/order.ts) share the purchase and line fields used by both intake adapters.
+The Workbook Seed writes an Order snapshot without generating contacts or display fields.
+SQLite attaches each line's recipient facts to that same line. Core projects the read-only Order from those records.
 
 The [purchase schema](../apps/backend/src/sqlite/migrations.ts) already stores roles and provider references.
 It also stores weekday and tasting answers, disputed addresses and unresolved purchase reasons.
@@ -137,6 +145,9 @@ Preserve B3 matches, unresolved reasons, manual receipts and schedule revisions.
 Update the existing [ledger](2026-09-28-workbook-order-ledger.md),
 [Healthy Meals](2026-09-28-healthy-meals.md) and [Free Tastings](2026-09-28-free-tastings.md) contracts together.
 Keep the existing routes and planning week inputs.
+The ledger reads a zero-based page, search string and optional selected Source Row in the URI-encoded JSON header `x-lodya-orders`. Without a header it opens the first page.
+Return `orders`, `page` and `total` with up to 50 whole purchases. Clamp to the last available page and follow a selected line that still matches.
+A new search supersedes pending reads. Never display an earlier result as a match for different search text.
 Core owns the following response fields.
 
 | View | Information for the browser |

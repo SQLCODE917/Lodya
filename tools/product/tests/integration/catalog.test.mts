@@ -115,7 +115,12 @@ it("uses the stored catalog after restart, ignoring workbook filters and retaini
       body: request.body,
     });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "updated", products: 9, inventory: 9 });
+    expect(await response.json()).toEqual({
+      status: "updated",
+      mealSkusChanged: true,
+      products: 9,
+      inventory: 9,
+    });
   } finally {
     await first.close();
   }
@@ -218,7 +223,10 @@ it.each([
   };
   const report = await syncCatalog(
     { apiKey: source.apiKey, request },
-    { hasSnapshot: () => store.hasSnapshot(), replace: async (data) => store.replace(data) },
+    {
+      hasSnapshot: () => store.hasSnapshot(),
+      replace: async (data, skus) => store.replace(data, skus),
+    },
   );
   expect(report).toEqual({ status: "unavailable", failure });
   expect(store.hasSnapshot()).toBe(false);
@@ -229,7 +237,7 @@ it("keeps the published snapshot on a forbidden continuation and accepts a later
   const catalog = new SqliteCatalog(db);
   const store = {
     hasSnapshot: () => catalog.hasSnapshot(),
-    replace: async (data: string) => catalog.replace(data),
+    replace: async (data: string, skus: readonly string[]) => catalog.replace(data, skus),
   };
   const source = provider({ pageSize: 3 });
   const saved = () => db.prepare("SELECT snapshot FROM squarespace_catalog").all();
@@ -248,6 +256,42 @@ it("keeps the published snapshot on a forbidden continuation and accepts a later
     failure: "Squarespace inventory HTTP 403 on page 2",
   });
   expect(saved()).toEqual(before);
-  expect(await syncCatalog(source, store)).toMatchObject({ status: "updated" });
+  expect(await syncCatalog(source, store)).toMatchObject({
+    status: "updated",
+    mealSkusChanged: false,
+  });
   expect(saved()).toEqual(before);
+});
+
+it("persists stock changes without refreshing menus until the eligible SKU set changes", async () => {
+  using db = await openDatabase((await kitchen()).databasePath);
+  const catalog = new SqliteCatalog(db);
+  const source = provider();
+  expect(await syncCatalog(source, catalog)).toMatchObject({ mealSkusChanged: true });
+  const saved = () =>
+    String(db.prepare("SELECT snapshot FROM squarespace_catalog").get()?.snapshot);
+  const before = saved();
+  const request: typeof fetch = async (input, init) => {
+    const response = await source.request(input, init);
+    const data = await response.json();
+    if (data.inventory) for (const item of data.inventory) item.quantity += 1;
+    if (data.products && addSku) {
+      const product = data.products.find((p: { variants: { sku: string }[] }) =>
+        p.variants.some((v) => v.sku === "PHYSICAL-1"),
+      );
+      if (product)
+        product.variants.push({ ...product.variants[0], id: "new-test-variant", sku: "EXTRA" });
+    }
+    return Response.json(data);
+  };
+  let addSku = false;
+  expect(await syncCatalog({ ...source, request }, catalog)).toMatchObject({
+    mealSkusChanged: false,
+  });
+  expect(saved() !== before).toBe(true);
+  addSku = true;
+  expect(await syncCatalog({ ...source, request }, catalog)).toMatchObject({
+    mealSkusChanged: true,
+  });
+  expect(catalog.mealSkus()).toContain("EXTRA");
 });

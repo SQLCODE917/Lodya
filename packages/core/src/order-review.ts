@@ -1,38 +1,16 @@
-import type { OrderLine, OrderSnapshot } from "./order-ledger.js";
-import type { MatchFailure } from "./purchase-match.js";
+import {
+  reviewFields as fields,
+  type Order,
+  type OrderLine,
+  type OrderSnapshot,
+  type LedgerLine,
+  type OrderRoles,
+  type RecipientFacts,
+  type Dispute,
+  type Contact,
+  type Destination,
+} from "./order.js";
 import { resolveDestination } from "./delivery.js";
-
-type Person = Readonly<{ name: string | null; phone: string | null }>;
-type Contact = Person & Readonly<{ role: "recipient" | "shipping" | "purchaser" | "recorded" }>;
-export type OrderRoles = Readonly<{
-  purchaser: Person | null;
-  shipping: Person | null;
-  paymentState: string | null;
-  fulfillmentStatus: string | null;
-  issue: MatchFailure | null;
-}>;
-const fields = ["name", "email", "phone", "address", "weekday", "tasting"] as const;
-export type ReviewField = (typeof fields)[number];
-export type Dispute = Readonly<{
-  field: ReviewField;
-  answers: readonly Readonly<{ source: "line" | "checkout"; label: string; text: string }>[];
-}>;
-export type RecipientFacts = Readonly<{
-  recipientPhone: string | null;
-  recipientEmail: string | null;
-  review: readonly Dispute[];
-}>;
-type Destination = Readonly<{
-  source: "line" | "shipping" | "missing" | "review";
-  address: string | null;
-}>;
-export type LedgerLine = OrderLine &
-  RecipientFacts &
-  Readonly<{ contact: Contact | null; destination: Destination }>;
-export type LedgerOrder = Omit<OrderSnapshot, "lines"> &
-  OrderRoles &
-  Readonly<{ names: readonly string[]; lines: readonly LedgerLine[] }>;
-
 const trimmed = (text: string) => text.trim().replace(/\s+/g, " ");
 export const searchText = (text: string) => trimmed(text).toLowerCase();
 export function purchaseNames(values: readonly (string | null)[]) {
@@ -79,47 +57,43 @@ function destination(line: OrderLine & RecipientFacts, shipping: string | null):
 }
 
 export function ledgerOrder(
-  snapshot: OrderSnapshot,
-  roles: OrderRoles,
-  recipients: readonly RecipientFacts[],
+  order: OrderSnapshot<OrderLine & RecipientFacts> & OrderRoles,
   aliases: readonly string[] = [],
-): LedgerOrder {
-  const order = { ...snapshot, ...roles };
+): Order {
   const names = namesForPurchase(
     `${order.firstName} ${order.lastName}`,
-    order.lines.map((l) => l.recurringCustomerName),
-    roles.purchaser?.name ?? null,
-    roles.shipping?.name ?? null,
+    order.lines.map((line) => line.recurringCustomerName),
+    order.purchaser?.name ?? null,
+    order.shipping?.name ?? null,
     aliases,
   );
-  const lines = order.lines.map((item, i) => {
-    const facts = recipients[i];
-    if (!facts) throw Error("Missing Order Line facts");
-    const line = { ...item, ...facts };
-    return {
-      ...line,
-      contact: chooseContact(order, line),
-      destination: destination(line, order.shippingAddress),
-    };
-  });
+  const lines = order.lines.map((line) => ({
+    ...line,
+    contact: chooseContact(order, line),
+    destination: destination(line, order.shippingAddress),
+  }));
   return { ...order, names, lines };
 }
 
-export function workbookOrder(snapshot: OrderSnapshot): LedgerOrder {
-  return ledgerOrder(
-    snapshot,
-    {
-      purchaser: null,
-      shipping: null,
-      paymentState: null,
-      fulfillmentStatus: null,
-      issue: "MISSING_SOURCE",
-    },
-    snapshot.lines.map(() => ({ recipientPhone: null, recipientEmail: null, review: [] })),
-  );
+// Project an unmatched Workbook snapshot for parity checks without enriching the seed itself.
+export function workbookOrder(snapshot: OrderSnapshot): Order {
+  return ledgerOrder({
+    ...snapshot,
+    purchaser: null,
+    shipping: null,
+    paymentState: null,
+    fulfillmentStatus: null,
+    issue: "MISSING_SOURCE",
+    lines: snapshot.lines.map((line) => ({
+      ...line,
+      recipientPhone: null,
+      recipientEmail: null,
+      review: [],
+    })),
+  });
 }
 
-export function reportLine(order: LedgerOrder, line: LedgerLine) {
+export function reportLine(order: Order, line: LedgerLine) {
   const { contact, destination, sourceRow } = line;
   const [firstName = "", ...last] = (contact?.name ?? "").trim().split(/\s+/);
   return {
@@ -149,7 +123,7 @@ const validPerson = (p: unknown) =>
   p === null ||
   (record(p) && exact(p, ["name", "phone"]) && optionalText(p.name) && optionalText(p.phone));
 const roles = ["recipient", "shipping", "purchaser", "recorded", null];
-const issues: readonly (MatchFailure | null)[] = [
+const issues: readonly OrderRoles["issue"][] = [
   null,
   "MISSING_SOURCE",
   "INVALID_SOURCE",
@@ -233,7 +207,7 @@ export function validOrderFacts(value: Record<string, unknown>) {
     !issues.some((i) => value.issue === i)
   )
     return false;
-  const order = value as LedgerOrder;
+  const order = value as Order;
   return order.lines.every((line) => {
     const c = chooseContact(order, line);
     const d = destination(line, order.shippingAddress);

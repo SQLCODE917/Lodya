@@ -10,7 +10,7 @@ import { expect, it, vi } from "vitest";
 import {
   runMigrations,
   CATALOG_SCHEMA_VERSION,
-  PURCHASE_SCHEMA_VERSION,
+  REPORT_WINDOW_SCHEMA_VERSION,
 } from "../../../../apps/backend/src/sqlite/migrations.js";
 import { openDatabase } from "../../../../apps/backend/src/sqlite/open-database.js";
 import { SqliteCustomerDays } from "../../../../apps/backend/src/sqlite/customer-days.js";
@@ -287,15 +287,15 @@ it("rolls back every match and the marker after a later write fails, closes and 
     }
     const runtime = await startLodyaRuntime(settings);
     try {
-      expect(await (await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path)).json()).toMatchObject(
-        [
-          {
-            orderNumber: "202",
-            lines: [{ healthyMealsDeliveryDate: null }, { healthyMealsDeliveryDate: "2026-02-16" }],
-          },
-          { orderNumber: "403", firstName: "Nova", phone: "" },
-        ],
-      );
+      expect(
+        (await (await fetch(runtime.origin + ORDER_LEDGER_CONTRACT.path)).json()).orders,
+      ).toMatchObject([
+        {
+          orderNumber: "202",
+          lines: [{ healthyMealsDeliveryDate: null }, { healthyMealsDeliveryDate: "2026-02-16" }],
+        },
+        { orderNumber: "403", firstName: "Nova", phone: "" },
+      ]);
     } finally {
       await runtime.close();
     }
@@ -436,7 +436,7 @@ it.each(["restart", "sync"])(
       else
         expect(
           await fetchOrders(new SqliteOrderIntake(db), provider({ orders: [raw] }), "incremental"),
-        ).toMatchObject({ added: 0, existing: 1 });
+        ).toMatchObject({ added: 0, existing: 1, changed: true });
     }
     using db = await openDatabase(databasePath);
     expect(
@@ -447,12 +447,12 @@ it.each(["restart", "sync"])(
     raw.lineItems.reverse();
     expect(
       await fetchOrders(new SqliteOrderIntake(db), provider({ orders: [raw] }), "full"),
-    ).toMatchObject({ existing: 1, added: 0 });
+    ).toMatchObject({ existing: 1, added: 0, changed: false });
     expect(snapshot(db).slice(0, 2)).toEqual(before);
   },
 );
 
-it.each(Array.from({ length: PURCHASE_SCHEMA_VERSION + 1 }, (_, i) => i))(
+it.each(Array.from({ length: REPORT_WINDOW_SCHEMA_VERSION + 1 }, (_, i) => i))(
   "upgrades schema version %i, checks foreign keys and reopens without a second pass",
   async (version) => {
     const { databasePath } = await kitchen();

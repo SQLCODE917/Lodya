@@ -23,7 +23,7 @@ export function healthyMealSkus(
 }
 
 export type CatalogSyncReport =
-  | Readonly<{ status: "updated"; products: number; inventory: number }>
+  | Readonly<{ status: "updated"; mealSkusChanged: boolean; products: number; inventory: number }>
   | Readonly<{ status: "cached" | "unavailable"; failure: string }>;
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -38,7 +38,8 @@ export const SYNC_CATALOG_CONTRACT = jsonExchange(
     if (!record(value)) return false;
     if (value.status === "updated")
       return (
-        Object.keys(value).length === 3 &&
+        Object.keys(value).length === 4 &&
+        typeof value.mealSkusChanged === "boolean" &&
         [value.products, value.inventory].every(
           (count) => typeof count === "number" && Number.isSafeInteger(count) && count >= 0,
         )
