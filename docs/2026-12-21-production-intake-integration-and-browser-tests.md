@@ -79,7 +79,7 @@ Production packages remain independent of repository tooling.
 
 A5 replaces test inputs and exercises existing behavior.
 B1 and B2 own changes to contact roles and delivery decisions.
-[A6](2026-12-21-realistic-local-kitchen-demo.md) covers the planned interactive demo.
+[A6](2026-12-21-realistic-local-kitchen-demo.md) covers the interactive demo.
 
 ## Key Interactions
 

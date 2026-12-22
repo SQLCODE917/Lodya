@@ -1,7 +1,7 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — A1 through A5 are implemented.
-[A6 · Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) is ready for review.
+**Status** — Epic A is complete (21 of 42 points).
+[B1 · Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
 The package plans ten TDDs with an initial estimate of **42 story points**.
 Review and implement one TDD at a time.
@@ -11,7 +11,7 @@ Review and implement one TDD at a time.
 As a Kitchen User, I can find an Order by any person named on it.
 I can distinguish the purchaser from each recipient and see where each delivery goes.
 I can see conflicting instructions before I schedule a delivery.
-The local demo must show the same cases that the kitchen encounters in real purchases.
+The [offline demo](../README.md#offline-kitchen-demo) uses fictional purchases that reproduce the store's contact and delivery cases.
 
 ### Planned workflow
 
@@ -215,7 +215,7 @@ B3 carries the greatest risk because saved schedules refer to existing Order Lin
 
 | ID | TDD | Points | Depends on | Planned proof |
 | --- | --- | ---: | --- | --- |
-| B1 | Purchaser, shipping contact and line recipient | 5 | A5 | Prove distinct roles and stable identities for both input adapters, including a multiline gift purchase. |
+| B1 | [Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) | 5 | A5 | Prove distinct roles and stable identities for both input adapters, including a multiline gift purchase. |
 | B2 | Checkout labels and delivery decisions | 3 | B1 | Test historical aliases, independent line days, checkout fallback and explicit review of conflicts. |
 | B3 | Automatic upgrade of existing purchases | 8 | B2 | Verify exact matching, rollback, restart, idempotency and preservation of manual records and schedules on a private copy. |
 | B4 | Order Ledger, search and dependent reports | 5 | B3 | Verify role-specific contacts, address source and name search across Orders, Weekly schedule, Healthy Meals and Free Tastings. |

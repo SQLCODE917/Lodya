@@ -21,6 +21,9 @@
 - Run the [offline sync scenarios](2026-12-21-shared-squarespace-transport.md) in `npm run test:fixtures`. Check cursors, interrupted windows across SQLite restarts and catalog retention.
 - Run `npm run test:workspaces` and enforce configured coverage thresholds.
 - Run `npm run test:browser` for rendered Frontend workflows.
+- Build and run `npx playwright test kitchen-demo.spec.ts` for the [offline walkthrough](2026-12-21-realistic-local-kitchen-demo.md).
+  Check the four names, skipped date, reset, failed startup and unexpected catalog request.
+- Run `npm run demo:kitchen` with no store credentials. Open its printed URL and confirm that Ctrl+C and SIGTERM each remove the session directory.
 - Run `npm run test:browser:workbook` for private Workbook-backed browser conformance.
 - Run `npm run smoke:workbook-cutover` for one-seed, production HTTP, and seed-backed response parity.
 - Run the protected Workbook Recipe Seed contract.

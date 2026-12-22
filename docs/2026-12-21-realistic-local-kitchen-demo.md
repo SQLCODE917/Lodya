@@ -1,6 +1,6 @@
 # A6 · Realistic local kitchen demo
 
-**Draft for review · 2 points · Depends on [A5](2026-12-21-production-intake-integration-and-browser-tests.md)**
+**Implemented · 2 points · Depends on [A5](2026-12-21-production-intake-integration-and-browser-tests.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 A6 contributes to package AC-01 and the name search in AC-04.
@@ -9,16 +9,16 @@ A6 contributes to package AC-01 and the name search in AC-04.
 
 A Kitchen User wants to practise scheduling a gift without changing the kitchen's records.
 [A5](2026-12-21-production-intake-integration-and-browser-tests.md) exercises this workflow in automated tests.
-The repository does not yet offer a command that leaves the application open for practice.
+The [demo](../README.md#offline-kitchen-demo) leaves the same application open for interactive practice.
 
 ### Glossary
 
 - The **fictional store** contains the unchanged [A2 Orders](2026-12-21-representative-order-fixtures.md) and [A3 catalog](2026-12-21-catalog-and-inventory-fixtures.md).
 - The **transport** serves the fictional store through the [A4 request interface](2026-12-21-shared-squarespace-transport.md#apis--interfaces).
-- The **launcher** is the planned repository command that starts the Local Runtime for practice.
+- The **launcher** is the repository command that starts the Local Runtime for practice.
 - A **session** lasts from one launcher start until that process stops.
 
-### Planned flow
+### Flow
 
 1. The Kitchen User starts the launcher and opens the local link.
 2. Lodya syncs the fictional store and shows the purchases in the Order Ledger.
@@ -186,7 +186,8 @@ After an abrupt process termination, a new session ignores any leftover director
 
 ## Reference Implementations
 
-- [Browser launcher](../tools/product/tests/browser/intake-runtime.mjs) passes an offline provider to the built runtime.
+- [Demo launcher](../tools/product/demo/kitchen.mjs) starts and closes the session.
+- [Browser tests](../tools/product/tests/browser/kitchen-demo.spec.ts) exercise the walkthrough, failure paths and cleanup.
 - [Local Runtime](../apps/backend/src/local-runtime.ts) accepts the kitchen date and isolated database.
 - [Store replay](../tools/product/tests/fixtures/store-replay.test.mjs) checks the original purchases.
 - [Weekly workflow](../tools/product/tests/browser/weekly-schedule.spec.ts) exercises shared dates and reload.

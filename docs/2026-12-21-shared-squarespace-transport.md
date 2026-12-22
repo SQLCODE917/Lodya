@@ -79,7 +79,7 @@ The transport has no access to SQLite.
 
 A4 adds one focused proof per adapter.
 [A5](2026-12-21-production-intake-integration-and-browser-tests.md) uses the transport in integration and browser tests.
-A6 will connect the local demo.
+[A6](2026-12-21-realistic-local-kitchen-demo.md) connects the local demo.
 Production startup continues to use its existing provider connection.
 
 ## Key Interactions

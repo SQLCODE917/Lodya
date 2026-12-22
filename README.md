@@ -21,11 +21,52 @@ npm run test:browser:install
 
 The root owns the only JavaScript lockfile.
 
+## Offline kitchen demo
+
+After installing dependencies, run this command from the repository root in a POSIX shell.
+
+```sh
+npm run demo:kitchen
+```
+
+Open the printed link ending in `/#orders`.
+The demo serves the built application on a free loopback port with a fictional store.
+It ignores the kitchen database, local store settings and credentials.
+You can reload to keep practising.
+**Ctrl+C stops the demo and discards your edits.** Run the command again for a fresh session.
+
+### Schedule a gift
+
+1. Wait for sync to finish in **Orders**.
+   Expect 14 orders, 19 lines, one skipped test order, nine products and nine inventory records.
+   Order 501 includes a historical tasting date correction.
+2. Open **Weekly schedule** for April 6–13, 2026.
+   Search for `Indigo Moss`. Both orders 303 and 403 match.
+   Searching for `Glen Bay`, `Nova Fern` or `Vale Birch` also finds both lines of 403.
+3. Choose **#403 · PLAN-DAILY** for seven deliveries.
+   The second line, `PLAN-REVIEW`, needs manual confirmation.
+   Choose **Nova Fern** under **Customer name**, keep April 6 as the first delivery and click **Add to schedule**.
+4. Monday April 13 shows day 7.
+   Click Tuesday April 7, press **Delete**, then **Tab** to save.
+   Wednesday April 8 now shows day 2 and Monday April 13 shows day 6.
+5. Click **Next week**.
+   April 13 still shows day 6 and April 14 now shows day 7.
+   Reload to return to April 6 and verify that April 7 remains blank.
+
+You can also search for `PLAN-RESERVE` to see 30 deliveries on order 401.
+Order 402 is a balance payment and shows **Payment only**.
+
+The current mapper can pair one recipient's name with another recipient's phone.
+It can miss individual delivery weekdays, conflicting answers and an alternate tasting date label.
+Use this session for scheduling practice.
+**Plan** still reports “not implemented” and **Production List** has no approved menu.
+
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Check boundaries and build Core, Backend, and Frontend. |
+| `npm run demo:kitchen` | Build and run the [offline kitchen demo](#offline-kitchen-demo) with disposable data. |
 | `npm run dev` | Build and start the one-process local runtime. |
 | `npm start` | Start the previously built local runtime. |
 | `npm run format` | Format product, documentation, and repository tooling files. |
