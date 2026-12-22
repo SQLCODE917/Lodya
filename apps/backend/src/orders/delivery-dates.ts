@@ -54,12 +54,7 @@ function parseOption(value: string, purchased: string): string | null {
     : null;
 }
 
-export function tastingDate(
-  input: string | null,
-  purchased: string,
-): { date: string | null; warning?: string } {
-  const value = input?.trim();
-  if (!value) return { date: null };
+export function tastingDate(value: string, purchased: string): { date: string; warning?: string } {
   // One historical checkout option carried a five-digit year. Never repair arbitrary years.
   if (
     value === "Saturday November 9, 20204" &&
@@ -74,9 +69,8 @@ export function tastingDate(
   return { date: candidate };
 }
 
-export function nextWeek(purchased: string, option: string | null): string | null {
-  const weekday = option?.trim();
-  if (!weekday || weekday === "N/A - This is a Postpartum Meal order") return null;
+export function nextWeek(purchased: string, weekday: string): string | null {
+  if (weekday === "N/A - This is a Postpartum Meal order") return null;
   // Like the Workbook, preserve dated choices as text. Only bare weekdays imply next week.
   // Use a leap year to check the month and day without assigning a delivery year.
   const dated = /^([A-Za-z]+) (\d{1,2})\/(\d{1,2})$/.exec(weekday);

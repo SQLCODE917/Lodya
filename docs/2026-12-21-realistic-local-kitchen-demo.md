@@ -160,7 +160,7 @@ The normal sync preserves the saved schedule without duplicating the purchase.
 
 ### Limits and failure behavior
 
-The walkthrough identifies the [known mapping gaps](2026-12-21-production-intake-integration-and-browser-tests.md#mapping-gaps).
+The walkthrough checks the [contact and delivery cases](2026-12-21-production-intake-integration-and-browser-tests.md#mapping-gaps).
 A name match identifies a candidate Order.
 The Kitchen User still confirms the Customer.
 B1 and B2 own contact separation and delivery decisions.

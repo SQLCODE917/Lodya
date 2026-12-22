@@ -45,6 +45,13 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
     { label: "其他备注 Additional Notes", value: "Cold" },
     { label: "送餐日期 Meal Delivery Date", value: "Saturday June 8, 2024" },
   ];
+  const monday = {
+    source: "checkout",
+    label: "Delivery Day Next Week",
+    text: "Monday",
+    date: "2026-03-09",
+  };
+  const note = { source: "checkout", label: "Note", text: "Handle with care" };
   expect(mappedOrder(input)).toEqual({
     origin: {
       kind: "squarespace",
@@ -72,6 +79,14 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
     },
     lines: [
       {
+        destination: { source: "shipping", address: "4 Sample Lane, Sampleton, NY 10001" },
+        delivery: {
+          weekday: "resolved",
+          tasting: "missing",
+          weekdays: [{ ...monday, source: "line" }, monday],
+          tastings: [],
+          notes: [note],
+        },
         sku: "PHYSICAL-1",
         productName: "Rice bowl",
         quantity: 1,
@@ -84,6 +99,21 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
         freeTastingDueDate: null,
       },
       {
+        destination: { source: "line", address: "Office" },
+        delivery: {
+          weekday: "resolved",
+          tasting: "resolved",
+          weekdays: [monday],
+          tastings: [
+            {
+              source: "line",
+              label: "送餐日期 Meal Delivery Date",
+              text: "Saturday June 8, 2024",
+              date: "2024-06-08",
+            },
+          ],
+          notes: [{ source: "line", label: "其他备注 Additional Notes", text: "Cold" }, note],
+        },
         sku: "TASTE-FREE",
         productName: "Free tasting",
         quantity: 1,
@@ -123,7 +153,7 @@ it("keeps the gift card purchaser without inventing a shipping contact or recipi
     purchaser: { firstName: "Indigo", lastName: "Moss" },
     summary: { firstName: "Indigo", lastName: "Moss", phone: "+1 212 555 0105" },
     shipping: null,
-    lines: [{ recipient: null }],
+    lines: [{ recipient: null, destination: { source: "missing", address: null } }],
   });
 });
 
@@ -214,4 +244,70 @@ it("rejects the historical typo outside the affected period", () => {
   expect(() => deliveryFields("Saturday November 9, 20204")).toThrowError(
     new Error("freeTastingDeliveryDate"),
   );
+});
+
+it("carries both weekday answers on just the disputed line through append", () => {
+  const order = mappedOrder(exampleOrder(202));
+  expect(order.lines).toMatchObject([
+    {
+      provider: { lineId: "line-202-a" },
+      delivery: {
+        weekday: "review",
+        weekdays: [
+          { source: "line", text: "Thursday", date: "2026-02-19" },
+          { source: "checkout", text: "Monday", date: "2026-02-16" },
+        ],
+      },
+      deliveryDayNextWeek: null,
+      healthyMealsDeliveryDate: null,
+    },
+    {
+      provider: { lineId: "line-202-b" },
+      delivery: { weekday: "resolved", weekdays: [{ source: "checkout", text: "Monday" }] },
+      healthyMealsDeliveryDate: "2026-02-16",
+    },
+  ]);
+});
+
+it("keeps equivalent tasting aliases and merges distinct line notes before checkout notes", () => {
+  const order = exampleOrder(302);
+  order.formSubmission = [
+    { label: "Note", value: " Call " },
+    { label: "Note", value: "Gate" },
+  ];
+  order.lineItems[0].customizations.push(
+    { label: "送餐日期 Meal Delivery Date", value: " 02/28/2026 " },
+    { label: "送餐时期 Meal Delivery Date", value: "  " },
+    { label: "其他备注 Additional Notes", value: " Door " },
+    { label: "Note", value: "Gate" },
+    { label: "Note", value: "Door" },
+    { label: "Delivery Day Next Week", value: " " },
+    { label: "Delivery Day Next Week ", value: "Monday" },
+  );
+  expect(mappedOrder(order).lines[0]).toMatchObject({
+    freeTastingDeliveryDate: "2026-02-28",
+    healthyMealsNote: "Door Gate Call",
+    deliveryDayNextWeek: null,
+    delivery: {
+      tasting: "resolved",
+      weekday: "missing",
+      tastings: [
+        { date: "2026-02-28", text: "Saturday February 28, 2026" },
+        { date: "2026-02-28", text: "02/28/2026" },
+      ],
+    },
+  });
+});
+
+it("ignores missing and null answers without hiding a later valid value", () => {
+  const order = exampleOrder(301);
+  const label = "Delivery Day Next Week";
+  const input = {
+    ...order,
+    formSubmission: [{ label }, { label, value: null }, { label, value: "  Monday " }],
+  };
+  expect(squarespaceOrder(input, calendar, 42)?.order.lines[0]).toMatchObject({
+    deliveryDayNextWeek: "Monday",
+    healthyMealsDeliveryDate: "2026-02-16",
+  });
 });

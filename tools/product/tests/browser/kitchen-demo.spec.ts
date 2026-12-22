@@ -109,10 +109,21 @@ test("the offline kitchen schedules the selected gift, keeps skips on reload and
       "14 orders added · 1 test order skipped · 9 products · 9 inventory records",
     );
     await expect(ledger).toHaveCount(19);
-    const gift = ledger.filter({ has: page.getByRole("cell", { name: "403", exact: true }) });
-    await expect(gift).toHaveCount(2);
+    const rows = (name: string) =>
+      ledger.filter({ has: page.getByRole("cell", { name, exact: true }) });
+    await expect(rows("403")).toHaveCount(2);
     const columns = await page.locator("#orders thead th").allTextContents();
-    const values = (column: string) => gift.locator(`td:nth-child(${columns.indexOf(column) + 1})`);
+    const values = (column: string, number = "403") =>
+      rows(number).locator(`td:nth-child(${columns.indexOf(column) + 1})`);
+    await expect(values("healthyMealsDeliveryDate", "201")).toHaveText([
+      "2026-02-16",
+      "2026-02-19",
+    ]);
+    await expect(values("deliveryDayNextWeek", "202")).toHaveText(["—", "Monday"]);
+    await expect(values("healthyMealsDeliveryDate", "202")).toHaveText(["—", "2026-02-16"]);
+    await expect(values("freeTastingDeliveryDate", "302")).toHaveText("2026-02-28");
+    await page.getByText("2 warnings", { exact: true }).click();
+    await expect(page.getByText(/deliveryDayNextWeek: conflicting answers/)).toBeVisible();
     await expect(values("firstName")).toHaveText(["Nova", "Nova"]);
     await expect(values("lastName")).toHaveText(["Fern", "Fern"]);
     await expect(values("phone")).toHaveText(["", ""]);

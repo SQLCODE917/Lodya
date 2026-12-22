@@ -142,12 +142,17 @@ export class SqliteOrderIntake implements OrderAppendPort {
         customerEmail: order.purchaser.email ?? "",
         billingAddress: order.purchaser.address ?? "",
         shippingAddress: order.shipping?.address ?? null,
-        lines: order.lines.map(({ recipient, provider: _, ...line }, i) => ({
-          ...line,
-          sourceRow: row.first + i,
-          recurringCustomerName: recipient?.name ?? null,
-          recurringDeliveryAddress: recipient?.address ?? null,
-        })),
+        lines: order.lines.map(
+          (
+            { recipient, provider: _, delivery: _delivery, destination: _destination, ...line },
+            i,
+          ) => ({
+            ...line,
+            sourceRow: row.first + i,
+            recurringCustomerName: recipient?.name ?? null,
+            recurringDeliveryAddress: recipient?.address ?? null,
+          }),
+        ),
       },
       origin,
     );

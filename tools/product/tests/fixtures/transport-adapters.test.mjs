@@ -99,7 +99,13 @@ test("an interrupted window retains purchases and resumes from the last complete
     start,
     "incremental",
     null,
-    { pages: 1, added: 3, existing: 0, testOrders: 0 },
+    {
+      pages: 1,
+      added: 3,
+      existing: 0,
+      testOrders: 0,
+      warnings: ["response 1 result[1]: lineItems[0].deliveryDayNextWeek: conflicting answers"],
+    },
     first,
     start,
   );

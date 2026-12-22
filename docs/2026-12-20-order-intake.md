@@ -109,6 +109,8 @@ The adapter accepts optional contact and delivery details.
 The adapters preserve separate [contact roles](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#data-model).
 Core selects the [summary](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#summary-for-new-purchases) from one contact before append.
 Each Order Line retains its own custom name, address and combined notes.
+Core resolves [delivery instructions](2026-12-21-checkout-labels-and-delivery-decisions.md#behavior--domain-rules) per line.
+Backend reports disputed fields on the first import and keeps the original answers in the archive.
 Only a weekday alone selects a day in the week after the local purchase date.
 The adapter preserves the postpartum N/A option and dated weekday choices as text.
 For these options it leaves the Healthy Meals delivery date empty.

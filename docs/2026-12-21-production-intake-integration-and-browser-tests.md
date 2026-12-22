@@ -181,7 +181,7 @@ Preserve the existing additive purchase behavior.
 
 Compare the original fields with the imported evidence for these examples.
 
-| Source evidence | Later owner |
+| Source evidence | Contract owner |
 | --- | --- |
 | Order 403 has two recipients. Only the second supplies a phone. | B1 owns contact separation. |
 | Order 201 supplies different weekdays on two lines. Order 202 contradicts checkout on one line. | B2 owns independent answers and conflict review. |

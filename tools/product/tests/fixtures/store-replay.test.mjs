@@ -88,16 +88,21 @@ function verifyPurchases({ orders, lines, archive }) {
   );
 }
 
-// Report differences without turning today's omissions into expected kitchen values.
-function diagnose(t, { lines }) {
-  const weekdays = lines.filter((l) => l.order_number === "201");
-  for (const [i, day] of ["Monday", "Thursday"].entries())
-    if (weekdays[i].delivery_day_next_week !== day)
-      t.diagnostic(`B2 independent weekdays /lineItems/${i}/deliveryDayNextWeek`);
-  if (lines.find((l) => l.order_number === "202").delivery_day_next_week === "Monday")
-    t.diagnostic("B2 conflicting weekday /lineItems/0/deliveryDayNextWeek");
-  if (lines.find((l) => l.order_number === "302").free_tasting_delivery_date !== "2026-02-28")
-    t.diagnostic("B2 tasting dates /lineItems/0/freeTastingDeliveryDate");
+function verifyDeliveries({ lines }) {
+  const deliveries = (number) =>
+    lines
+      .filter((l) => l.order_number === number)
+      .map((l) => [
+        l.delivery_day_next_week,
+        l.healthy_meals_delivery_date,
+        l.free_tasting_delivery_date,
+      ]);
+  const monday = ["Monday", "2026-02-16", null];
+  assert.deepEqual(deliveries("201"), [monday, ["Thursday", "2026-02-19", null]]);
+  assert.deepEqual(deliveries("202"), [[null, null, null], monday]);
+  assert.deepEqual(deliveries("203"), [monday]);
+  assert.deepEqual(deliveries("301"), [monday, [null, null, "2026-02-21"]]);
+  assert.deepEqual(deliveries("302"), [[null, null, "2026-02-28"]]);
 }
 
 test("production intake preserves the complete fictional store, archive links and schedule across replay", async (t) => {
@@ -127,6 +132,7 @@ test("production intake preserves the complete fictional store, archive links an
           ? []
           : [
               "response 1 result[0]: lineItems[0].freeTastingDeliveryDate: corrected historical option to 2024-11-09",
+              "response 2 result[1]: lineItems[0].deliveryDayNextWeek: conflicting answers",
             ],
       });
       if (replay) {
@@ -135,7 +141,7 @@ test("production intake preserves the complete fictional store, archive links an
       }
       const saved = snapshot(db);
       verifyPurchases(saved);
-      diagnose(t, saved);
+      verifyDeliveries(saved);
       const lineId = saved.lines.find((row) => row.order_number === "401").source_row;
       assert.ok(
         new SqliteServiceSchedules(db).save(

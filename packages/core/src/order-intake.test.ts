@@ -9,6 +9,8 @@ const line = {
   deliveryDayNextWeek: null,
   healthyMealsDeliveryDate: null,
   provider: null,
+  delivery: null,
+  destination: { source: "missing", address: null } as const,
   recipient: null,
   healthyMealsNote: null,
   freeTastingDueDate: null,
@@ -24,11 +26,19 @@ const order: IncomingOrder = {
 };
 const first = {
   ...line,
+  delivery: {
+    weekday: "missing",
+    tasting: "missing",
+    weekdays: [],
+    tastings: [],
+    notes: [],
+  } as const,
+  destination: { source: "line", address: "Office" } as const,
   provider: { lineId: "a", productId: "food", variantId: "bowl" },
   recipient: { name: "Nova Fern", email: null, phone: null, address: "Office" },
 };
 const second = {
-  ...line,
+  ...first,
   provider: { ...first.provider, lineId: "b" },
   recipient: { ...first.recipient, name: "Vale Birch", phone: "222" },
 };
@@ -48,7 +58,10 @@ const gift: IncomingOrder = {
 
 it("submits each purchase once with its own summary and separate receipt identity", () => {
   const append = vi.fn().mockReturnValueOnce("added").mockReturnValueOnce("existing");
-  const receipt = { ...order, lines: [{ ...line, recipient: first.recipient }] };
+  const receipt = {
+    ...order,
+    lines: [{ ...line, destination: first.destination, recipient: first.recipient }],
+  };
   expect(appendOrder(receipt, { append })).toEqual({ outcome: "added" });
   expect(append).toHaveBeenCalledWith({
     ...receipt,

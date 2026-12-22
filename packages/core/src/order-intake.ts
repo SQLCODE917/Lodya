@@ -1,3 +1,4 @@
+import type { resolveDelivery, resolveDestination } from "./delivery.js";
 import { validCalendarDate } from "./calendar-date.js";
 import { invalidOrderLineField, type Order, type OrderLine } from "./order-ledger.js";
 
@@ -19,7 +20,7 @@ type PurchasedLine = Omit<
   OrderLine,
   "sourceRow" | "recurringDeliveryAddress" | "recurringCustomerName"
 > &
-  Readonly<{ recipient: Recipient | null }>;
+  Readonly<{ recipient: Recipient | null; destination: ReturnType<typeof resolveDestination> }>;
 
 type StoreLine = Readonly<{ lineId: string; productId: string; variantId: string }>;
 type StoreOrigin = Readonly<{
@@ -31,18 +32,21 @@ type StoreOrigin = Readonly<{
   fulfillmentStatus: string;
 }>;
 
-type Purchase<Origin, Provider> = Readonly<{
+type Purchase<Origin, LineSource> = Readonly<{
   origin: Origin;
   orderNumber: string;
   createdOn: string;
   purchaser: Contact & Readonly<{ email: string | null }>;
   shipping: Contact | null;
-  lines: readonly (PurchasedLine & Readonly<{ provider: Provider }>)[];
+  lines: readonly (PurchasedLine & Readonly<LineSource>)[];
 }>;
 
 export type IncomingOrder =
-  | Purchase<Readonly<{ kind: "manual" }>, null>
-  | Purchase<StoreOrigin, StoreLine>;
+  | Purchase<Readonly<{ kind: "manual" }>, { provider: null; delivery: null }>
+  | Purchase<
+      StoreOrigin,
+      { provider: StoreLine; delivery: ReturnType<typeof resolveDelivery>["delivery"] }
+    >;
 export type OrderOrigin = IncomingOrder["origin"];
 type Summary = Pick<Order, "firstName" | "lastName" | "phone">;
 export type AcceptedOrder = IncomingOrder & Readonly<{ summary: Summary }>;

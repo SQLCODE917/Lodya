@@ -41,7 +41,10 @@ You can reload to keep practising.
    Expect 14 orders, 19 lines, one skipped test order, nine products and nine inventory records.
    Both rows of order 403 show Nova Fern with a blank phone.
    Check `subscriptionCustomerName` for Nova Fern and Vale Birch on their separate lines.
-   Order 501 includes a historical tasting date correction.
+   Scroll right to see the two delivery dates for order 201, February 16 and 19.
+   Order 202 has a blank first date and February 16 on its second line.
+   Order 302 has a one-day tasting on February 28.
+   Open **2 warnings** for the conflict on order 202 and the historical correction on order 501.
 2. Open **Weekly schedule** for April 6–13, 2026.
    Search for `Indigo Moss`. Both orders 303 and 403 match.
    Searching for `Glen Bay`, `Nova Fern` or `Vale Birch` also finds both lines of 403.
@@ -58,7 +61,6 @@ You can reload to keep practising.
 You can also search for `PLAN-RESERVE` to see 30 deliveries on order 401.
 Order 402 is a balance payment and shows **Payment only**.
 
-The current mapper can miss individual delivery weekdays, conflicting delivery answers and an alternate tasting date label.
 Use this session for scheduling practice.
 **Plan** still reports “not implemented” and **Production List** has no approved menu.
 
@@ -238,7 +240,11 @@ Both entry points follow pagination from the [Squarespace Orders API](https://de
 with the API's default payment filters.
 Set `LODYA_TIME_ZONE` to the kitchen's IANA time zone for the planning week and next-week delivery calculations.
 The default is `America/New_York`.
+Each line uses its own weekday or the checkout weekday when the line has none.
 A weekday alone selects the following Monday through Sunday, even for purchases made on Monday.
+If answers disagree, Lodya leaves the disputed weekday and date blank.
+Both tasting date labels supply the ledger date.
+Only the configured free SKU qualifies for Free Tastings.
 The postpartum N/A option and dated weekday choices stay in the ledger as text.
 They leave the Healthy Meals delivery date blank, as in the Workbook.
 
@@ -251,7 +257,7 @@ The phone belongs to that person and stays blank if they supplied none.
 The customer email comes from checkout.
 Manual receipts show the purchaser.
 The first import of an order number wins, including an order already present from the Workbook.
-A repeat fetch leaves older contact summaries unchanged.
+A repeat fetch leaves older contact summaries and delivery fields unchanged.
 Later changes, including refunds and cancellations, remain in the archive and do not change the ledger.
 
 Run `npm run orders:fetch` again after an interruption or mapping fix.
@@ -261,8 +267,9 @@ When only the next-page cursor and URL change, the archive keeps the first compl
 Changes to purchase data or other fields create a new archive entry.
 
 The command reports added, existing and test orders.
-Warnings identify corrected historical delivery options and conflicting recipient answers on newly added purchases.
-Lodya leaves a disputed recipient field blank and keeps the original answers in the private archive.
+Warnings identify historical date corrections and conflicting contact or delivery answers on newly added purchases.
+Lodya leaves a disputed field blank and keeps the original answers in the private archive.
+Confirm disputed instructions with the purchaser before arranging delivery.
 For a rejected purchase, inspect the reported response ID and zero-based result index locally.
 A failed request or rejected purchase produces a nonzero exit code.
 

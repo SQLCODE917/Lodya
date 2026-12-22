@@ -1,4 +1,4 @@
-import type { IncomingOrder } from "@lodya/core";
+import { resolveDestination, type IncomingOrder } from "@lodya/core";
 import { array, object, optional, OrderInputError, quantity, text } from "./input.js";
 
 function receiptFields(input: unknown, path: string, allowed: readonly string[]) {
@@ -23,7 +23,7 @@ export function manualOrder(input: unknown): IncomingOrder {
   const firstName = text(value.firstName, "firstName").trim();
   if (!firstName) throw new OrderInputError("firstName");
   const field = (key: string) => optional(value[key], key)?.trim() || null;
-  const address = field("shippingAddress");
+  const shippingAddress = field("shippingAddress");
   return {
     origin: { kind: "manual" },
     orderNumber: text(value.orderNumber, "orderNumber"),
@@ -35,7 +35,9 @@ export function manualOrder(input: unknown): IncomingOrder {
       phone: field("phone"),
       address: field("billingAddress"),
     },
-    shipping: address ? { address, firstName: null, lastName: null, phone: null } : null,
+    shipping: shippingAddress
+      ? { address: shippingAddress, firstName: null, lastName: null, phone: null }
+      : null,
     lines: array(value.lines, "lines").map((item, i) => {
       const path = `lines[${i}]`;
       const raw = receiptFields(item, path, [
@@ -55,6 +57,8 @@ export function manualOrder(input: unknown): IncomingOrder {
       const address = field("recurringDeliveryAddress")?.trim() || null;
       return {
         provider: null,
+        delivery: null,
+        destination: resolveDestination(address ? [address] : [], shippingAddress),
         recipient: name || address ? { name, address, phone: null, email: null } : null,
         sku: text(raw.sku, `${path}.sku`),
         productName: text(raw.productName, `${path}.productName`),

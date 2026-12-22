@@ -104,7 +104,8 @@ The [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.m
 [A6 · Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) defines the isolated offline session for kitchen practice.
 [B1 · Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) defines separate contact roles and the summary for new purchases.
 The existing SQLite schema, ledger response and schedule identities remain unchanged.
-[B2 · Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) proposes how Core will resolve each line's delivery instructions.
+[B2 · Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) defines how Core resolves delivery instructions on each new Order Line.
+[B3 · Automatic upgrade of existing purchases](2026-12-21-automatic-upgrade-of-existing-purchases.md) proposes how to enrich historical purchases from local evidence.
 
 ## Future planning inputs
 

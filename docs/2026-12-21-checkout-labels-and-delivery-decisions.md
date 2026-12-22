@@ -1,6 +1,6 @@
 # B2 · Checkout labels and delivery decisions
 
-**Draft for review · 3 points · Depends on [B1](2026-12-21-purchaser-shipping-contact-and-line-recipient.md)**
+**Implemented · 3 points · Depends on [B1](2026-12-21-purchaser-shipping-contact-and-line-recipient.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 B2 contributes to package AC-05 and AC-06.
@@ -10,10 +10,9 @@ B2 contributes to package AC-05 and AC-06.
 A Kitchen User needs the requested delivery day for each Order Line.
 In the [offline demo](../README.md#offline-kitchen-demo), Order 201 has two rice bowls.
 The buyer selected Monday for one and Thursday for the other.
-The [current mapper](../apps/backend/src/orders/squarespace-order.ts) reads only the weekday at checkout.
-It leaves both days blank on Order 201.
-On Order 202 it applies Monday to both lines despite a Thursday request on the first line.
-It also misses the date on the one-day tasting in Order 302.
+Order 202 supplies Monday at checkout and Thursday on the first line.
+Order 302 supplies a one-day tasting date under a second label.
+The [mapper](../apps/backend/src/orders/squarespace-order.ts) now preserves these answers for Core.
 
 ### Glossary
 
@@ -23,7 +22,7 @@ It also misses the date on the one-day tasting in Order 302.
 - **Review** means that the kitchen needs to confirm contradictory answers before using that field.
 - A **Service Schedule** records the Customer and delivery dates that the Kitchen User confirms separately.
 
-### Planned flow
+### Intake flow
 
 1. The Kitchen User opens Lodya and automatic sync retrieves a new purchase.
 2. Backend archives the response and reads checkout answers and line answers separately.
@@ -32,7 +31,7 @@ It also misses the date on the one-day tasting in Order 302.
 5. The Kitchen User checks the dates in Orders and the warnings in the sync details.
 
 B2 covers new purchases.
-B3 will persist the evidence for review and upgrade existing purchases.
+[B3](2026-12-21-automatic-upgrade-of-existing-purchases.md) proposes how to persist the evidence and upgrade existing purchases.
 B4 will show the evidence beside each affected line.
 
 ## Goals
@@ -214,7 +213,7 @@ B2 adds no automatic schedule change or editable override.
 | AC-CALENDAR | SQ-02–03, CO-01 | Preserve the DST, year rollover, Monday purchase, dated weekday, postpartum and 501 correction checks. |
 | AC-CONTACT | SQ-01, CO-02 | Verify both destinations and separate notes for 403, shipping fallback, missing addresses on 303, a disputed address and a line-level `Note`. |
 | AC-FAILURE | SQ-03, DB-01 | Test each invalid input above beside a valid purchase and verify exact redacted diagnostics, archive retention, atomicity and checkpoint behavior. |
-| AC-REPLAY | CO-01–03, DB-01 | Replace the B2 replay diagnostics with assertions and verify manual receipts, reports, warning counts and saved schedules across restart. |
+| AC-REPLAY | CO-01–03, DB-01 | Verify the replay assertions, manual receipts, reports, warning counts and saved schedules across restart. |
 | AC-PRIVATE | SQ-01–03, CO-01–02 | On a disposable copy of the [original sample](2026-12-21-squarespace-order-fidelity.md#evidence-behind-the-design), account for 226 line-only weekdays, nine agreements, one conflict and four alternate tasting dates using only aggregate counts. |
 | AC-SUITE | SQ-01–03, CO-01–03, DB-01 | Run the offline demo in Chromium and `npm run check` with the existing coverage gates. |
 
@@ -222,8 +221,9 @@ B2 adds no automatic schedule change or editable override.
 
 - [Backend mapper](../apps/backend/src/orders/squarespace-order.ts) reads the original answers.
 - [Calendar options](../apps/backend/src/orders/delivery-dates.ts) cover local dates and historical exceptions.
+- [Delivery decisions](../packages/core/src/delivery.ts) resolve conflicting answers, destinations and notes.
 - [Order intake](../packages/core/src/order-intake.ts) owns decisions before append.
 - [SQLite intake](../apps/backend/src/sqlite/order-intake.ts) preserves the first purchase.
-- [Store replay](../tools/product/tests/fixtures/store-replay.test.mjs) identifies the outstanding cases.
+- [Store replay](../tools/product/tests/fixtures/store-replay.test.mjs) checks independent days, the disputed line and both tasting labels.
 - [Healthy Meals](../packages/core/src/healthy-meals.ts) selects lines by purchase date and SKU.
 - [Free Tastings](../packages/core/src/free-tastings.ts) selects lines by delivery date and the active free SKU.

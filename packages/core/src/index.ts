@@ -140,6 +140,7 @@ export {
   type OrderAppendPort,
   type OrderIntakeResult,
 } from "./order-intake.js";
+export { resolveDelivery, resolveDestination } from "./delivery.js";
 export { validCalendarDate } from "./calendar-date.js";
 export {
   FETCH_ORDERS_CONTRACT,

@@ -58,8 +58,11 @@
 - Verify failure and retry preserve saved orders and prevent duplicate requests.
 - Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
-- Run `npx vitest run packages/core/src/order-intake.test.ts tools/product/tests/integration`.
-- Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Inspect the delivery diagnostics.
+- Run `npx vitest run packages/core/src/order-intake.test.ts packages/core/src/delivery.test.ts tools/product/tests/integration`.
+- Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Check the exact warnings on first import and their absence on replay.
+- Verify [delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md#acceptance-criteria) for Orders 201–203, 301–303, 403 and 501.
+  Check both reports, conflicting answers, redacted failures, checkpoint retention and manual receipts.
+  When the private archive is available, compare saved weekdays, dates and notes to the original answers on a disposable copy.
 - Verify [contact roles](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#acceptance-criteria) at append and the summary in the ledger.
   Check duplicate line IDs, partial contacts, conflicting answers and repeat imports with saved schedules.
   When the private archive is available, replay a disposable copy and compare contact roles and provider IDs using only aggregate results.

@@ -55,6 +55,8 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
     lines: [
       {
         provider: { lineId: "line-403-a", productId: "p-daily", variantId: "v-daily" },
+        destination: { source: "line", address: "11 Example Court" },
+        healthyMealsNote: "Ring bell Call before delivery",
         recipient: {
           name: "Nova Fern",
           address: "11 Example Court",
@@ -64,6 +66,8 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
       },
       {
         provider: { lineId: "line-403-b", productId: "p-review", variantId: "v-review" },
+        destination: { source: "line", address: "12 Example Court" },
+        healthyMealsNote: "Leave at desk Call before delivery",
         recipient: {
           name: "Vale Birch",
           address: "12 Example Court",
@@ -86,6 +90,9 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
       sku: "PLAN-DAILY",
       quantity: 1,
       productName: "Lunch",
+      healthyMealsNote: " Keep as written ",
+      healthyMealsDeliveryDate: "2026-04-08",
+      deliveryDayNextWeek: "Wednesday",
       recurringCustomerName: name,
       recurringDeliveryAddress: `${name} Court`,
     })),
@@ -114,7 +121,13 @@ it("keeps checkout, shipping and both recipients separate from the same manual r
     orderNumber: "manual:403",
     phone: "555-0100",
     lines: [
-      { recurringCustomerName: "One", recurringDeliveryAddress: "One Court" },
+      {
+        recurringCustomerName: "One",
+        recurringDeliveryAddress: "One Court",
+        healthyMealsNote: " Keep as written ",
+        healthyMealsDeliveryDate: "2026-04-08",
+        deliveryDayNextWeek: "Wednesday",
+      },
       { recurringCustomerName: "Two", recurringDeliveryAddress: "Two Court" },
     ],
   });
@@ -155,6 +168,11 @@ it("reads both email labels and keeps distinct conflicting answers private on fi
     ],
   });
   expect(intake.purchases[0]?.lines[1]?.recipient?.email).toBe("rae@example.test");
+  expect(intake.purchases[1]?.lines[1]?.destination).toEqual({
+    source: "review",
+    address: null,
+    answers: ["12 Example Court", "Another address"],
+  });
   expect(intake.purchases[1]?.lines.map((line) => line.recipient)).toEqual([
     { name: "Nova Fern", email: "nova@example.test", phone: null, address: "11 Example Court" },
     { name: "Vale Birch", email: null, phone: "+1 212 555 0112", address: null },
