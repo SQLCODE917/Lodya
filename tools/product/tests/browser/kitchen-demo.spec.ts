@@ -109,6 +109,14 @@ test("the offline kitchen schedules the selected gift, keeps skips on reload and
       "14 orders added · 1 test order skipped · 9 products · 9 inventory records",
     );
     await expect(ledger).toHaveCount(19);
+    const gift = ledger.filter({ has: page.getByRole("cell", { name: "403", exact: true }) });
+    await expect(gift).toHaveCount(2);
+    const columns = await page.locator("#orders thead th").allTextContents();
+    const values = (column: string) => gift.locator(`td:nth-child(${columns.indexOf(column) + 1})`);
+    await expect(values("firstName")).toHaveText(["Nova", "Nova"]);
+    await expect(values("lastName")).toHaveText(["Fern", "Fern"]);
+    await expect(values("phone")).toHaveText(["", ""]);
+    await expect(values("subscriptionCustomerName")).toHaveText(["Nova Fern", "Vale Birch"]);
     await page.getByRole("navigation").getByRole("link", { name: "Weekly schedule" }).click();
     await expect(week.locator("[data-week-range]")).toHaveText("April 6 – April 13, 2026");
     await expect(week.getByText(/No scheduled deliveries this week/)).toBeVisible();

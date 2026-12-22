@@ -39,6 +39,8 @@ You can reload to keep practising.
 
 1. Wait for sync to finish in **Orders**.
    Expect 14 orders, 19 lines, one skipped test order, nine products and nine inventory records.
+   Both rows of order 403 show Nova Fern with a blank phone.
+   Check `subscriptionCustomerName` for Nova Fern and Vale Birch on their separate lines.
    Order 501 includes a historical tasting date correction.
 2. Open **Weekly schedule** for April 6–13, 2026.
    Search for `Indigo Moss`. Both orders 303 and 403 match.
@@ -56,8 +58,7 @@ You can reload to keep practising.
 You can also search for `PLAN-RESERVE` to see 30 deliveries on order 401.
 Order 402 is a balance payment and shows **Payment only**.
 
-The current mapper can pair one recipient's name with another recipient's phone.
-It can miss individual delivery weekdays, conflicting answers and an alternate tasting date label.
+The current mapper can miss individual delivery weekdays, conflicting delivery answers and an alternate tasting date label.
 Use this session for scheduling practice.
 **Plan** still reports “not implemented” and **Production List** has no approved menu.
 
@@ -245,7 +246,12 @@ SQLite saves each distinct successful page in full in `squarespace_responses` be
 This archive contains private customer details, including test purchases and unmapped fields.
 Keep database files and backups private.
 The Order Ledger shows only normalized live purchases.
+For new Squarespace orders, the ledger shows the first named recipient, then the shipping contact or purchaser if needed.
+The phone belongs to that person and stays blank if they supplied none.
+The customer email comes from checkout.
+Manual receipts show the purchaser.
 The first import of an order number wins, including an order already present from the Workbook.
+A repeat fetch leaves older contact summaries unchanged.
 Later changes, including refunds and cancellations, remain in the archive and do not change the ledger.
 
 Run `npm run orders:fetch` again after an interruption or mapping fix.
@@ -255,7 +261,8 @@ When only the next-page cursor and URL change, the archive keeps the first compl
 Changes to purchase data or other fields create a new archive entry.
 
 The command reports added, existing and test orders.
-Warnings identify corrected historical delivery options on newly added purchases.
+Warnings identify corrected historical delivery options and conflicting recipient answers on newly added purchases.
+Lodya leaves a disputed recipient field blank and keeps the original answers in the private archive.
 For a rejected purchase, inspect the reported response ID and zero-based result index locally.
 A failed request or rejected purchase produces a nonzero exit code.
 

@@ -102,8 +102,9 @@ The [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.m
 [A4 · Shared Squarespace transport](2026-12-21-shared-squarespace-transport.md) defines offline provider requests for tests and the demo.
 [A5 · Production intake in integration and browser tests](2026-12-21-production-intake-integration-and-browser-tests.md) defines how tests exercise production intake.
 [A6 · Realistic local kitchen demo](2026-12-21-realistic-local-kitchen-demo.md) defines the isolated offline session for kitchen practice.
-[B1 · Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) proposes separate contact roles at intake.
-The current intake and scheduling contracts remain in force during design review.
+[B1 · Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) defines separate contact roles and the summary for new purchases.
+The existing SQLite schema, ledger response and schedule identities remain unchanged.
+[B2 · Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) proposes how Core will resolve each line's delivery instructions.
 
 ## Future planning inputs
 

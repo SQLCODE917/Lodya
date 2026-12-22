@@ -1,44 +1,70 @@
 import type { IncomingOrder } from "@lodya/core";
 import { array, object, optional, OrderInputError, quantity, text } from "./input.js";
 
-function exactFields(input: Record<string, unknown>, mapped: object, path: string) {
-  if (Object.keys(input).some((key) => !Object.hasOwn(mapped, key)))
+function receiptFields(input: unknown, path: string, allowed: readonly string[]) {
+  const value = object(input, path);
+  if (Object.keys(value).some((key) => !allowed.includes(key)))
     throw new OrderInputError(`${path}.unknownField`);
+  return value;
 }
 
 export function manualOrder(input: unknown): IncomingOrder {
-  const value = object(input, "order");
-  const firstName = text(value.firstName, "firstName");
-  if (!firstName.trim()) throw new OrderInputError("firstName");
-  const order = {
+  const value = receiptFields(input, "order", [
+    "orderNumber",
+    "createdOn",
+    "firstName",
+    "lastName",
+    "customerEmail",
+    "phone",
+    "billingAddress",
+    "shippingAddress",
+    "lines",
+  ]);
+  const firstName = text(value.firstName, "firstName").trim();
+  if (!firstName) throw new OrderInputError("firstName");
+  const field = (key: string) => optional(value[key], key)?.trim() || null;
+  const address = field("shippingAddress");
+  return {
+    origin: { kind: "manual" },
     orderNumber: text(value.orderNumber, "orderNumber"),
     createdOn: text(value.createdOn, "createdOn"),
-    firstName,
-    lastName: optional(value.lastName, "lastName") ?? "",
-    customerEmail: optional(value.customerEmail, "customerEmail") ?? "",
-    billingAddress: optional(value.billingAddress, "billingAddress") ?? "",
-    shippingAddress: optional(value.shippingAddress, "shippingAddress"),
-    phone: optional(value.phone, "phone") ?? "",
+    purchaser: {
+      firstName,
+      lastName: field("lastName"),
+      email: field("customerEmail"),
+      phone: field("phone"),
+      address: field("billingAddress"),
+    },
+    shipping: address ? { address, firstName: null, lastName: null, phone: null } : null,
     lines: array(value.lines, "lines").map((item, i) => {
       const path = `lines[${i}]`;
-      const raw = object(item, path);
+      const raw = receiptFields(item, path, [
+        "sku",
+        "productName",
+        "quantity",
+        "freeTastingDeliveryDate",
+        "deliveryDayNextWeek",
+        "healthyMealsDeliveryDate",
+        "recurringDeliveryAddress",
+        "recurringCustomerName",
+        "healthyMealsNote",
+        "freeTastingDueDate",
+      ]);
       const field = (key: string) => optional(raw[key], `${path}.${key}`);
-      const line = {
+      const name = field("recurringCustomerName")?.trim() || null;
+      const address = field("recurringDeliveryAddress")?.trim() || null;
+      return {
+        provider: null,
+        recipient: name || address ? { name, address, phone: null, email: null } : null,
         sku: text(raw.sku, `${path}.sku`),
         productName: text(raw.productName, `${path}.productName`),
         quantity: quantity(raw.quantity, `${path}.quantity`),
         freeTastingDeliveryDate: field("freeTastingDeliveryDate"),
         deliveryDayNextWeek: field("deliveryDayNextWeek"),
         healthyMealsDeliveryDate: field("healthyMealsDeliveryDate"),
-        recurringDeliveryAddress: field("recurringDeliveryAddress"),
-        recurringCustomerName: field("recurringCustomerName"),
         healthyMealsNote: field("healthyMealsNote"),
         freeTastingDueDate: field("freeTastingDueDate"),
       };
-      exactFields(raw, line, path);
-      return line;
     }),
   };
-  exactFields(value, order, "order");
-  return order;
 }

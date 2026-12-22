@@ -1,17 +1,72 @@
 import { validCalendarDate } from "./calendar-date.js";
 import { invalidOrderLineField, type Order, type OrderLine } from "./order-ledger.js";
 
-// SQLite assigns ledger positions under the same lock as the insert.
-export type IncomingOrder = Omit<Order, "firstSourceRow" | "lines"> &
-  Readonly<{
-    lines: readonly Omit<OrderLine, "sourceRow">[];
-  }>;
-export type OrderOrigin =
-  | Readonly<{ kind: "manual" }>
-  | Readonly<{ kind: "squarespace"; externalId: string; responseId: number }>;
+type Contact = Readonly<{
+  firstName: string | null;
+  lastName: string | null;
+  phone: string | null;
+  address: string | null;
+}>;
+
+type Recipient = Readonly<{
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+}>;
+
+type PurchasedLine = Omit<
+  OrderLine,
+  "sourceRow" | "recurringDeliveryAddress" | "recurringCustomerName"
+> &
+  Readonly<{ recipient: Recipient | null }>;
+
+type StoreLine = Readonly<{ lineId: string; productId: string; variantId: string }>;
+type StoreOrigin = Readonly<{
+  kind: "squarespace";
+  externalId: string;
+  responseId: number;
+  customerId: string | null;
+  paymentState: string;
+  fulfillmentStatus: string;
+}>;
+
+type Purchase<Origin, Provider> = Readonly<{
+  origin: Origin;
+  orderNumber: string;
+  createdOn: string;
+  purchaser: Contact & Readonly<{ email: string | null }>;
+  shipping: Contact | null;
+  lines: readonly (PurchasedLine & Readonly<{ provider: Provider }>)[];
+}>;
+
+export type IncomingOrder =
+  | Purchase<Readonly<{ kind: "manual" }>, null>
+  | Purchase<StoreOrigin, StoreLine>;
+export type OrderOrigin = IncomingOrder["origin"];
+type Summary = Pick<Order, "firstName" | "lastName" | "phone">;
+export type AcceptedOrder = IncomingOrder & Readonly<{ summary: Summary }>;
 
 export interface OrderAppendPort {
-  append(order: IncomingOrder, origin: OrderOrigin): "added" | "existing" | "conflict";
+  append(order: AcceptedOrder): "added" | "existing" | "conflict";
+}
+
+// Choose one person before reading any summary fields.
+function orderSummary(order: IncomingOrder): Summary {
+  let contact: Contact = order.purchaser;
+  if (order.origin.kind === "squarespace") {
+    for (const { recipient } of order.lines) {
+      if (!recipient?.name) continue;
+      const [firstName = "", ...rest] = recipient.name.split(/\s+/);
+      return { firstName, lastName: rest.join(" "), phone: recipient.phone ?? "" };
+    }
+    if (order.shipping?.firstName || order.shipping?.lastName) contact = order.shipping;
+  }
+  return {
+    firstName: contact.firstName ?? "",
+    lastName: contact.lastName ?? "",
+    phone: (contact.firstName || contact.lastName) && contact.phone ? contact.phone : "",
+  };
 }
 
 export type OrderIntakeResult =
@@ -25,17 +80,21 @@ export function validOrderTime(value: string): boolean {
   );
 }
 
-export function appendOrder(
-  order: IncomingOrder,
-  origin: OrderOrigin,
-  port: OrderAppendPort,
-): OrderIntakeResult {
+export function appendOrder(order: IncomingOrder, port: OrderAppendPort): OrderIntakeResult {
+  const { origin } = order;
   const number = order.orderNumber.trim();
   if (!number || (origin.kind === "squarespace" && number.startsWith("manual:")))
     return { outcome: "invalid", field: "orderNumber" };
   if (!validOrderTime(order.createdOn)) return { outcome: "invalid", field: "createdOn" };
   if (!order.lines.length) return { outcome: "invalid", field: "lines" };
+  const seen = new Set<string>();
   for (const [i, line] of order.lines.entries()) {
+    if (line.provider) {
+      const { lineId } = line.provider;
+      if (!lineId.trim()) return { outcome: "invalid", field: `lineItems[${i}].id` };
+      if (seen.has(lineId)) return { outcome: "invalid", field: `lineItems[${i}].id: duplicate` };
+      seen.add(lineId);
+    }
     const field = invalidOrderLineField(line);
     if (field) return { outcome: "invalid", field: `lines[${i}].${field}` };
     for (const date of ["freeTastingDeliveryDate", "healthyMealsDeliveryDate"] as const) {
@@ -44,5 +103,5 @@ export function appendOrder(
     }
   }
   const orderNumber = origin.kind === "manual" ? `manual:${number}` : number;
-  return { outcome: port.append({ ...order, orderNumber }, origin) };
+  return { outcome: port.append({ ...order, orderNumber, summary: orderSummary(order) }) };
 }

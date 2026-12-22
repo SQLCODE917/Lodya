@@ -81,19 +81,15 @@ function verifyPurchases({ orders, lines, archive }) {
     "2024-11-09",
   );
   for (const scenario of scenarios) assert.equal(checkScenario(scenario, { result }, rules), null);
-  return result;
+  const gift = orders.find((row) => row.order_number === "403");
+  assert.ok(
+    gift.first_name === "Nova" && gift.last_name === "Fern" && gift.phone === "",
+    "gift summary mixed contacts",
+  );
 }
 
 // Report differences without turning today's omissions into expected kitchen values.
-function diagnose(t, result, { orders, lines }) {
-  const gift = orders.find((row) => row.order_number === "403");
-  const [first, second] = result.find((o) => o.orderNumber === "403").lineItems;
-  const answer = (line, label) => line.customizations.find((a) => a.label === label)?.value;
-  if (
-    `${gift.first_name} ${gift.last_name}` === answer(first, "姓名 Name") &&
-    gift.phone === answer(second, "电话 Phone")
-  )
-    t.diagnostic("B1 multiple recipients /lineItems/0/customizations/phone");
+function diagnose(t, { lines }) {
   const weekdays = lines.filter((l) => l.order_number === "201");
   for (const [i, day] of ["Monday", "Thursday"].entries())
     if (weekdays[i].delivery_day_next_week !== day)
@@ -138,8 +134,8 @@ test("production intake preserves the complete fictional store, archive links an
         continue;
       }
       const saved = snapshot(db);
-      const result = verifyPurchases(saved);
-      diagnose(t, result, saved);
+      verifyPurchases(saved);
+      diagnose(t, saved);
       const lineId = saved.lines.find((row) => row.order_number === "401").source_row;
       assert.ok(
         new SqliteServiceSchedules(db).save(

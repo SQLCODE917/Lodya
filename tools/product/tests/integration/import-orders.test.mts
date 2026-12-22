@@ -22,7 +22,6 @@ import {
   createOrderWriter,
   SqliteOrderIntake,
 } from "../../../../apps/backend/src/sqlite/order-intake.js";
-import { manualOrder } from "../../../../apps/backend/src/orders/manual.js";
 
 let dir: string;
 let dbPath: string;
@@ -135,11 +134,25 @@ it("keeps 20–40 and adds only 41–45 across pages, restarts and manual receip
 
 it("preserves seeded numbers and archives malformed responses before mapping", async () => {
   using db = await openDatabase(dbPath);
-  const incoming = manualOrder(purchase);
   createOrderWriter(db)({
-    ...incoming,
+    ...purchase,
     firstSourceRow: 44,
-    lines: incoming.lines.map((line) => ({ ...line, sourceRow: 44 })),
+    customerEmail: "",
+    lastName: "",
+    billingAddress: "",
+    shippingAddress: null,
+    phone: "",
+    lines: purchase.lines.map((line) => ({
+      ...line,
+      sourceRow: 44,
+      recurringCustomerName: null,
+      recurringDeliveryAddress: null,
+      deliveryDayNextWeek: null,
+      freeTastingDeliveryDate: null,
+      healthyMealsDeliveryDate: null,
+      healthyMealsNote: null,
+      freeTastingDueDate: null,
+    })),
   });
   const source = provider({
     orders: [exampleOrder(203, 20), exampleOrder(201, 21), exampleOrder(203, 22)],
@@ -245,7 +258,8 @@ it("rejects malformed manual input with safe diagnostics", async () => {
   expect(await run(["manual"])).toBe(1);
   expect(await run(["manual", file])).toBe(1);
   for (const value of [
-    { ...purchase, unexpected: true },
+    { ...purchase, id: "provider-only" },
+    { ...purchase, lines: [{ ...purchase.lines[0], variantId: "provider-only" }] },
     { ...purchase, firstName: " " },
     { ...purchase, lines: [] },
     { ...purchase, lines: [{ ...purchase.lines[0], quantity: "1" }] },
@@ -257,6 +271,7 @@ it("rejects malformed manual input with safe diagnostics", async () => {
     "Order import failed: Expected squarespace or manual <file.json>",
     "Order import failed: Cannot read manual Order file",
     "Order import failed: order.unknownField",
+    "Order import failed: lines[0].unknownField",
     "Order import failed: firstName",
     "Order import failed: lines",
     "Order import failed: lines[0].quantity",

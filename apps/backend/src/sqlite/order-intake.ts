@@ -1,4 +1,4 @@
-import type { IncomingOrder, Order, OrderOrigin, OrderAppendPort } from "@lodya/core";
+import type { AcceptedOrder, Order, OrderOrigin, OrderAppendPort } from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 export function createOrderWriter(database: DatabaseSync) {
@@ -96,8 +96,8 @@ export class SqliteOrderIntake implements OrderAppendPort {
     });
   }
 
-  append(order: IncomingOrder, origin: OrderOrigin) {
-    return this.transaction(() => this.insertNew(order, origin));
+  append(order: AcceptedOrder) {
+    return this.transaction(() => this.insertNew(order));
   }
 
   private transaction<T>(write: () => T): T {
@@ -112,7 +112,8 @@ export class SqliteOrderIntake implements OrderAppendPort {
     }
   }
 
-  private insertNew(order: IncomingOrder, origin: OrderOrigin): "added" | "existing" | "conflict" {
+  private insertNew(order: AcceptedOrder): "added" | "existing" | "conflict" {
+    const { origin } = order;
     const externalId = origin.kind === "squarespace" ? origin.externalId : null;
     const matches = this.database
       .prepare(`
@@ -134,9 +135,19 @@ export class SqliteOrderIntake implements OrderAppendPort {
       .get() as { first: number };
     this.writeOrder(
       {
-        ...order,
+        orderNumber: order.orderNumber,
+        createdOn: order.createdOn,
         firstSourceRow: row.first,
-        lines: order.lines.map((line, i) => ({ ...line, sourceRow: row.first + i })),
+        ...order.summary,
+        customerEmail: order.purchaser.email ?? "",
+        billingAddress: order.purchaser.address ?? "",
+        shippingAddress: order.shipping?.address ?? null,
+        lines: order.lines.map(({ recipient, provider: _, ...line }, i) => ({
+          ...line,
+          sourceRow: row.first + i,
+          recurringCustomerName: recipient?.name ?? null,
+          recurringDeliveryAddress: recipient?.address ?? null,
+        })),
       },
       origin,
     );

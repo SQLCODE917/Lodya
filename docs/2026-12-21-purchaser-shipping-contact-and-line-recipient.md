@@ -1,6 +1,6 @@
 # B1 · Purchaser, shipping contact and line recipient
 
-**Draft for review · 5 points · Depends on [A5](2026-12-21-production-intake-integration-and-browser-tests.md)**
+**Implemented · 5 points · Depends on [A5](2026-12-21-production-intake-integration-and-browser-tests.md)**
 
 Part of the [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.md#tdd-backlog).
 B1 contributes to package AC-04 and AC-06.
@@ -12,11 +12,11 @@ Open the [offline demo](../README.md#offline-kitchen-demo) and inspect Order 403
 Indigo Moss bought meals for Nova Fern and Vale Birch.
 Glen Bay appears on the shipping address.
 Only Vale supplied a recipient phone.
-The [current mapper](../apps/backend/src/orders/squarespace-order.ts) pairs Nova's name with Vale's phone.
+Selecting the first name and the first phone independently paired Nova's name with Vale's phone.
 
-B1 will keep those people separate when Lodya accepts a purchase.
+Lodya now keeps those people separate when it accepts a purchase.
 The current Order Ledger has one pair of name and phone fields per Order.
-B1 will correct that pair for new purchases.
+Core selects both fields from one contact for new purchases.
 B3 will upgrade stored purchases.
 B4 will show all contact roles together.
 
@@ -30,7 +30,7 @@ B4 will show all contact roles together.
 - A **provider ID** identifies a Squarespace record within the store.
 - The **local line ID** is the Source Row that a Service Schedule references.
 
-### Planned flow
+### Intake flow
 
 1. The Kitchen User opens Lodya or imports an in-person receipt.
 2. Backend reads the purchase and the contact fields on each line.
@@ -122,9 +122,7 @@ Backend continues with the other purchases on the page.
 
 ## Data Model
 
-The [current intake type](../packages/core/src/order-intake.ts) derives its fields from the ledger.
-That read model cannot represent several contact roles.
-The incoming Order will carry the following facts to the append Port.
+The [incoming Order](../packages/core/src/order-intake.ts) carries the following facts to the append Port.
 
 | Owner | Facts |
 | --- | --- |
@@ -171,7 +169,7 @@ Report one warning for the affected line and field on first import.
 Use `lineItems[i].recipient.<field>: conflicting answers` with the source index.
 Use `name`, `phone`, `address` or `email` for the field.
 The private archive retains both answers.
-B2 owns delivery instructions, date aliases and the choice of delivery address.
+[B2](2026-12-21-checkout-labels-and-delivery-decisions.md) owns delivery instructions, date aliases and the choice of delivery address.
 
 ### Manual inputs
 

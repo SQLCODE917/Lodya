@@ -106,8 +106,8 @@ The Squarespace adapter follows the [Orders API](https://developers.squarespace.
 The manual adapter reads one JSON file with a stable receipt number and nested Order Lines.
 The Kitchen User provides a first name and UTC timestamp.
 The adapter accepts optional contact and delivery details.
-The Squarespace adapter uses the first custom recipient name and phone independently.
-It falls back to shipping details and then billing details.
+The adapters preserve separate [contact roles](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#data-model).
+Core selects the [summary](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#summary-for-new-purchases) from one contact before append.
 Each Order Line retains its own custom name, address and combined notes.
 Only a weekday alone selects a day in the week after the local purchase date.
 The adapter preserves the postpartum N/A option and dated weekday choices as text.

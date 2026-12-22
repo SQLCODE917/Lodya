@@ -41,7 +41,7 @@ export async function runOrderImport(
         throw new OrderInputError("Cannot read manual Order file");
       });
       const order = manualOrder(parseJson(body));
-      const result = appendOrder(order, { kind: "manual" }, store);
+      const result = appendOrder(order, store);
       if (result.outcome === "invalid") throw new OrderInputError(result.field);
       log(JSON.stringify(result));
       return result.outcome === "conflict" ? 1 : 0;

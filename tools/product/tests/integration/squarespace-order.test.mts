@@ -1,6 +1,7 @@
 import { checkedOrders, exampleOrder } from "../../fixtures/squarespace/variations.mjs";
 
 import { expect, it } from "vitest";
+import { appendOrder, type AcceptedOrder } from "@lodya/core";
 import { squarespaceOrder } from "../../../../apps/backend/src/orders/squarespace-order.js";
 
 const calendar = new Intl.DateTimeFormat("en-US", {
@@ -9,9 +10,21 @@ const calendar = new Intl.DateTimeFormat("en-US", {
   month: "2-digit",
   day: "2-digit",
 });
-function mappedOrder(order: ReturnType<typeof exampleOrder>) {
-  checkedOrders([order]);
-  return squarespaceOrder(order, calendar)?.order;
+function mappedOrder(input: ReturnType<typeof exampleOrder>) {
+  checkedOrders([input]);
+  const mapped = squarespaceOrder(input, calendar, 42);
+  if (!mapped) throw Error("Expected a live Order");
+  const saved: AcceptedOrder[] = [];
+  expect(
+    appendOrder(mapped.order, {
+      append(order) {
+        saved.push(order);
+        return "added";
+      },
+    }),
+  ).toEqual({ outcome: "added" });
+  if (!saved[0]) throw Error("Expected an accepted Order");
+  return saved[0];
 }
 const raw = exampleOrder(203);
 raw.createdOn = raw.modifiedOn = "2026-03-09T01:00:00Z";
@@ -32,47 +45,57 @@ it("maps multiline purchases and uses the kitchen calendar after a DST change", 
     { label: "其他备注 Additional Notes", value: "Cold" },
     { label: "送餐日期 Meal Delivery Date", value: "Saturday June 8, 2024" },
   ];
-  checkedOrders([input]);
-  const mapped = squarespaceOrder(input, calendar);
-  expect(mapped).toEqual({
-    externalId: "order-301",
-    warnings: [],
-    order: {
-      orderNumber: "301",
-      createdOn: raw.createdOn,
-      customerEmail: "buyer4@example.test",
-      firstName: "Sam",
-      lastName: "O'Neil Jr",
-      billingAddress: "4 Sample Lane Apt 2, Sampleton, NY 10001",
-      shippingAddress: "4 Sample Lane, Sampleton, NY 10001",
-      phone: "333",
-      lines: [
-        {
-          sku: "PHYSICAL-1",
-          productName: "Rice bowl",
-          quantity: 1,
-          freeTastingDeliveryDate: null,
-          deliveryDayNextWeek: "Monday",
-          healthyMealsDeliveryDate: "2026-03-09",
-          recurringCustomerName: null,
-          recurringDeliveryAddress: null,
-          healthyMealsNote: "Handle with care",
-          freeTastingDueDate: null,
-        },
-        {
-          sku: "TASTE-FREE",
-          productName: "Free tasting",
-          quantity: 1,
-          freeTastingDeliveryDate: "2024-06-08",
-          deliveryDayNextWeek: "Monday",
-          healthyMealsDeliveryDate: "2026-03-09",
-          recurringCustomerName: "Sam O'Neil Jr",
-          recurringDeliveryAddress: "Office",
-          healthyMealsNote: "Cold Handle with care",
-          freeTastingDueDate: null,
-        },
-      ],
+  expect(mappedOrder(input)).toEqual({
+    origin: {
+      kind: "squarespace",
+      externalId: "order-301",
+      responseId: 42,
+      customerId: "buyer-4",
+      paymentState: "PAID",
+      fulfillmentStatus: "PENDING",
     },
+    orderNumber: "301",
+    createdOn: raw.createdOn,
+    summary: { firstName: "Sam", lastName: "O'Neil Jr", phone: "333" },
+    purchaser: {
+      firstName: "Linden",
+      lastName: "Frost",
+      email: "buyer4@example.test",
+      phone: "+1 212 555 0104",
+      address: "4 Sample Lane Apt 2, Sampleton, NY 10001",
+    },
+    shipping: {
+      firstName: "Linden",
+      lastName: "Frost",
+      phone: "+1 212 555 0104",
+      address: "4 Sample Lane, Sampleton, NY 10001",
+    },
+    lines: [
+      {
+        sku: "PHYSICAL-1",
+        productName: "Rice bowl",
+        quantity: 1,
+        freeTastingDeliveryDate: null,
+        deliveryDayNextWeek: "Monday",
+        healthyMealsDeliveryDate: "2026-03-09",
+        provider: { lineId: "line-301-a", productId: "p-physical", variantId: "v-physical" },
+        recipient: null,
+        healthyMealsNote: "Handle with care",
+        freeTastingDueDate: null,
+      },
+      {
+        sku: "TASTE-FREE",
+        productName: "Free tasting",
+        quantity: 1,
+        freeTastingDeliveryDate: "2024-06-08",
+        deliveryDayNextWeek: "Monday",
+        healthyMealsDeliveryDate: "2026-03-09",
+        provider: { lineId: "line-301-b", productId: "p-free", variantId: "v-free" },
+        recipient: { name: "Sam O'Neil Jr", phone: "333", email: null, address: "Office" },
+        healthyMealsNote: "Cold Handle with care",
+        freeTastingDueDate: null,
+      },
+    ],
   });
 });
 
@@ -85,19 +108,29 @@ it("uses the following week for Monday purchases and falls back to shipping then
       formSubmission: [{ label: "Delivery Day Next Week", value: "Sunday" }],
     }),
   ).toMatchObject({
-    firstName: "Ship",
-    phone: "222",
+    summary: { firstName: "Ship", phone: "222" },
     lines: [{ healthyMealsDeliveryDate: "2026-03-22" }],
   });
   expect(mappedOrder({ ...raw, shippingAddress: null, formSubmission: null })).toMatchObject({
-    firstName: "Ari",
-    phone: "+1 212 555 0102",
+    summary: { firstName: "Ari", phone: "+1 212 555 0102" },
+    shipping: null,
     lines: [{ healthyMealsDeliveryDate: null, healthyMealsNote: null }],
   });
 });
 
+it("keeps the gift card purchaser without inventing a shipping contact or recipient", () => {
+  expect(mappedOrder(exampleOrder(303))).toMatchObject({
+    purchaser: { firstName: "Indigo", lastName: "Moss" },
+    summary: { firstName: "Indigo", lastName: "Moss", phone: "+1 212 555 0105" },
+    shipping: null,
+    lines: [{ recipient: null }],
+  });
+});
+
 it("tolerates a legacy numeric identifier outside the provider contract", () => {
-  expect(squarespaceOrder({ ...raw, orderNumber: 123 }, calendar)?.order.orderNumber).toBe("123");
+  expect(squarespaceOrder({ ...raw, orderNumber: 123 }, calendar, 42)?.order.orderNumber).toBe(
+    "123",
+  );
 });
 
 it.each([
@@ -119,7 +152,9 @@ it.each([
   ],
   [{ billingAddress: 42 }, "billingAddress"],
 ] as const)("identifies invalid Squarespace fields %#", (changes, path) => {
-  expect(() => squarespaceOrder({ ...raw, ...changes }, calendar)).toThrowError(new Error(path));
+  expect(() => squarespaceOrder({ ...raw, ...changes }, calendar, 42)).toThrowError(
+    new Error(path),
+  );
 });
 
 function deliveryFields(value: string, createdOn = "2026-03-09T01:00:00Z") {

@@ -1,7 +1,7 @@
 # Agile package · Squarespace order fidelity
 
-**Status** — Epic A is complete (21 of 42 points).
-[B1 · Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) is ready for review.
+**Status** — Epic A and B1 are complete (26 of 42 points).
+[B2 · Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) is ready for review.
 This feature brief holds the proposed design and the ordered backlog of Technical Design Documents (TDDs).
 The package plans ten TDDs with an initial estimate of **42 story points**.
 Review and implement one TDD at a time.
@@ -166,7 +166,7 @@ Preserve dated choices and the postpartum N/A option under the existing intake r
 
 ### Historical records and cutover
 
-The [current mapper](../apps/backend/src/orders/squarespace-order.ts) selects the first custom name and phone independently.
+Core selects the [summary](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#summary-for-new-purchases) from one contact for new purchases.
 [Weekly schedule](../apps/backend/src/sqlite/schedule-reads.ts) separately extracts names from archived responses.
 The proposed design gives all views one set of canonical contact facts.
 Retire the [second name parser](../apps/backend/src/orders/recipient-names.ts) when equivalent search coverage passes.
@@ -203,8 +203,7 @@ The main risks are privacy, consistent references and schema drift.
 
 The [integration tests](../tools/product/tests/integration/) exercise the production adapters.
 The [browser workflows](2026-12-21-production-intake-integration-and-browser-tests.md#migration-scope) use imported purchases.
-The [store replay](../tools/product/tests/fixtures/store-replay.test.mjs) reports unresolved contact and delivery fields.
-B1 and B2 own the corresponding kitchen decisions.
+The [store replay](../tools/product/tests/fixtures/store-replay.test.mjs) checks the gift summary and reports unresolved delivery fields.
 [Workbook imports](2026-09-28-workbook-order-ledger.md) retain separate conformance tests.
 
 ### Epic B · Accurate kitchen records · 21 points
@@ -216,13 +215,13 @@ B3 carries the greatest risk because saved schedules refer to existing Order Lin
 | ID | TDD | Points | Depends on | Planned proof |
 | --- | --- | ---: | --- | --- |
 | B1 | [Purchaser, shipping contact and line recipient](2026-12-21-purchaser-shipping-contact-and-line-recipient.md) | 5 | A5 | Prove distinct roles and stable identities for both input adapters, including a multiline gift purchase. |
-| B2 | Checkout labels and delivery decisions | 3 | B1 | Test historical aliases, independent line days, checkout fallback and explicit review of conflicts. |
+| B2 | [Checkout labels and delivery decisions](2026-12-21-checkout-labels-and-delivery-decisions.md) | 3 | B1 | Test historical aliases, independent line days, checkout fallback and explicit review of conflicts. |
 | B3 | Automatic upgrade of existing purchases | 8 | B2 | Verify exact matching, rollback, restart, idempotency and preservation of manual records and schedules on a private copy. |
 | B4 | Order Ledger, search and dependent reports | 5 | B3 | Verify role-specific contacts, address source and name search across Orders, Weekly schedule, Healthy Meals and Free Tastings. |
 
 The first eight points establish the domain decisions.
 The final 13 points cover persistence and the visible workflow.
-B2 must define how the kitchen reviews contradictory answers.
+B2 proposes how the kitchen will review contradictory answers.
 B3 must define how to match older lines without provider IDs, including repeated SKUs and multiple archive versions.
 
 ## Package acceptance

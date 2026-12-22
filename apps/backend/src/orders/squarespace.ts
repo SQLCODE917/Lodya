@@ -82,16 +82,12 @@ async function fetchPages(
     const page = object(parseJson(body), "response");
     for (const [index, item] of array(page.result, "result").entries()) {
       try {
-        const mapped = squarespaceOrder(item, calendar);
+        const mapped = squarespaceOrder(item, calendar, responseId);
         if (!mapped) {
           report.testOrders++;
           continue;
         }
-        const result = appendOrder(
-          mapped.order,
-          { kind: "squarespace", externalId: mapped.externalId, responseId },
-          store,
-        );
+        const result = appendOrder(mapped.order, store);
         if (result.outcome === "invalid") throw new OrderInputError(result.field);
         if (result.outcome === "conflict") throw new OrderInputError("identity conflict");
         report[result.outcome]++;

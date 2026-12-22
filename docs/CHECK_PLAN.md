@@ -59,7 +59,10 @@
 - Verify incremental sync after restart, cursor-only continuation and checkpoint retention after partial failures.
 - Verify concurrent requests, retry and dependent view refresh.
 - Run `npx vitest run packages/core/src/order-intake.test.ts tools/product/tests/integration`.
-- Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Inspect the fixed mapping diagnostics.
+- Verify [production intake](2026-12-21-production-intake-integration-and-browser-tests.md) against the complete fictional store and replay. Inspect the delivery diagnostics.
+- Verify [contact roles](2026-12-21-purchaser-shipping-contact-and-line-recipient.md#acceptance-criteria) at append and the summary in the ledger.
+  Check duplicate line IDs, partial contacts, conflicting answers and repeat imports with saved schedules.
+  When the private archive is available, replay a disposable copy and compare contact roles and provider IDs using only aggregate results.
 - Run `npx playwright test --workers=1 application-navigation.spec.ts weekly-schedule.spec.ts schedule-entitlements.spec.ts` after building. Check both reports and the saved Customer across restart.
 - Verify overlapping pages, manual receipt collisions, response retention, rollback and restart.
 - Verify that new pagination tokens alone preserve the archive and that changed fields are retained.

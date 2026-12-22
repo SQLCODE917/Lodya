@@ -135,6 +135,7 @@ export {
   appendOrder,
   validOrderTime,
   type IncomingOrder,
+  type AcceptedOrder,
   type OrderOrigin,
   type OrderAppendPort,
   type OrderIntakeResult,
