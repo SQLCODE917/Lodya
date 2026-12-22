@@ -66,28 +66,13 @@ type PurchaseEvidence = Readonly<{
   quantity: number;
 }>;
 
-type AllowanceInput =
-  | Readonly<{ kind: "unscheduled" }>
-  | Readonly<{ kind: "saved"; allowance: number | null }>
-  | Readonly<{
-      kind: "proposed";
-      allowance: number | null;
-      confirmed: boolean;
-      resolvesConflict: boolean;
-    }>;
-
-type AllowanceOutcome =
-  | Readonly<{ status: "confirmed"; days: number; reason: null }>
-  | Readonly<{ status: "payment"; days: 0; reason: string }>
-  | Readonly<{ status: "review" | "conflict" | "rejected"; days: null; reason: string }>;
-
-export type EntitlementDecision = Readonly<{
-  evidence: PurchaseEvidence;
-  requiresAllocation: boolean;
-}> &
-  AllowanceOutcome;
-
-const MULTIPLE_UNITS = "Quantity allocation required for multiple purchased units";
+export type EntitlementDecision = Readonly<{ evidence: PurchaseEvidence }> &
+  (
+    | Readonly<{ status: "confirmed"; days: number; reason: null }>
+    | Readonly<{ status: "payment"; days: 0; reason: string }>
+    | Readonly<{ status: "review"; days: null; reason: string }>
+    | Readonly<{ status: "conflict"; days: number; reason: string }>
+  );
 
 export function schedulePurchaseEvidence(
   origin: SchedulePurchaseOrigin,
@@ -101,63 +86,34 @@ export function schedulePurchaseEvidence(
 
 export function decideScheduleEntitlement(
   evidence: PurchaseEvidence,
-  input: AllowanceInput,
+  highestDay = 0,
 ): EntitlementDecision {
-  const { purchase, quantity } = evidence;
-  const allowance = input.kind === "unscheduled" ? null : input.allowance;
-  const requiresAllocation = quantity !== 1 && !("days" in purchase) && purchase.kind !== "payment";
-  const details = { evidence, requiresAllocation };
-  const pending = (
-    status: "review" | "conflict" | "rejected",
-    reason: string,
-  ): EntitlementDecision => ({ ...details, status, days: null, reason });
-
-  const invalidAllowance =
-    allowance === null || validDays(allowance)
-      ? null
-      : Number.isSafeInteger(allowance) && allowance > MAX_SERVICE_DAYS
-        ? "Confirm at most 40 deliveries."
-        : "Enter a positive whole number of confirmed deliveries or leave it blank.";
-  if (input.kind === "proposed" && invalidAllowance !== null)
-    return pending("rejected", invalidAllowance);
+  const { purchase } = evidence;
   if (purchase.kind === "payment")
     return {
-      ...details,
+      evidence,
       status: "payment",
       days: 0,
       reason: "Balance payments grant no additional deliveries.",
     };
   if ("days" in purchase) {
-    if (input.kind === "unscheduled")
-      return pending("review", "Choose a recipient and first Service Date.");
-    if (allowance !== purchase.days) {
-      return input.kind === "proposed"
-        ? pending("rejected", `This purchase grants ${purchase.days} deliveries.`)
-        : pending(
-            "conflict",
-            "Saved days conflict with the purchase. Review and save the schedule again.",
-          );
-    }
-    if (input.kind === "proposed" && input.resolvesConflict && !input.confirmed)
-      return pending(
-        "rejected",
-        "Review the change to the verified delivery allowance before saving.",
-      );
-    return { ...details, status: "confirmed", days: purchase.days, reason: null };
+    const { days } = purchase;
+    if (highestDay > days)
+      return {
+        evidence,
+        status: "conflict",
+        days,
+        reason: `Day ${highestDay} exceeds the verified limit of ${days}. Review the purchase.`,
+      };
+    return { evidence, status: "confirmed", days, reason: null };
   }
-  if (invalidAllowance !== null) return pending("review", invalidAllowance);
-  if (allowance !== null) {
-    return input.kind === "proposed" && requiresAllocation && !input.confirmed
-      ? pending("rejected", MULTIPLE_UNITS)
-      : { ...details, status: "confirmed", days: allowance, reason: null };
-  }
-  if (purchase.kind === "ambiguous")
-    return pending("review", "Quantity outside the package rule. Confirm the purchased days.");
-  if (requiresAllocation) return pending("review", MULTIPLE_UNITS);
-  return pending(
-    "review",
-    input.kind === "unscheduled"
-      ? "Recipient and entitlement unconfirmed"
-      : "Delivery allowance unconfirmed",
-  );
+  return {
+    evidence,
+    status: "review",
+    days: null,
+    reason:
+      purchase.kind === "ambiguous"
+        ? "Quantity outside the package rule. Check the purchase."
+        : "Package length unknown. Enter the meal day you need.",
+  };
 }

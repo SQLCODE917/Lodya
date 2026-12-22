@@ -52,7 +52,7 @@ The [demo](../README.md#offline-kitchen-demo) leaves the same application open f
 - RT-01. Use application startup sync to populate the Order Ledger and catalog.
   Keep the existing production intake, archive and scheduling paths.
 - RT-02. Preserve the selected Customer and all seven deliveries across navigation and reload.
-  Apply the existing [schedule rules](2026-12-21-service-scheduling.md#behavior--domain-rules).
+  Apply the existing [schedule rules](2026-12-22-persistent-weekly-schedule.md#behavior--domain-rules).
 
 ### Repository guide and tests
 
@@ -74,7 +74,7 @@ Launcher ------> Local Runtime <------ Browser
 Repository tooling owns the launcher and session lifetime.
 The Local Runtime serves the built Frontend and processes the normal browser requests.
 The transport replaces the outgoing Squarespace connection.
-Backend imports the purchases and Core decides the allowance and dated demand.
+Backend imports the purchases and Core checks the purchase limit and derives Dated Demand.
 The Kitchen User selects the Customer in Weekly schedule.
 Production startup and product dependencies stay unchanged.
 
@@ -143,7 +143,8 @@ Indigo Moss also appears on Order 303.
 The Kitchen User identifies the intended purchase by Order number and SKU.
 Order 403 offers seven deliveries on `PLAN-DAILY`.
 The other line, `PLAN-REVIEW`, requires manual review.
-The Kitchen User selects Nova Fern and sets April 6 as the first delivery.
+The Kitchen User selects Nova Fern and enters Day 1 on April 6.
+The Kitchen User enters Days 2 through 7 on April 7 through 11 and April 13.
 
 | Date | Before clearing April 7 | After clearing April 7 |
 | --- | --- | --- |

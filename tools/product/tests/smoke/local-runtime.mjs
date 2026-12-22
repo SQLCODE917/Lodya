@@ -93,7 +93,11 @@ try {
       preview: {
         customers: [],
         lines: [],
-        demand: [{ date, customerId: null, lineIds: [], mealPlanDay: null, status: "empty" }],
+        today: new Intl.DateTimeFormat("sv-SE", {
+          timeZone: process.env.LODYA_TIME_ZONE ?? "America/New_York",
+        }).format(new Date()),
+        overlaps: [],
+        demand: [],
       },
     },
   );
@@ -121,6 +125,7 @@ try {
       "purchase_upgrade",
       "recipe_components",
       "recipes",
+      "schedule_days",
       "schema_migrations",
       "service_schedules",
       "setting_skus",

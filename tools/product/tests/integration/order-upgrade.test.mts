@@ -10,7 +10,7 @@ import { expect, it, vi } from "vitest";
 import {
   runMigrations,
   CATALOG_SCHEMA_VERSION,
-  REPORT_WINDOW_SCHEMA_VERSION,
+  SCHEDULE_DAYS_SCHEMA_VERSION,
 } from "../../../../apps/backend/src/sqlite/migrations.js";
 import { openDatabase } from "../../../../apps/backend/src/sqlite/open-database.js";
 import { SqliteCustomerDays } from "../../../../apps/backend/src/sqlite/customer-days.js";
@@ -89,28 +89,31 @@ it("restores repeated products using only their original response and preserves 
   expect(db.prepare("SELECT * FROM service_schedules").get()).toEqual({
     line_id: 8,
     customer_id: "local",
-    first_service_date: "2026-02-16",
-    delivery_allowance: 3,
-    skipped_dates: '["2026-02-17"]',
     revision: 4,
   });
   const result = await previewServiceDemand(
     { from: "2026-02-16", through: "2026-02-19" },
     new SqliteCustomerDays(db),
     new SqliteScheduleReads(db),
+    "2026-02-18",
   );
   if (result.outcome !== "ready") throw Error(result.reason);
-  expect(result.preview.demand).toEqual(
+  expect(result.preview.lines[0]?.schedule?.days).toEqual(
     [1, null, 2, 3].map((mealPlanDay, i) => ({
       date: `2026-02-${16 + i}`,
-      customerId: "local",
-      lineIds: [8],
       mealPlanDay,
-      status: mealPlanDay === null ? "skipped" : "delivery",
+      skipped: mealPlanDay === null,
+    })),
+  );
+  expect(result.preview.demand).toEqual(
+    [2, 3].map((mealPlanDay) => ({
+      date: `2026-02-${16 + mealPlanDay}`,
+      customerId: "local",
+      lineId: 8,
+      mealPlanDay,
     })),
   );
 });
-
 function snapshot(db: DatabaseSync) {
   return [
     "orders",
@@ -119,6 +122,7 @@ function snapshot(db: DatabaseSync) {
     "squarespace_responses",
     "customers",
     "service_schedules",
+    "schedule_days",
   ].map((t) => db.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all());
 }
 
@@ -452,7 +456,7 @@ it.each(["restart", "sync"])(
   },
 );
 
-it.each(Array.from({ length: REPORT_WINDOW_SCHEMA_VERSION + 1 }, (_, i) => i))(
+it.each(Array.from({ length: SCHEDULE_DAYS_SCHEMA_VERSION + 1 }, (_, i) => i))(
   "upgrades schema version %i, checks foreign keys and reopens without a second pass",
   async (version) => {
     const { databasePath } = await kitchen();

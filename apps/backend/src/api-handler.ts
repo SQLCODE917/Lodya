@@ -1,7 +1,7 @@
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 
 import {
-  type DemandRange,
+  serviceWeek,
   encodeApiFailure,
   CONFIGURATION_REQUIRED_FAILURE,
   ConfigurationRequiredError,
@@ -117,7 +117,7 @@ export function createApiHandler(
   scheduleReads: ScheduleReadPort,
   logger: RuntimeLogger = SILENT_RUNTIME_LOGGER,
   writes: WriteQueue = new WriteQueue(logger),
-  currentWeek: () => DemandRange,
+  today: () => string,
 ): RequestListener {
   return (request, response) => {
     void (async () => {
@@ -164,7 +164,7 @@ export function createApiHandler(
       if (wireRequest.path === PLANNING_WEEK_CONTRACT.path) {
         const parsed = PLANNING_WEEK_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
-          ? PLANNING_WEEK_CONTRACT.encodeResponse(currentWeek().from)
+          ? PLANNING_WEEK_CONTRACT.encodeResponse(serviceWeek(today()).from)
           : diagnosticResponse(parsed.diagnostic, PLANNING_WEEK_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
         return;
@@ -207,7 +207,7 @@ export function createApiHandler(
         const parsed = SERVICE_PREVIEW_CONTRACT.parseRequest(wireRequest);
         const result = parsed.ok
           ? SERVICE_PREVIEW_CONTRACT.encodeResponse(
-              await previewServiceDemand(parsed.value, customerDays, scheduleReads),
+              await previewServiceDemand(parsed.value, customerDays, scheduleReads, today()),
             )
           : diagnosticResponse(parsed.diagnostic, SERVICE_PREVIEW_CONTRACT.allowedMethods);
         sendWireResponse(response, result, wireRequest.method);
@@ -223,7 +223,7 @@ export function createApiHandler(
                   scheduleReads,
                   customerDays,
                   serviceSchedules,
-                  currentWeek().from,
+                  today(),
                 ),
               ),
             )
@@ -233,7 +233,7 @@ export function createApiHandler(
       }
       if (wireRequest.path === HEALTHY_MEALS_CONTRACT.path) {
         const parsed = HEALTHY_MEALS_CONTRACT.parseRequest(wireRequest);
-        if (parsed.ok && parsed.value && parsed.value < currentWeek().from) {
+        if (parsed.ok && parsed.value && parsed.value < serviceWeek(today()).from) {
           sendWireResponse(response, encodeApiFailure(INVALID_REQUEST_FAILURE), wireRequest.method);
           return;
         }
@@ -247,7 +247,7 @@ export function createApiHandler(
       }
       if (wireRequest.path === FREE_TASTINGS_CONTRACT.path) {
         const parsed = FREE_TASTINGS_CONTRACT.parseRequest(wireRequest);
-        if (parsed.ok && parsed.value && parsed.value < currentWeek().from) {
+        if (parsed.ok && parsed.value && parsed.value < serviceWeek(today()).from) {
           sendWireResponse(response, encodeApiFailure(INVALID_REQUEST_FAILURE), wireRequest.method);
           return;
         }

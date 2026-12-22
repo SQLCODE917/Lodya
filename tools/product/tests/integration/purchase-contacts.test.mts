@@ -244,9 +244,10 @@ it("preserves namesakes, local line IDs and the confirmed Customer after reorder
   const schedule = {
     lineId: 2,
     customerId: "order-line:2",
-    firstServiceDate: "2026-04-06",
-    skippedDates: ["2026-04-07"],
-    deliveryAllowance: 1,
+    days: [
+      { date: "2026-04-06", mealPlanDay: 1, skipped: false },
+      { date: "2026-04-07", mealPlanDay: null, skipped: true },
+    ],
     revision: 1,
   };
   const others = [exampleOrder(202), exampleOrder(203)];

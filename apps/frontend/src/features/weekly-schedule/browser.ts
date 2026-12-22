@@ -2,7 +2,7 @@ import { weekHeading } from "../../shared/presentation/calendar.js";
 import type { PlanningCalendar } from "../../adapters/browser/planning-calendar.js";
 import {
   serviceWeek,
-  editDelivery,
+  calendarOffset,
   SAVE_SERVICE_SCHEDULE_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
   SERVICE_PREVIEW_CONTRACT,
@@ -21,10 +21,6 @@ import { projectWeek, projectResults, projectSchedule } from "./view-model.js";
 import { renderWeek, renderResults, renderSchedule } from "./view.js";
 
 /* v8 ignore start -- Playwright covers the browser adapter. */
-function today() {
-  return new Intl.DateTimeFormat("sv-SE").format(new Date());
-}
-
 export function mountWeeklySchedule(
   root: Document,
   execute: NetworkExecutor,
@@ -50,6 +46,7 @@ export function mountWeeklySchedule(
   const results = control("[data-week-results]");
   const form = control<HTMLFormElement>("form");
   let range = calendar.active;
+  let today = calendar.current.from;
   let editor: CellEditor | undefined;
   let shape = "";
   let loadVersion = 0;
@@ -66,8 +63,15 @@ export function mountWeeklySchedule(
     planButton.hidden = range.from < calendar.current.from;
     planButton.disabled = planButton.hidden || !demand || hasUnsaved() || !!selected;
   }
-  planButton.addEventListener("click", () => {
-    if (demand && !planButton.disabled) plan(range, demand);
+  planButton.addEventListener("click", async () => {
+    if (
+      !planButton.disabled &&
+      (await refresh()) &&
+      demand &&
+      !planButton.disabled &&
+      !week?.hidden
+    )
+      plan(range, demand);
   });
   const hasUnsaved = () => pending > 0 || !!editor?.hasDraft();
   const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -81,9 +85,10 @@ export function mountWeeklySchedule(
   function draw(preview: ServicePreview) {
     schedules.clear();
     for (const line of preview.lines) if (line.schedule) schedules.set(line.lineId, line.schedule);
-    const view = projectWeek(range, today(), preview, range.from < calendar.current.from);
+    const view = projectWeek(range, preview, range.from < calendar.current.from);
     const signature = JSON.stringify([
       range,
+      today,
       view.rows.map(({ name, detail, cells }) => [name, detail, cells[0]?.recordKey]),
     ]);
     if (signature !== shape) {
@@ -98,7 +103,13 @@ export function mountWeeklySchedule(
               enqueue(() => {
                 const schedule = schedules.get(id);
                 if (!schedule) return { reason: "This schedule changed. Check the week again." };
-                return editDelivery(schedule, date, value === "" ? null : Number(value));
+                return {
+                  lineId: id,
+                  customerId: schedule.customerId,
+                  date,
+                  mealPlanDay: value === "" ? null : Number(value),
+                  expectedRevision: schedule.revision,
+                };
               });
             },
             invalid: (reason) => {
@@ -114,8 +125,7 @@ export function mountWeeklySchedule(
       grid.querySelector(`thead th:nth-child(${view.today})`)?.setAttribute("aria-current", "date");
   }
 
-  async function refresh() {
-    const version = ++loadVersion;
+  function setWeekControls() {
     const history = range.from < calendar.current.from;
     calendar.select(range.from);
     control("[data-week-history]").hidden = !history;
@@ -126,6 +136,10 @@ export function mountWeeklySchedule(
     search.disabled = history;
     search.hidden = history;
     heading.textContent = weekHeading(range.from, range.through);
+  }
+  async function refresh() {
+    const version = ++loadVersion;
+    setWeekControls();
     grid.setAttribute("aria-busy", "true");
     try {
       const response = await execute(SERVICE_PREVIEW_CONTRACT, range);
@@ -134,10 +148,19 @@ export function mountWeeklySchedule(
         message.value = response.reason;
         return false;
       }
+      today = response.preview.today;
+      calendar.advance(today);
+      setWeekControls();
+      if (range.from < calendar.current.from) resetSearch();
       draw(response.preview);
       demand = response.preview.demand;
       updatePlan();
-      if (!history && (search.value || filter.value !== "all") && !selected) void find(page);
+      if (
+        range.from >= calendar.current.from &&
+        (search.value || filter.value !== "all") &&
+        !selected
+      )
+        void find(page);
       return true;
     } catch {
       if (version === loadVersion)
@@ -194,13 +217,9 @@ export function mountWeeklySchedule(
         accepted();
         if (fromForm) {
           resetSearch();
-          if (!request.expectedRevision || saved.firstServiceDate >= calendar.current.from)
-            range = serviceWeek(saved.firstServiceDate);
+          range = serviceWeek(request.date);
         }
-        message.value =
-          saved.deliveryAllowance === null
-            ? "Saved for review. Confirm deliveries before planning."
-            : "Schedule saved.";
+        message.value = "Schedule saved.";
       } catch {
         message.value = "Could not confirm the save. Check the week and try again.";
       } finally {
@@ -241,18 +260,13 @@ export function mountWeeklySchedule(
   search.addEventListener("input", () => void find(0));
   filter.addEventListener("change", () => void find(0));
   cancel.addEventListener("click", resetSearch);
-  form.addEventListener("input", () => {
-    const allowance = form.querySelector<HTMLInputElement>("[name=allowance]");
-    const confirm = form.querySelector<HTMLInputElement>("[name=confirm]");
-    if (allowance && confirm) confirm.required = allowance.value !== "";
-  });
   form.addEventListener("click", (event) => {
     if (
       event.target instanceof Element &&
       event.target.closest("[data-jump]") &&
-      selected?.schedule
+      selected?.schedule?.days[0]
     )
-      navigate(selected.schedule.firstServiceDate);
+      navigate(selected.schedule.days[0].date);
   });
   results.addEventListener("click", (event) => {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
@@ -267,9 +281,15 @@ export function mountWeeklySchedule(
     updatePlan();
     message.value = "";
     results.replaceChildren();
-    form.innerHTML = renderSchedule(projectSchedule(line, range.from, customers));
-    if (!line.schedule)
-      control<HTMLInputElement>("[data-week-add] input[type=date]").min = calendar.current.from;
+    const start = range.from < today ? today : range.from;
+    form.innerHTML = renderSchedule(
+      projectSchedule(
+        line,
+        start === calendarOffset(range.from, 6) ? range.through : start,
+        customers,
+      ),
+    );
+    control<HTMLInputElement>("[data-week-add] input[type=date]").min = today;
     form.querySelector("select")?.focus();
   });
   form.addEventListener("submit", (event) => {
@@ -281,10 +301,8 @@ export function mountWeeklySchedule(
       recipient: form.querySelector("option[data-customer]:checked")
         ? { customerId: nameOrId }
         : { orderRecipient: nameOrId },
-      start: String(data.get("start")),
-      allowance: String(data.get("allowance") ?? ""),
-      confirmed: data.has("confirm"),
-      skips: String(data.get("skips") ?? ""),
+      date: String(data.get("date")),
+      mealPlanDay: Number(data.get("day")),
     });
     const fieldset = form.querySelector("fieldset");
     if (fieldset) fieldset.disabled = true;

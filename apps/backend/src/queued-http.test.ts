@@ -103,7 +103,7 @@ describe("Queued HTTP writes", () => {
       },
       logger,
       writes,
-      () => ({ from: "2026-12-21", through: "2026-12-28" }),
+      () => "2026-12-21",
     );
     const runtime = await startHttpListener({
       handler,

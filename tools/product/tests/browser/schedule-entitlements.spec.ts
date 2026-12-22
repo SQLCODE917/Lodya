@@ -103,7 +103,7 @@ async function previewDemand(page: Page) {
   return (await response.json()).preview.demand;
 }
 
-test("a changed verified rule requires review throughout the runtime before repair", async ({
+test("rule changes validate explicit entries without generating or erasing deliveries", async ({
   page,
 }) => {
   const directory = await mkdtemp(join(tmpdir(), "lodya-entitlement-restart-"));
@@ -112,88 +112,73 @@ test("a changed verified rule requires review throughout the runtime before repa
     const run = prepare(directory);
     const line = page.locator(`[data-line="${run.lineId}"]`);
     const status = page.getByLabel("Schedule status");
-    const save = page.getByRole("button", { name: "Save schedule" });
 
     await withRuntime(page, run, 7, async () => {
       await page.getByRole("searchbox").fill(sku);
       await line.click();
       await expect(page.getByText("7 deliveries", { exact: true })).toBeVisible();
       await page.getByLabel("Customer name").selectOption({ label: "Vale Birch" });
-      await page.getByLabel("First delivery").fill(date);
+      await page.getByLabel("Delivery date").fill(date);
+      await page.getByLabel("Meal day", { exact: true }).fill("7");
       await page.getByRole("button", { name: "Add to schedule" }).click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
-      expect(await previewDemand(page)).toMatchObject([
-        { status: "delivery", mealPlanDay: 1, lineIds: [run.lineId] },
-      ]);
+      expect(await previewDemand(page)).toMatchObject([{ mealPlanDay: 7, lineId: run.lineId }]);
     });
 
-    await withRuntime(page, run, 30, async (origin) => {
+    await withRuntime(page, run, 30, async () => {
       await status.selectOption("confirmed");
-      await expect(page.getByText("No matching orders.")).toBeVisible();
+      await line.click();
+      await expect(page.getByText("30 deliveries", { exact: true })).toBeVisible();
+      expect(await previewDemand(page)).toMatchObject([{ mealPlanDay: 7, lineId: run.lineId }]);
+    });
+    await withRuntime(page, run, 5, async (origin) => {
       await status.selectOption("review");
       await line.click();
       await expect(page.locator("[data-issue]")).toContainText(
-        "Saved days conflict with the purchase.",
+        "Day 7 exceeds the verified limit of 5",
       );
-      await expect(page.getByLabel("First delivery")).toHaveValue(date);
-      await expect(page.getByText("30 deliveries", { exact: true })).toBeVisible();
-      expect(await previewDemand(page)).toMatchObject([{ status: "empty", lineIds: [] }]);
-      const submit = (deliveryAllowance: number) =>
-        page.request.put(`${origin}/api/service-schedules`, {
-          data: {
-            lineId: run.lineId,
-            customerId: run.customerId,
-            firstServiceDate: date,
-            deliveryAllowance,
-            skippedDates: [],
-            expectedRevision: 1,
-          },
-        });
-      expect(await (await submit(7)).json()).toEqual({
+      expect(await previewDemand(page)).toEqual([]);
+      const submit = async (mealPlanDay: number, dateToEdit = date) =>
+        (
+          await page.request.put(`${origin}/api/service-schedules`, {
+            data: {
+              lineId: run.lineId,
+              customerId: run.customerId,
+              date: dateToEdit,
+              mealPlanDay,
+              expectedRevision: 1,
+            },
+          })
+        ).json();
+      expect(await submit(1, "2027-01-05")).toEqual({
         outcome: "rejected",
-        reason: "This purchase grants 30 deliveries.",
+        reason: "Past deliveries are read-only.",
       });
-      const acknowledgment = page.getByRole("checkbox", {
-        name: "I reviewed the change from 7 to 30 deliveries",
-      });
-      await expect(acknowledgment).toBeVisible();
-      await expect(acknowledgment).toHaveJSProperty("required", true);
-      expect(await (await submit(30)).json()).toEqual({
+      expect(await submit(6)).toEqual({
         outcome: "rejected",
-        reason: "Review the change to the verified delivery allowance before saving.",
+        reason: "Enter a meal day from 1 to 5.",
       });
-      {
-        using database = new DatabaseSync(run.databasePath, { readOnly: true });
-        expect(
-          database.prepare("SELECT delivery_allowance, revision FROM service_schedules").get(),
-        ).toEqual({
-          delivery_allowance: 7,
-          revision: 1,
-        });
-      }
-      await acknowledgment.check();
-      await save.click();
+      await page.getByLabel("Delivery date").fill(date);
+      await page.getByLabel("Meal day", { exact: true }).fill("5");
+      await page.getByRole("button", { name: "Save schedule" }).click();
       await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
-      expect(await previewDemand(page)).toMatchObject([
-        { status: "delivery", mealPlanDay: 1, lineIds: [run.lineId] },
-      ]);
+      expect(await previewDemand(page)).toMatchObject([{ mealPlanDay: 5, lineId: run.lineId }]);
       await status.selectOption("confirmed");
       await expect(line).toBeVisible();
     });
-
     using database = new DatabaseSync(run.databasePath, { readOnly: true });
     expect(
       database
         .prepare(
-          "SELECT line_id, customer_id, display_name, first_service_date, delivery_allowance, revision FROM service_schedules JOIN customers USING(customer_id)",
+          "SELECT line_id, customer_id, display_name, service_date, meal_plan_day, revision FROM service_schedules JOIN schedule_days USING(line_id) JOIN customers USING(customer_id)",
         )
         .get(),
     ).toEqual({
       line_id: run.lineId,
       customer_id: run.customerId,
       display_name: "Vale Birch",
-      first_service_date: date,
-      delivery_allowance: 30,
+      service_date: date,
+      meal_plan_day: 5,
       revision: 2,
     });
     expect(database.prepare("SELECT COUNT(*) AS count FROM menu_assignments").get()).toEqual({

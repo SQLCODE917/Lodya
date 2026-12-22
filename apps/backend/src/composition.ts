@@ -97,7 +97,7 @@ export async function openLodyaApplication(
       scheduleReads,
       logger,
       writes,
-      currentWeek,
+      today,
     ),
     async close() {
       if (closed) return;

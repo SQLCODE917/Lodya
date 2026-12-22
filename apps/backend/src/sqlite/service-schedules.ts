@@ -4,20 +4,16 @@ import type { DatabaseSync } from "node:sqlite";
 export type ScheduleRow = {
   line_id: number;
   customer_id: string;
-  first_service_date: string;
-  delivery_allowance: number | null;
-  skipped_dates: string;
   revision: number;
+  days: string;
 };
 
 export function mapSchedule(row: ScheduleRow): ServiceSchedule {
   const schedule = {
     lineId: row.line_id,
     customerId: row.customer_id,
-    firstServiceDate: row.first_service_date,
-    deliveryAllowance: row.delivery_allowance,
-    skippedDates: JSON.parse(row.skipped_dates) as unknown,
     revision: row.revision,
+    days: JSON.parse(row.days) as unknown,
   };
   if (!isServiceSchedule(schedule)) throw new Error("Stored Service Schedule is invalid.");
   return schedule;
@@ -25,57 +21,59 @@ export function mapSchedule(row: ScheduleRow): ServiceSchedule {
 
 export class SqliteServiceSchedules implements ServiceSchedulePort {
   constructor(private readonly database: DatabaseSync) {}
-
   save(
     schedule: ServiceSchedule,
     expectedRevision: number | null,
     orderRecipient?: string,
+    fromDate = "",
   ): boolean {
-    if (orderRecipient === undefined) return this.write(schedule, expectedRevision);
-    this.database.exec("BEGIN IMMEDIATE");
+    const db = this.database;
+    db.exec("BEGIN IMMEDIATE");
     try {
-      const inserted = this.database
-        .prepare(`
-        INSERT INTO customers (customer_id, display_name, first_source_row)
-        SELECT ?, ?, COALESCE(MAX(first_source_row), 1) + 1 FROM customers
-        WHERE true ON CONFLICT(customer_id) DO NOTHING
-      `)
-        .run(schedule.customerId, orderRecipient);
-      const saved = inserted.changes === 1 && this.write(schedule, expectedRevision);
-      this.database.exec(saved ? "COMMIT" : "ROLLBACK");
+      const created =
+        orderRecipient === undefined ||
+        db
+          .prepare(`
+            INSERT INTO customers (customer_id, display_name, first_source_row)
+            SELECT ?, ?, COALESCE(MAX(first_source_row), 1) + 1 FROM customers
+            WHERE true ON CONFLICT(customer_id) DO NOTHING
+          `)
+          .run(schedule.customerId, orderRecipient).changes === 1;
+      const saved = created && this.write(schedule, expectedRevision, fromDate);
+      db.exec(saved ? "COMMIT" : "ROLLBACK");
       return saved;
     } catch (error) {
-      this.database.exec("ROLLBACK");
+      db.exec("ROLLBACK");
       throw error;
     }
   }
 
-  private write(schedule: ServiceSchedule, expectedRevision: number | null): boolean {
-    const values = [
-      schedule.customerId,
-      schedule.firstServiceDate,
-      schedule.deliveryAllowance,
-      JSON.stringify(schedule.skippedDates),
-      schedule.revision,
-      schedule.lineId,
-    ] as const;
+  private write(schedule: ServiceSchedule, expectedRevision: number | null, fromDate: string) {
+    const db = this.database;
+    const { lineId, customerId, revision, days } = schedule;
     const result =
       expectedRevision === null
-        ? this.database
-            .prepare(`
-          INSERT INTO service_schedules
-            (customer_id, first_service_date, delivery_allowance, skipped_dates, revision, line_id)
-          VALUES (?, ?, ?, ?, ?, ?)
-          ON CONFLICT(line_id) DO NOTHING
-        `)
-            .run(...values)
-        : this.database
-            .prepare(`
-          UPDATE service_schedules SET
-            customer_id = ?, first_service_date = ?, delivery_allowance = ?, skipped_dates = ?, revision = ?
-          WHERE line_id = ? AND revision = ?
-        `)
-            .run(...values, expectedRevision);
-    return result.changes === 1;
+        ? db
+            .prepare(
+              "INSERT INTO service_schedules(line_id,customer_id,revision) VALUES(?,?,?) ON CONFLICT(line_id) DO NOTHING",
+            )
+            .run(lineId, customerId, revision)
+        : db
+            .prepare(
+              "UPDATE service_schedules SET revision=? WHERE line_id=? AND customer_id=? AND revision=?",
+            )
+            .run(revision, lineId, customerId, expectedRevision);
+    if (result.changes !== 1) return false;
+    // Replace the affected suffix together so a shifted number never collides with its old date.
+    db.prepare("DELETE FROM schedule_days WHERE line_id=? AND service_date>=?").run(
+      lineId,
+      fromDate,
+    );
+    const insert = db.prepare(
+      "INSERT INTO schedule_days(line_id,service_date,meal_plan_day,skipped) VALUES(?,?,?,?)",
+    );
+    for (const day of days)
+      if (day.date >= fromDate) insert.run(lineId, day.date, day.mealPlanDay, Number(day.skipped));
+    return true;
   }
 }

@@ -2,6 +2,7 @@ import {
   calendarOffset,
   MAX_SERVICE_DAYS,
   orderNames,
+  matchesRecipient,
   SCHEDULE_PAGE_SIZE,
   type ScheduleDiscoveryPage,
   type ScheduleLine,
@@ -12,12 +13,10 @@ import {
 import { dateLabel, weekHeading } from "../../shared/presentation/calendar.js";
 import type { EditableCell } from "../../shared/presentation/editable-cell.js";
 
-export function projectWeek(
-  range: DemandRange,
-  today: string,
-  preview: ServicePreview,
-  readOnly = false,
-) {
+export type WeekCell = EditableCell & { readonly readOnly: boolean };
+
+export function projectWeek(range: DemandRange, preview: ServicePreview, readOnly = false) {
+  const { today } = preview;
   const dates = Array.from({ length: 8 }, (_, i) => calendarOffset(range.from, i));
   const headings = [
     "Customer name",
@@ -27,30 +26,31 @@ export function projectWeek(
     ),
   ];
   const names = new Map(preview.customers.map((c) => [c.customerId, c.displayName]));
-  const active = new Map<number, Map<string, ServicePreview["demand"][number]>>();
-  for (const row of preview.demand)
-    for (const id of row.lineIds) {
-      const days = active.get(id) ?? new Map();
-      days.set(row.date, row);
-      active.set(id, days);
-    }
   const rows = preview.lines.flatMap((line) => {
-    const days = active.get(line.lineId);
     const schedule = line.schedule;
-    if (!days || !schedule) return [];
+    if (!schedule) return [];
     const name = names.get(schedule.customerId) ?? line.orderName;
-    const detail = `#${line.orderNumber} · ${schedule.deliveryAllowance} days`;
-    const cells = dates.map((date, index): EditableCell | null => {
+    const { days: limit, status, reason } = line.entitlement;
+    const detail = `#${line.orderNumber} · ${status === "confirmed" ? `${limit} days` : status === "payment" ? "Payment only" : "Needs review"}`;
+    const cells = dates.map((date, index): WeekCell | null => {
       if (index === 6) return null;
-      const row = days.get(date);
+      const entry = schedule.days.find((day) => day.date === date);
+      const overlap = preview.overlaps.some(
+        (row) => row.date === date && row.lineIds.includes(line.lineId),
+      );
+      const value = entry?.mealPlanDay;
       return {
         recordKey: String(line.lineId),
         key: date,
-        label: `${name}, ${date}, order ${line.orderNumber}, line ${line.lineId}`,
+        label: `${name}, ${date}, order ${line.orderNumber}, line ${line.lineId}${entry?.skipped ? ", skipped" : ""}`,
         kind: "integer",
-        value: String(row?.mealPlanDay ?? ""),
-        warning:
-          row?.status === "overlap" ? "Overlapping deliveries. Review the order above." : null,
+        value: String(value ?? ""),
+        readOnly: readOnly || date < today || status === "payment",
+        warning: overlap
+          ? "Overlapping deliveries. Review the order above."
+          : limit !== null && value && value > limit
+            ? reason
+            : null,
       };
     });
     return [
@@ -70,7 +70,7 @@ function resultAction(line: ScheduleLine) {
   if (line.entitlement.status === "payment") return "Payment only";
   if (!line.schedule) return "Select";
   if (line.entitlement.status !== "confirmed") return "Needs review";
-  return `Starts ${line.schedule.firstServiceDate}`;
+  return "Scheduled";
 }
 
 export function projectResults(page: ScheduleDiscoveryPage) {
@@ -92,21 +92,17 @@ export function projectSchedule(
   start: string,
   customers: readonly ScheduleCustomer[] = [],
 ) {
-  const purchase = line.entitlement.evidence.purchase;
+  const { schedule, entitlement } = line;
   return {
-    names: line.schedule ? [] : orderNames(line),
-    customers,
-    schedule: line.schedule,
-    conflict: line.entitlement.status === "conflict",
-    issue:
-      line.entitlement.status === "conflict" || purchase.kind === "ambiguous"
-        ? line.entitlement.reason
-        : null,
+    names: schedule ? [] : orderNames(line),
+    customers: customers.filter((customer) =>
+      schedule ? customer.customerId === schedule.customerId : matchesRecipient(line, customer),
+    ),
+    schedule,
+    issue: entitlement.reason,
     order: `#${line.orderNumber} · ${line.productName} · line ${line.lineId}`,
-    start: line.schedule?.firstServiceDate ?? start,
-    days: "days" in purchase ? purchase.days : null,
-    limit: MAX_SERVICE_DAYS,
-    allocate: line.entitlement.requiresAllocation,
-    quantity: line.quantity,
+    start,
+    days: entitlement.days,
+    limit: entitlement.days ?? MAX_SERVICE_DAYS,
   };
 }

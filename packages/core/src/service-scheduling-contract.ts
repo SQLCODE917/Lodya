@@ -1,4 +1,5 @@
 import { isPackageRule, isPurchasedDays, MAX_SERVICE_DAYS } from "./purchased-days.js";
+import { validServiceDate } from "./weekly-schedule.js";
 import { jsonExchange } from "./network-contract.js";
 import {
   type DemandRange,
@@ -13,7 +14,6 @@ import {
   type ServicePreview,
   type ServicePreviewResult,
   type ServiceSchedule,
-  validServiceDate,
 } from "./service-scheduling.js";
 
 type Validator = (value: unknown) => boolean;
@@ -45,35 +45,40 @@ const literal =
   (value) =>
     value === expected;
 
-const scheduleFields = {
-  lineId: positiveInteger,
-  customerId: text,
-  firstServiceDate: text,
-  deliveryAllowance: optional((value) => typeof value === "number"),
-  skippedDates: list(text),
-};
+const mealDay: Validator = (value) =>
+  typeof value === "number" && positiveInteger(value) && value <= MAX_SERVICE_DAYS;
 
 function isSaveCommand(value: unknown): value is SaveServiceSchedule {
-  const checks = {
-    ...scheduleFields,
+  return fields(value, {
+    lineId: positiveInteger,
+    customerId: text,
+    date: text,
+    mealPlanDay: optional((v) => typeof v === "number"),
     expectedRevision: optional(positiveInteger),
     ...(value && typeof value === "object" && "orderRecipient" in value
       ? { orderRecipient: text }
       : {}),
-  };
-  return (
-    fields(value, checks) ||
-    fields(value, { ...checks, allocationConfirmed: (confirmed) => confirmed === true })
-  );
+  });
 }
 
 export function isServiceSchedule(value: unknown): value is ServiceSchedule {
   return fields(value, {
-    ...scheduleFields,
-    firstServiceDate: calendarDate,
-    deliveryAllowance: optional(positiveInteger),
-    skippedDates: list(calendarDate),
+    lineId: positiveInteger,
+    customerId: text,
     revision: positiveInteger,
+    days: list(
+      (day) =>
+        fields(day, {
+          date: calendarDate,
+          mealPlanDay: optional(mealDay),
+          skipped: (flag) => flag === false,
+        }) ||
+        fields(day, {
+          date: calendarDate,
+          mealPlanDay: (value) => value === null,
+          skipped: (flag) => flag === true,
+        }),
+    ),
   });
 }
 
@@ -117,25 +122,25 @@ function isEntitlement(value: unknown): boolean {
       purchase: isPurchasedDays,
       quantity: positiveInteger,
     });
-  const shaped = { evidence, requiresAllocation: (flag: unknown) => typeof flag === "boolean" };
+
   if (value.status === "confirmed")
     return fields(value, {
-      ...shaped,
+      evidence,
       status: literal("confirmed"),
-      days: (days) => typeof days === "number" && positiveInteger(days) && days <= MAX_SERVICE_DAYS,
+      days: mealDay,
       reason: (reason) => reason === null,
     });
   if (value.status === "payment")
     return fields(value, {
-      ...shaped,
+      evidence,
       status: literal("payment"),
       days: (days) => days === 0,
       reason: text,
     });
   return fields(value, {
-    ...shaped,
-    status: (status) => status === "review" || status === "conflict" || status === "rejected",
-    days: (days) => days === null,
+    evidence,
+    status: (status) => status === "review" || status === "conflict",
+    days: value.status === "conflict" ? mealDay : (days) => days === null,
     reason: text,
   });
 }
@@ -159,20 +164,16 @@ function isScheduleLine(value: unknown): value is ScheduleLine {
 function isDemandRow(value: unknown): value is DemandRow {
   return fields(value, {
     date: calendarDate,
-    customerId: optional(text),
-    lineIds: list(positiveInteger),
-    mealPlanDay: optional(positiveInteger),
-    status: (status) =>
-      status === "delivery" ||
-      status === "skipped" ||
-      status === "overlap" ||
-      status === "sunday" ||
-      status === "empty",
+    customerId: text,
+    lineId: positiveInteger,
+    mealPlanDay: mealDay,
   });
 }
 
 function isPreview(value: unknown): value is ServicePreview {
   return fields(value, {
+    today: calendarDate,
+    overlaps: list((row) => fields(row, { date: calendarDate, lineIds: list(positiveInteger) })),
     customers: list(isScheduleCustomer),
     lines: list(isScheduleLine),
     demand: list(isDemandRow),

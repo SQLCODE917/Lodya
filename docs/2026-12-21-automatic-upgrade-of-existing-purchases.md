@@ -230,7 +230,7 @@ Supply no provider reference, payment state or fulfillment state.
 
 Keep order numbers, origins, creation values, Source Rows, quantities, products and SKUs unchanged.
 Preserve Workbook-only fields including entered due dates.
-Keep Customers, Service Schedules, revisions, allowances, skips and dated demand unchanged.
+Preserve Customers, Schedule Lines, revisions, skips and Meal Plan Days through the [calendar upgrade](2026-12-22-persistent-weekly-schedule.md).
 Leave the archive, catalog, sync checkpoint, Recipes and imported planning data intact.
 
 A matched purchase receives the new projections even when an older summary differs.

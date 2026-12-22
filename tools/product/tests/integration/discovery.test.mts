@@ -56,9 +56,10 @@ it("matches workbook names through stored aliases while isolating manual purchas
   const schedule = {
     lineId: 2,
     customerId: "order-line:2",
-    firstServiceDate: "2027-01-08",
-    deliveryAllowance: null,
-    skippedDates: ["2027-01-09"],
+    days: [
+      { date: "2027-01-08", mealPlanDay: 1, skipped: false },
+      { date: "2027-01-09", mealPlanDay: null, skipped: true },
+    ],
     revision: 1,
   };
   expect(store.save(schedule, null, "Ada Chan")).toBe(true);

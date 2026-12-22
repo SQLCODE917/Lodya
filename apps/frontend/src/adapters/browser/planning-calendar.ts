@@ -1,11 +1,17 @@
 import { serviceWeek, type DemandRange } from "@lodya/core";
 
 export function createPlanningCalendar(date: string) {
-  const current = serviceWeek(date);
+  let current = serviceWeek(date);
   let active = current;
   const listeners = new Set<(range: DemandRange) => void>();
   return {
-    current,
+    get current() {
+      return current;
+    },
+    advance(today: string) {
+      current = serviceWeek(today);
+      if (active.from < current.from) this.select(today);
+    },
     get active() {
       return active;
     },

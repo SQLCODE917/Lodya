@@ -87,13 +87,11 @@
 - Verify that credentials and raw fields stay outside logs and the Order Ledger response.
 - Check CustomerDays import, SQLite readback and separation from dated menus. Verify the retired customer routes are absent and old bookmarks open Weekly schedule.
 - Check the initial planning week, past-week read-only behavior, configuration defaults and overrides, week changes across reports, and reset on reload.
-- Run `npx playwright test weekly-schedule.spec.ts` after building. Check the shared Monday, name selection, saved skips, renumbering and allowance limits.
-- Run `npx playwright test service-scheduling.spec.ts` after `npm run build`.
-- Verify A1 and A2 through the built manual importer and Local Runtime with disposable SQLite.
-- Verify Service Schedule revisions, unresolved allowances, explicit skips, and recipient-date overlaps.
-- Verify exact SKU matches, fixed and ranged day counts, manual allocation, balance payments and the 40-day limit.
-- Run `npx playwright test schedule-entitlements.spec.ts` after building.
-- Restart with a changed synthetic package rule and verify review, withheld demand, rejected conflicting saves, and explicit repair.
+- Run `npx playwright test weekly-schedule.spec.ts service-scheduling.spec.ts schedule-entitlements.spec.ts` after building.
+- Verify [C3](2026-12-22-persistent-weekly-schedule.md) through the manual importer and synthetic Squarespace intake.
+- Check explicit mid-plan entries, unknown packages, order-backed names, shared Monday, cross-week skips and restart.
+- Check kitchen midnight, same-week history, rejected stale edits, changed SKU limits and payment-only lines.
+- Verify migration, foreign keys, transactional rollback and preservation of imported weekdays.
 - Run `npx playwright test scheduling-trial.spec.ts schedule-discovery.spec.ts menu-planning.spec.ts` after building.
 - Verify search and paging across 5,302 lines preserve dated demand and reveal an unknown SKU and a late exact match.
 - Verify an unselected overlapping schedule blocks the conflicting delivery.

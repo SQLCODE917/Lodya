@@ -220,7 +220,7 @@ A second identity removes that association.
 An alias establishes no line pairing.
 Manual receipts use only their own names.
 
-Keep the [schedule confirmation rules](2026-12-21-service-scheduling.md).
+Keep the [schedule confirmation rules](2026-12-22-persistent-weekly-schedule.md).
 Two Orders with the same name retain different identities.
 Opening a search result never changes the confirmed Customer.
 

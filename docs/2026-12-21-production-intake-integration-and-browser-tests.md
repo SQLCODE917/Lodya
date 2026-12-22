@@ -8,7 +8,7 @@ A5 contributes to package AC-01, AC-02 and AC-03.
 ## Context & Problem
 
 A Kitchen User finds a purchase by name and schedules the intended recipient.
-After a restart, the kitchen needs to know whether the purchase still supports the saved allowance.
+After a restart, the kitchen needs to know whether the purchase covers each saved Meal Plan Day.
 
 A partial provider response can hide differences between the Healthy Meals and Free Tastings reports.
 A manual receipt cannot prove that a Squarespace reservation supports a saved schedule.
@@ -25,8 +25,8 @@ A **mapping gap** is a source fact that the current mapper loses or assigns to t
 2. The browser opens Weekly schedule and triggers the normal application sync.
 3. The Kitchen User searches by purchaser name and confirms a recipient on one Order Line.
 4. The Kitchen User edits delivery dates and checks both weekly reports.
-5. A separate restart scenario changes the verified allowance for an imported purchase.
-6. The Kitchen User reviews the conflict and restores dated demand by confirming the new allowance.
+5. A separate restart scenario changes the verified limit for an imported purchase.
+6. The Kitchen User checks that each saved date retains its Meal Plan Day.
 
 ## Goals
 
@@ -60,7 +60,7 @@ A **mapping gap** is a source fact that the current mapper loses or assigns to t
 ### Browser tests
 
 - BR-01. Exercise application sync, name selection, weekly edits and the two reports against imported data.
-- BR-02. Verify the allowance conflict across a real process restart on the same database.
+- BR-02. Verify purchase validation across a real process restart on the same database.
   Show that demand returns only after explicit review.
 
 ## Proposed Architecture
@@ -199,7 +199,7 @@ Use Order 403 for the alternate name search.
 Select the day-priced line by purchase and SKU.
 Use a quantity-eight variation within its verified range for the existing eight-delivery exercise.
 Keep the other recipient's line distinct.
-Preserve the selected Customer, skipped dates and allowance through a reload.
+Preserve the selected Customer, skipped dates and Meal Plan Days through a reload.
 
 Use separate Healthy Meal and free tasting purchases for each of the two adjacent weeks.
 Place the report examples away from the shared Monday.
@@ -213,11 +213,10 @@ Keep the existing shared Monday, past-week restrictions, Plan stub and empty Pro
 Import only the reservation from the A2 packages page using A4's time limit.
 Use the production Order adapter before starting the production process.
 Start with a synthetic seven-day fixed rule for its exact SKU.
-Confirm a Customer from the purchase and save the first delivery.
+Confirm a Customer from the purchase and save Day 7.
 Restart with the same purchase and a 30-day fixed rule.
-The saved schedule must enter review and contribute no demand.
-A rejected or unacknowledged edit must preserve the saved allowance and revision.
-After review, verify 30 days, the original Customer and the same local line ID.
+Verify the same Day 7, Customer, revision and Order Line.
+A smaller limit flags the excess day for review until the Kitchen User corrects the cell.
 
 ## Acceptance Criteria
 
@@ -236,4 +235,4 @@ After review, verify 30 days, the original Customer and the same local line ID.
 - [Order expectations](../tools/product/tests/fixtures/order-scenarios.mjs) identify independent source facts.
 - [Local Runtime](../apps/backend/src/local-runtime.ts) accepts the provider connection and kitchen clock.
 - [Schedule reads](../apps/backend/src/sqlite/schedule-reads.ts) resolve names and local line IDs.
-- [Entitlement contract](2026-12-21-schedule-entitlements.md) defines review and repair.
+- [Entitlement contract](2026-12-22-persistent-weekly-schedule.md) defines purchase validation.

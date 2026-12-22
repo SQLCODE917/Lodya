@@ -1,23 +1,22 @@
 import { searchText } from "./order-review.js";
-import { decideScheduleEntitlement, type EntitlementDecision } from "./purchased-days.js";
-import { validCalendarDate } from "./calendar-date.js";
+import { MAX_SERVICE_DAYS, type EntitlementDecision } from "./purchased-days.js";
+import { validServiceDate, editDelivery, type ScheduleDay } from "./weekly-schedule.js";
 import type { CustomerDaysPort } from "./customer-days.js";
 
 export type ServiceSchedule = Readonly<{
   lineId: number;
   customerId: string;
-  firstServiceDate: string;
-  deliveryAllowance: number | null;
-  skippedDates: readonly string[];
+  days: readonly ScheduleDay[];
   revision: number;
 }>;
-
-export type SaveServiceSchedule = Omit<ServiceSchedule, "revision"> &
-  Readonly<{
-    expectedRevision: number | null;
-    allocationConfirmed?: true;
-    orderRecipient?: string;
-  }>;
+export type SaveServiceSchedule = Readonly<{
+  lineId: number;
+  customerId: string;
+  date: string;
+  mealPlanDay: number | null;
+  expectedRevision: number | null;
+  orderRecipient?: string;
+}>;
 
 export type SaveServiceScheduleResult =
   | Readonly<{ outcome: "saved"; schedule: ServiceSchedule }>
@@ -49,13 +48,14 @@ export function orderRecipientId(lineId: number) {
 
 export type DemandRow = Readonly<{
   date: string;
-  customerId: string | null;
-  lineIds: readonly number[];
-  mealPlanDay: number | null;
-  status: "delivery" | "skipped" | "overlap" | "sunday" | "empty";
+  customerId: string;
+  lineId: number;
+  mealPlanDay: number;
 }>;
 
 export type ServicePreview = Readonly<{
+  today: string;
+  overlaps: readonly Readonly<{ date: string; lineIds: readonly number[] }>[];
   customers: readonly ScheduleCustomer[];
   lines: readonly ScheduleLine[];
   demand: readonly DemandRow[];
@@ -70,6 +70,7 @@ export interface ServiceSchedulePort {
     schedule: ServiceSchedule,
     expectedRevision: number | null,
     orderRecipient?: string,
+    fromDate?: string,
   ): boolean;
 }
 
@@ -81,42 +82,8 @@ function dateNumber(date: string): number {
   return Date.parse(`${date}T00:00:00.000Z`) / DAY_MS;
 }
 
-function weekday(day: number): number {
-  return new Date(day * DAY_MS).getUTCDay();
-}
-
-export function validServiceDate(date: string): boolean {
-  return !date.startsWith("0000") && validCalendarDate(date);
-}
-
-function sameSchedule(previous: ServiceSchedule, values: Omit<ServiceSchedule, "revision">) {
-  return (
-    previous.customerId === values.customerId &&
-    previous.firstServiceDate === values.firstServiceDate &&
-    previous.deliveryAllowance === values.deliveryAllowance &&
-    previous.skippedDates.length === values.skippedDates.length &&
-    previous.skippedDates.every((date, index) => date === values.skippedDates[index])
-  );
-}
-
-export const PAST_WEEK = "Previous weeks are read-only. Choose the current week or a future week.";
-
-function changesHistory(
-  previous: ServiceSchedule | null,
-  next: Omit<ServiceSchedule, "revision">,
-  monday: string,
-) {
-  if (next.firstServiceDate >= monday && (!previous || previous.firstServiceDate >= monday))
-    return false;
-  if (
-    !previous ||
-    next.firstServiceDate !== previous.firstServiceDate ||
-    next.customerId !== previous.customerId ||
-    next.deliveryAllowance !== previous.deliveryAllowance
-  )
-    return true;
-  const past = (dates: readonly string[]) => dates.filter((date) => date < monday).join(",");
-  return past(previous.skippedDates) !== past(next.skippedDates);
+export function matchesRecipient(line: ScheduleLine, customer: ScheduleCustomer) {
+  return orderNames(line).some((name) => searchText(name) === searchText(customer.displayName));
 }
 
 export async function saveServiceSchedule(
@@ -124,115 +91,72 @@ export async function saveServiceSchedule(
   reads: Pick<ScheduleReadPort, "exact">,
   customers: Pick<CustomerDaysPort, "find">,
   schedules: ServiceSchedulePort,
-  currentMonday?: string,
+  today: string,
 ): Promise<SaveServiceScheduleResult> {
-  const { expectedRevision, allocationConfirmed, orderRecipient, ...values } = command;
-  const { lineId, customerId, firstServiceDate, deliveryAllowance, skippedDates } = values;
+  const { lineId, customerId, orderRecipient, expectedRevision, date, mealPlanDay } = command;
   const reject = (reason: string): SaveServiceScheduleResult => ({ outcome: "rejected", reason });
-  if (!validServiceDate(firstServiceDate) || weekday(dateNumber(firstServiceDate)) === 0) {
-    return reject("Choose a first Service Date from Monday through Saturday.");
-  }
-  if (
-    skippedDates.some(
-      (date) =>
-        !validServiceDate(date) || date <= firstServiceDate || weekday(dateNumber(date)) === 0,
-    )
-  ) {
-    return reject(
-      "Enter skipped dates after the first Service Date, from Monday through Saturday.",
-    );
-  }
   const [line] = reads.exact([lineId]);
-  if (line === undefined) return reject("Choose an existing Order Line.");
-  const decision = decideScheduleEntitlement(line.entitlement.evidence, {
-    kind: "proposed",
-    allowance: deliveryAllowance,
-    confirmed: allocationConfirmed === true,
-    resolvesConflict: line.entitlement.status === "conflict",
-  });
-  if (decision.status === "rejected" || decision.status === "payment")
-    return reject(decision.reason);
-  if (orderRecipient !== undefined) {
-    if (
-      expectedRevision !== null ||
-      customerId !== orderRecipientId(lineId) ||
-      !orderNames(line).includes(orderRecipient)
-    )
-      return reject("Choose a recipient name from this Order.");
-  } else if ((await customers.find(customerId)) === null)
-    return reject("Choose an existing Customer.");
-
-  const normalized = { ...values, skippedDates: [...new Set(skippedDates)].sort() };
+  if (!line) return reject("Choose an existing Order Line.");
+  if (line.entitlement.status === "payment") return reject(line.entitlement.reason);
+  if (validServiceDate(date) && date < today) return reject("Past deliveries are read-only.");
   const previous = line.schedule;
-  if (currentMonday && changesHistory(previous, normalized, currentMonday))
-    return reject(PAST_WEEK);
-  if (previous !== null && sameSchedule(previous, normalized)) {
-    return { outcome: "saved", schedule: previous };
+  if (previous) {
+    if (previous.customerId !== customerId)
+      return reject("This schedule belongs to a different Customer.");
+  } else if (orderRecipient !== undefined) {
+    if (customerId !== orderRecipientId(lineId) || !orderNames(line).includes(orderRecipient))
+      return reject("Choose a recipient name from this Order.");
+  } else {
+    const existing = await customers.find(customerId);
+    if (!existing) return reject("Choose an existing Customer.");
+    if (!matchesRecipient(line, existing))
+      return reject("Choose a recipient name from this Order.");
   }
+  const days = editDelivery(
+    previous?.days ?? [],
+    date,
+    mealPlanDay,
+    line.entitlement.days ?? MAX_SERVICE_DAYS,
+  );
+  if (previous && days === previous.days) return { outcome: "saved", schedule: previous };
   if ((previous?.revision ?? null) !== expectedRevision) return reject(STALE_SCHEDULE);
-  const schedule = { ...normalized, revision: (expectedRevision ?? 0) + 1 };
-  return schedules.save(schedule, expectedRevision, orderRecipient)
+  if ("reason" in days) return reject(days.reason);
+  if (previous && orderRecipient !== undefined)
+    return reject("This schedule already has a Customer.");
+  const schedule = { lineId, customerId, days, revision: (expectedRevision ?? 0) + 1 };
+  return schedules.save(schedule, expectedRevision, orderRecipient, date)
     ? { outcome: "saved", schedule }
     : reject(STALE_SCHEDULE);
 }
 
-function scheduledDay(
-  date: string,
-  day: number,
-  line: ScheduleLine,
-): (DemandRow & { customerId: string }) | null {
-  const schedule = line.schedule;
-  if (
-    line.entitlement.status !== "confirmed" ||
-    schedule === null ||
-    date < schedule.firstServiceDate
-  )
-    return null;
-  const start = dateNumber(schedule.firstServiceDate);
-  const days = day - start + 1;
-  const sundays = Math.floor((days + weekday(start) - 1) / 7);
-  const earlierSkips = schedule.skippedDates.filter((skip) => skip < date).length;
-  const mealPlanDay = days - sundays - earlierSkips;
-  if (mealPlanDay > line.entitlement.days) return null;
-  const skipped = schedule.skippedDates.includes(date);
-  return {
-    date,
-    customerId: schedule.customerId,
-    lineIds: [line.lineId],
-    mealPlanDay: skipped ? null : mealPlanDay,
-    status: skipped ? "skipped" : "delivery",
-  };
-}
-
-function demandOn(day: number, lines: readonly ScheduleLine[]): readonly DemandRow[] {
-  const date = new Date(day * DAY_MS).toISOString().slice(0, 10);
-  const empty = { date, customerId: null, lineIds: [], mealPlanDay: null };
-  if (weekday(day) === 0) return [{ ...empty, status: "sunday" }];
-
-  const deliveries = new Map<string, DemandRow>();
-  const skipped: DemandRow[] = [];
+function datedDemand(lines: readonly ScheduleLine[], range: DemandRange, today: string) {
+  const grouped = new Map<string, DemandRow[]>();
   for (const line of lines) {
-    const row = scheduledDay(date, day, line);
-    if (row === null) continue;
-    if (row.status === "skipped") {
-      skipped.push(row);
-      continue;
+    const schedule = line.schedule;
+    if (!schedule) continue;
+    const { customerId } = schedule;
+    for (const { date, mealPlanDay } of schedule.days) {
+      if (mealPlanDay === null || date < range.from || date > range.through) continue;
+      const key = date + customerId;
+      const rows = grouped.get(key) ?? [];
+      rows.push({ date, customerId, mealPlanDay, lineId: line.lineId });
+      grouped.set(key, rows);
     }
-    const earlier = deliveries.get(row.customerId);
-    deliveries.set(
-      row.customerId,
-      earlier === undefined
-        ? row
-        : {
-            ...row,
-            lineIds: [...earlier.lineIds, ...row.lineIds],
-            mealPlanDay: null,
-            status: "overlap",
-          },
-    );
   }
-  const rows = [...deliveries.values(), ...skipped];
-  return rows.length === 0 ? [{ ...empty, status: "empty" }] : rows;
+  const limits = new Map(
+    lines.map((line) => [line.lineId, line.entitlement.days ?? MAX_SERVICE_DAYS]),
+  );
+  const demand: DemandRow[] = [];
+  const overlaps: { date: string; lineIds: readonly number[] }[] = [];
+  for (const rows of grouped.values()) {
+    const [row] = rows;
+    if (!row) continue;
+    if (rows.length > 1) overlaps.push({ date: row.date, lineIds: rows.map((r) => r.lineId) });
+    else if (row.date >= today && row.mealPlanDay <= (limits.get(row.lineId) ?? 0))
+      demand.push(row);
+  }
+  demand.sort((a, b) => a.date.localeCompare(b.date) || a.lineId - b.lineId);
+  return { demand, overlaps };
 }
 
 export type ScheduleFilter = "all" | "review" | "confirmed";
@@ -259,7 +183,7 @@ export type ScheduleDiscovery = ScheduleDiscoveryPage &
 
 export interface ScheduleReadPort {
   discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage;
-  candidates(through: string): readonly ScheduleLine[];
+  candidates(range: DemandRange): readonly ScheduleLine[];
   exact(lineIds: readonly number[]): readonly ScheduleLine[];
 }
 
@@ -287,6 +211,7 @@ export async function previewServiceDemand(
   range: DemandRange,
   customers: Pick<CustomerDaysPort, "list">,
   reads: Pick<ScheduleReadPort, "candidates">,
+  today: string,
 ): Promise<ServicePreviewResult> {
   if (!validServiceDate(range.from) || !validServiceDate(range.through))
     return { outcome: "rejected", reason: "Enter both dates for the demand preview." };
@@ -295,12 +220,14 @@ export async function previewServiceDemand(
   if (days < 1 || days > MAX_PREVIEW_DAYS)
     return { outcome: "rejected", reason: "Choose an inclusive date range of 1 to 31 days." };
 
-  const lines = reads.candidates(range.through);
-  const demand = Array.from({ length: days }, (_, index) => from + index).flatMap((day) =>
-    demandOn(day, lines),
-  );
+  const lines = reads.candidates(range);
   return {
     outcome: "ready",
-    preview: { customers: await scheduleCustomers(customers), lines, demand },
+    preview: {
+      today,
+      customers: await scheduleCustomers(customers),
+      lines,
+      ...datedDemand(lines, range, today),
+    },
   };
 }

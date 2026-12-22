@@ -26,10 +26,18 @@ async function withRuntime(
       LODYA_PORT: "0",
     };
     delete env.SQUARESPACE_API_KEY;
-    const child = spawn(process.execPath, ["apps/backend/dist/production.js"], {
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    const child = spawn(
+      process.execPath,
+      [
+        "--import",
+        "./tools/product/tests/browser/entitlement-clock.mjs",
+        "apps/backend/dist/production.js",
+      ],
+      {
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
     const exited = once(child, "exit");
     const lines = createInterface({ input: child.stdout });
     try {
@@ -64,7 +72,7 @@ async function previewDemand(page: Page) {
     data: { from: date, through: date },
   });
   expect(response.ok()).toBe(true);
-  return (await response.json()).preview.demand;
+  return (await response.json()).preview;
 }
 
 test("baseline preserves dated delivery across unrelated rows and catches an unselected overlap", async ({
@@ -73,7 +81,7 @@ test("baseline preserves dated delivery across unrelated rows and catches an uns
   await withRuntime(page, async (origin, path) => {
     await page.goto(`${origin}/#week`);
     const before = await previewDemand(page);
-    expect(before.map((row: { status: string }) => row.status)).toEqual(["delivery", "delivery"]);
+    expect(before.demand).toMatchObject([{ lineId: 2 }, { lineId: 5302 }]);
 
     const status = page.getByLabel("Schedule status");
     await status.selectOption("review");
@@ -97,12 +105,11 @@ test("baseline preserves dated delivery across unrelated rows and catches an uns
 
     {
       using database = new DatabaseSync(path);
-      database
-        .prepare("UPDATE service_schedules SET first_service_date = ? WHERE line_id = 3")
-        .run(date);
+      database.prepare("UPDATE schedule_days SET service_date = ? WHERE line_id = 3").run(date);
     }
-    expect(await previewDemand(page)).toContainEqual(
-      expect.objectContaining({ status: "overlap", lineIds: [2, 3] }),
-    );
+    expect(await previewDemand(page)).toMatchObject({
+      overlaps: [{ date, lineIds: [2, 3] }],
+      demand: [{ lineId: 5302 }],
+    });
   });
 });

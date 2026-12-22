@@ -7,15 +7,23 @@ import { DatabaseSync } from "node:sqlite";
 import { expect, type Page, test as base } from "@playwright/test";
 
 async function startRuntime(databasePath: string) {
-  const child = spawn(process.execPath, ["apps/backend/dist/production.js"], {
-    env: {
-      ...process.env,
-      LODYA_DATABASE_PATH: databasePath,
-      LODYA_HOST: "127.0.0.1",
-      LODYA_PORT: "0",
+  const child = spawn(
+    process.execPath,
+    [
+      "--import",
+      "./tools/product/tests/browser/entitlement-clock.mjs",
+      "apps/backend/dist/production.js",
+    ],
+    {
+      env: {
+        ...process.env,
+        LODYA_DATABASE_PATH: databasePath,
+        LODYA_HOST: "127.0.0.1",
+        LODYA_PORT: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
     },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  );
   let stderr = "";
   child.stderr.setEncoding("utf8").on("data", (chunk) => {
     stderr += chunk;
@@ -78,7 +86,14 @@ const test = base.extend<{
           createdOn: "2026-12-21T12:00:00.000Z",
           firstName: "Synthetic",
           lastName: "Buyer",
-          lines: [{ sku: order.sku, productName: "Synthetic meal package", quantity: 1 }],
+          lines: [
+            {
+              recurringCustomerName: "Synthetic Recipient",
+              sku: order.sku,
+              productName: "Synthetic meal package",
+              quantity: 1,
+            },
+          ],
         }),
       );
       const importReceipt = () =>
@@ -146,7 +161,10 @@ async function openLedger(page: Page, origin: string, orderNumber: string) {
   const ledger = page.getByRole("table", { name: "Orders and Order Lines in ledger order" });
   await expect(ledger.getByRole("row").filter({ hasText: orderNumber })).toHaveCount(1);
   await expect(ledger).toContainText("Synthetic");
-  await expect(ledger).toContainText("Buyer");
+  await expect(ledger).toContainText("Synthetic Recipient");
+  await ledger.getByRole("button", { name: /Details for order/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("Synthetic Buyer");
+  await page.keyboard.press("Escape");
 }
 
 async function schedule(
@@ -154,19 +172,14 @@ async function schedule(
   orderNumber: string,
   recipient: string,
   start: string,
-  deliveries: string,
-  skips = "",
+  mealDay: string,
 ) {
   await page.getByRole("link", { name: "Weekly schedule", exact: true }).click();
   await page.locator("#week").getByRole("searchbox").fill(orderNumber);
   await page.locator("[data-line]").click();
   await page.getByLabel("Customer name").selectOption({ label: recipient });
-  await page.getByLabel("First delivery").fill(start);
-  await page.getByLabel("Confirmed deliveries").fill(deliveries);
-  if (skips) {
-    await page.getByText("Skipped dates").click();
-    await page.getByLabel("Dates to skip").fill(skips);
-  }
+  await page.getByLabel("Delivery date").fill(start);
+  await page.getByLabel("Meal day", { exact: true }).fill(mealDay);
   await page.getByRole("button", { name: "Add to schedule" }).click();
   await expect(page.getByText("Schedule saved.", { exact: true })).toBeVisible();
 }
@@ -185,15 +198,19 @@ testWithErrors(
   "A1 links a delayed delivery to the selected local recipient and survives reopening",
   async ({ page, runtime, order }) => {
     await openLedger(page, runtime.origin, order.number);
-    await schedule(page, order.number, "Synthetic Recipient (synthetic-b)", "2027-01-08", "1");
-    await expect(day(page, "2027-01-08")).toHaveText("1");
+    await schedule(page, order.number, "Synthetic Recipient (synthetic-b)", "2027-01-08", "23");
+    await expect(day(page, "2027-01-08")).toHaveText("23");
     await expect(page.locator("#week tbody")).toContainText("Synthetic Recipient");
+    await expect(page.locator("#week tbody")).toContainText("Needs review");
+    await expect(day(page, "2027-01-07")).toBeEmpty();
+    await expect(page.locator("#week td[data-history]")).toHaveCount(2);
+    await expect(page.locator("#week [data-field-key='2027-01-05']")).toHaveCount(0);
     await page.goto(await runtime.reopen());
     await page.getByRole("searchbox").fill(order.number);
     await page.locator("[data-line]").click();
     await expect(page.getByLabel("Customer name")).toHaveValue("synthetic-b");
     await page.getByRole("button", { name: "Show first week" }).click();
-    await expect(day(page, "2027-01-08")).toHaveText("1");
+    await expect(day(page, "2027-01-08")).toHaveText("23");
     await expect(day(page, "2027-01-09")).toBeEmpty();
   },
 );
@@ -202,18 +219,22 @@ testWithErrors.describe("A2", () => {
   testWithErrors.use({ order: { number: "TEST-A2-DEC21", sku: "TEST-PP-4" } });
 
   testWithErrors(
-    "counts four deliveries across a skipped Saturday and expires on Monday",
+    "moves an explicitly entered Saturday delivery to Monday",
     async ({ page, runtime, order }) => {
       await openLedger(page, runtime.origin, order.number);
-      // Explicit synthetic entitlement of four deliveries for the single unit of TEST-PP-4.
-      await schedule(
-        page,
-        order.number,
-        "Synthetic Recipient (synthetic-a)",
-        "2027-01-06",
-        "4",
-        "2027-01-09",
-      );
+      await schedule(page, order.number, "Synthetic Recipient (synthetic-a)", "2027-01-06", "1");
+      for (const [date, value] of [
+        ["07", "2"],
+        ["08", "3"],
+        ["09", "4"],
+        ["09", ""],
+      ] as const) {
+        const cell = page.locator(`#week [data-field-key="2027-01-${date}"]`);
+        await cell.click();
+        await cell.getByRole("textbox").fill(value);
+        await cell.getByRole("textbox").press("Enter");
+        await expect(day(page, `2027-01-${date}`)).toHaveText(value);
+      }
       for (const [date, value] of [
         ["06", "1"],
         ["07", "2"],

@@ -19,7 +19,7 @@ The [offline demo](../README.md#offline-kitchen-demo) uses fictional purchases t
 4. The Kitchen User reviews conflicts, confirms the Customer and saves the Service Schedule.
 5. Weekly schedule and the order reports use the same purchase facts after sync or restart.
 
-The current [Order intake](2026-12-20-order-intake.md) and [scheduling rules](2026-12-21-service-scheduling.md) remain in force.
+The current [Order intake](2026-12-20-order-intake.md) and [scheduling rules](2026-12-22-persistent-weekly-schedule.md) remain in force.
 Each accepted TDD must identify any contract it changes.
 Menu generation, dietary interpretation and refund eligibility are outside this package.
 The [planner](2026-08-13-modernization.md#product-workflow) stays stubbed.
@@ -134,7 +134,7 @@ SQLite stores the kitchen facts needed for ordinary reads.
 | Shipping contact | Shipping name, phone and address as supplied |
 | Order Line | Stable identity, product, SKU, quantity, recipient and delivery instructions |
 | Order Line recipient | Custom name, email, phone and delivery address as supplied for that line |
-| Service Schedule | Confirmed local Customer, allowance, first delivery, skipped dates and revision |
+| Service Schedule | Order Line, selected Customer, dated entries and revision |
 | Core | Resolve the delivery address, identify conflicts and apply the existing entitlement rules. |
 | Frontend | Show the selected address and its source, expose role-specific details and make conflicts visible. |
 

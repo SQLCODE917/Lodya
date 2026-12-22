@@ -34,10 +34,9 @@ export async function seedScheduleDiscovery(directory) {
     FROM orders WHERE first_source_row>=3;
     INSERT INTO customers (customer_id,display_name,first_source_row)
     VALUES ('river','Synthetic River',2), ('lake','Synthetic Lake',3);
-    INSERT INTO service_schedules (line_id,customer_id,first_service_date,delivery_allowance,skipped_dates,revision)
-    VALUES (2,'river','2027-01-08',3,'[]',1),
-           (3,'river','2027-01-09',3,'[]',1),
-           (5302,'lake','2027-01-08',3,'[]',1);
+INSERT INTO service_schedules(line_id,customer_id,revision)
+ VALUES(2,'river',1),(3,'river',1),(5302,'lake',1);
+ INSERT INTO schedule_days VALUES(2,'2027-01-08',3,0),(3,'2027-01-09',3,0),(5302,'2027-01-08',3,0);
     COMMIT;
   `);
   return databasePath;

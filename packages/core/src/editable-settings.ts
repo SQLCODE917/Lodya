@@ -1,5 +1,4 @@
-import { serviceWeek } from "./weekly-schedule.js";
-import { validServiceDate } from "./service-scheduling.js";
+import { serviceWeek, validServiceDate } from "./weekly-schedule.js";
 import { validCalendarDate } from "./calendar-date.js";
 import {
   contractFailure,

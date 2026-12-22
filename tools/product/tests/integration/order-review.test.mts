@@ -96,16 +96,16 @@ it("reads all four views, confirms by exact line and keeps disputed answers off 
       {
         lineId,
         customerId,
-        firstServiceDate: "2026-04-06",
-        deliveryAllowance: 7,
-        skippedDates: [],
+        days: [{ date: "2026-04-06", mealPlanDay: 1, skipped: false }],
         revision: 1,
       },
       null,
       "Nova Fern",
     ),
   ).toBe(true);
-  expect(reads.candidates("2026-04-07")[0]?.schedule?.customerId).toBe(customerId);
+  expect(
+    reads.candidates({ from: "2026-04-06", through: "2026-04-07" })[0]?.schedule?.customerId,
+  ).toBe(customerId);
 });
 it("adds aliases on overlap without replacing original roles or linking a manual purchase", async () => {
   using db = await openDatabase((await kitchen()).databasePath);

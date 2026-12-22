@@ -7,10 +7,10 @@ per service date while respecting each customer's package, restrictions and pref
 
 1. Orders lists Squarespace and in-person purchases. The application synchronizes orders and the product catalog on load. Persisted changes refresh affected views. Orders reads whole purchases by page and the two delivery reports request candidates for their planning week.
 2. Weekly schedule owns the editable Monday-to-Monday sheet. Find purchases, choose the recipient,
-   review allowances and adjust skips here. The two Monday cells across adjacent weeks represent the same date.
+   enter individual Meal Plan Days and adjust skips here. The two Monday cells across adjacent weeks represent the same date.
 3. **Plan** uses the selected week and its saved Dated Demand and opens **Customer Menus**.
    The Core function `planMenu` currently returns `"not implemented"`. It creates no draft or assignment.
-   Past weeks are read-only. Plan requires a successfully loaded week with no pending edits.
+   Past dates become read-only delivery history at kitchen midnight. Plan requires a successfully loaded week with no pending edits.
 4. Once implemented, the kitchen will review the draft, adjust individual dishes and approve it in Customer Menus.
 5. **Production List** will total portions from approved dated placements only. It remains empty until approval exists.
 
@@ -89,9 +89,8 @@ The maintained Task Guides own recurring architecture, domain, and testing rules
 | [Queued Writes](2026-10-14-queued-writes.md) | Save Envelope, sequence acknowledgements, and queue lifecycle |
 | [Inline Recipes](2026-10-14-inline-recipes.md) | Shared cell editing, recovery, stable rendering, and Recipe renames |
 | [Planning, catalog and inline integration](2026-10-14-inline-settings-integration.md) | Catalog sync, dependent refresh, navigation, and save latency |
-| [Service Scheduling and Dated Demand](2026-12-21-service-scheduling.md) | Order Line and Customer links, confirmed delivery allowances, skipped dates, and demand preview |
-| [Schedule Discovery and Dated Demand](2026-12-21-schedule-discovery.md) | Bounded Order Line discovery and schedule-first dated reads that preserve unselected overlaps |
-| [Service Schedule Entitlement](2026-12-21-schedule-entitlements.md) | One decision for exact purchase evidence and explicit review of a conflicting saved allowance |
+| [Persistent Weekly Schedule](2026-12-22-persistent-weekly-schedule.md) | Order-backed recipients, explicit dated entries, skips, history and Dated Demand |
+| [Schedule Discovery](2026-12-21-schedule-discovery.md) | Bounded purchase search independent of the displayed week |
 
 ## Squarespace order fidelity
 
@@ -135,11 +134,11 @@ Thirty days is the most common purchase.
 One purchased day grants one scheduled delivery, not one elapsed calendar day.
 The Order Ledger still owns source SKU and quantity.
 The purchased package determines the service days owed.
-Weekly schedule records the resolved allowance and the customer’s chosen first Service Date.
+Weekly schedule stores each entered Meal Plan Day on its actual date.
 Keep source Order Lines unchanged.
 Do not assume the Squarespace quantity field is a day count.
 Verify each SKU against its checkout or receipt before enabling a rule.
-If the receipt does not unambiguously express the total, require an explicit operator confirmation.
+An unknown purchase count leaves the Order Line under review and permits explicit entries.
 
 Represent a full-day menu as eleven placements, not eleven distinct dishes.
 Matching rice at lunch and dinner is one Recipe chosen for two placements.

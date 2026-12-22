@@ -6,9 +6,8 @@ it("leaves the week's deliveries untouched and produces no draft", () => {
     {
       date: week.from,
       customerId: "customer",
-      lineIds: [1],
+      lineId: 1,
       mealPlanDay: 2,
-      status: "delivery" as const,
     },
   ];
   const before = structuredClone(demand);

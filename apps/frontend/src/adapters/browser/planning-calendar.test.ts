@@ -13,4 +13,7 @@ it("keeps one planning week for each app load, independent of historical browsin
   expect(calendar.active).toEqual({ from: "2026-12-28", through: "2027-01-04" });
   expect(selected).toEqual(["2026-12-28"]);
   expect(createPlanningCalendar("2026-12-27").active).toEqual(calendar.current);
+  calendar.advance("2027-01-05");
+  expect(calendar.active.from).toBe("2027-01-04");
+  expect(selected).toEqual(["2026-12-28", "2027-01-04"]);
 });

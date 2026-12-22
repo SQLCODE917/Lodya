@@ -192,8 +192,9 @@ test("the offline kitchen schedules the selected gift, keeps skips on reload and
     await expect(week.getByRole("button", { name: /#303/ })).toBeVisible();
     await daily.click();
     await week.getByLabel("Customer name").selectOption({ label: "Nova Fern" });
-    await expect(week.getByLabel("First delivery")).toHaveValue("2026-04-06");
+    await expect(week.getByLabel("Delivery date")).toHaveValue("2026-04-06");
     await expect(week.getByText("7 deliveries")).toBeVisible();
+    await week.getByLabel("Meal day", { exact: true }).fill("1");
     await week.getByRole("button", { name: "Add to schedule" }).click();
     const row = week.getByRole("row", { name: /Nova Fern/ });
     const cell = (day: string) => row.locator(`[data-field-key="2026-04-${day}"]`);
@@ -208,6 +209,15 @@ test("the offline kitchen schedules the selected gift, keeps skips on reload and
       await week.getByRole("button", { name: "Next week" }).click();
       await expect(value("13")).toHaveText(skipped ? "6" : "7");
       await expect(value("14")).toHaveText(skipped ? "7" : "");
+    }
+    await expect(value("07")).toBeEmpty();
+    for (const [i, date] of ["07", "08", "09", "10", "11", "13"].entries()) {
+      await cell(date).click();
+      await cell(date)
+        .getByRole("textbox")
+        .fill(String(i + 2));
+      await cell(date).getByRole("textbox").press("Enter");
+      await expect(value(date)).toHaveText(String(i + 2));
     }
     await verifyWeek(false);
     await week.getByRole("button", { name: "Previous week" }).click();

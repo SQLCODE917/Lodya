@@ -1,5 +1,6 @@
 import {
   type PackageRule,
+  type DemandRange,
   searchText,
   decideScheduleEntitlement,
   schedulePurchaseEvidence,
@@ -16,7 +17,10 @@ import { mapSchedule, type ScheduleRow } from "./service-schedules.js";
 
 const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_NAME} AS order_name,
   l.sku, l.product_name, l.quantity, o.origin, s.line_id, s.customer_id,
-  s.first_service_date, s.delivery_allowance, s.skipped_dates, s.revision`;
+  s.revision, (SELECT json_group_array(json_object(
+    'date', service_date, 'mealPlanDay', meal_plan_day,
+    'skipped', json(CASE skipped WHEN 1 THEN 'true' ELSE 'false' END)
+  ) ORDER BY service_date) FROM schedule_days WHERE line_id = s.line_id) AS days`;
 
 const FROM_LEDGER = `FROM order_lines l JOIN orders o USING (order_number)
   LEFT JOIN service_schedules s ON s.line_id = l.source_row`;
@@ -24,7 +28,7 @@ const FROM_LEDGER = `FROM order_lines l JOIN orders o USING (order_number)
 const MATCH = `WHERE (:search = '' OR purchase_contains(:search, ${ORDER_NAME},
   l.order_number, l.sku, l.product_name, CAST(l.source_row AS TEXT), s.customer_id, c.display_name))
   AND (:status = 'all' OR schedule_needs_review(o.origin, l.sku, l.quantity,
-    s.line_id, s.delivery_allowance) = (:status = 'review'))`;
+    (SELECT MAX(meal_plan_day) FROM schedule_days WHERE line_id=s.line_id)) = (:status = 'review'))`;
 
 type LedgerFields = Readonly<{
   source_row: number;
@@ -47,12 +51,12 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     database.function(
       "schedule_needs_review",
       { deterministic: true },
-      (origin, sku, quantity, scheduleId, allowance) => {
+      (origin, sku, quantity, highestDay) => {
         const decision = this.entitlement(
           origin as SchedulePurchaseOrigin,
           String(sku),
           Number(quantity),
-          scheduleId === null ? undefined : allowance === null ? null : Number(allowance),
+          Number(highestDay),
         );
         return Number(decision.status !== "confirmed");
       },
@@ -63,11 +67,11 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     origin: SchedulePurchaseOrigin,
     sku: string,
     quantity: number,
-    allowance: number | null | undefined,
+    highestDay: number,
   ) {
     return decideScheduleEntitlement(
       schedulePurchaseEvidence(origin, sku, quantity, this.rules),
-      allowance === undefined ? { kind: "unscheduled" } : { kind: "saved", allowance },
+      highestDay,
     );
   }
 
@@ -83,7 +87,12 @@ export class SqliteScheduleReads implements ScheduleReadPort {
       productName: row.product_name,
       quantity: row.quantity,
       schedule,
-      entitlement: this.entitlement(row.origin, row.sku, row.quantity, schedule?.deliveryAllowance),
+      entitlement: this.entitlement(
+        row.origin,
+        row.sku,
+        row.quantity,
+        Math.max(0, ...(schedule?.days.map((d) => d.mealPlanDay ?? 0) ?? [])),
+      ),
     };
   }
 
@@ -114,14 +123,13 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     return { lines, total, page, selected };
   }
 
-  candidates(through: string): readonly ScheduleLine[] {
-    // Start from schedules so unrelated Order Lines need no lookup or projection.
+  candidates(range: DemandRange): readonly ScheduleLine[] {
     const sql = `${SELECT_LINE} FROM service_schedules s
-      CROSS JOIN order_lines l ON l.source_row = s.line_id
-      CROSS JOIN orders o ON o.order_number = l.order_number
-      WHERE s.first_service_date <= ? AND s.delivery_allowance IS NOT NULL
+      JOIN order_lines l ON l.source_row = s.line_id
+      JOIN orders o ON o.order_number = l.order_number
+      WHERE s.line_id IN (SELECT line_id FROM schedule_days WHERE service_date BETWEEN ? AND ?)
       ORDER BY s.line_id`;
-    return this.read(sql, [through]);
+    return this.read(sql, [range.from, range.through]);
   }
 
   exact(lineIds: readonly number[]): readonly ScheduleLine[] {

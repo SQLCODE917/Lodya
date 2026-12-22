@@ -424,6 +424,7 @@ describe("Local Runtime", () => {
       { name: "purchase_upgrade" },
       { name: "recipe_components" },
       { name: "recipes" },
+      { name: "schedule_days" },
       { name: "schema_migrations" },
       { name: "service_schedules" },
       { name: "setting_skus" },

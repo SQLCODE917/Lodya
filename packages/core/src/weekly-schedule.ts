@@ -1,9 +1,11 @@
-import {
-  validServiceDate,
-  type DemandRange,
-  type SaveServiceSchedule,
-  type ServiceSchedule,
-} from "./service-scheduling.js";
+import { validCalendarDate } from "./calendar-date.js";
+import type { DemandRange } from "./service-scheduling.js";
+
+export type ScheduleDay = Readonly<{ date: string; mealPlanDay: number | null; skipped: boolean }>;
+
+export function validServiceDate(date: string) {
+  return !date.startsWith("0000") && validCalendarDate(date);
+}
 
 function weekday(date: string) {
   return new Date(date).getUTCDay();
@@ -21,37 +23,54 @@ export function serviceWeek(date: string, weeks = 0): DemandRange {
 }
 
 export function editDelivery(
-  schedule: ServiceSchedule,
+  days: readonly ScheduleDay[],
   date: string,
-  day: number | null,
-): SaveServiceSchedule | { reason: string } {
-  const { revision, deliveryAllowance, skippedDates, ...identity } = schedule;
+  mealPlanDay: number | null,
+  limit: number,
+): readonly ScheduleDay[] | { reason: string } {
   if (!validServiceDate(date) || weekday(date) === 0)
     return { reason: "Choose Monday through Saturday." };
-  if (deliveryAllowance === null) return { reason: "Confirm the delivery allowance first." };
-  const skips = new Set(skippedDates);
-  let start = schedule.firstServiceDate;
-  function adjacent(date: string, direction: 1 | -1) {
-    let next = calendarOffset(date, direction);
-    while (weekday(next) === 0 || skips.has(next)) next = calendarOffset(next, direction);
-    return next;
+  if (
+    mealPlanDay !== null &&
+    (!Number.isSafeInteger(mealPlanDay) || mealPlanDay < 1 || mealPlanDay > limit)
+  )
+    return { reason: `Enter a meal day from 1 to ${limit}.` };
+  const current = days.find((d) => d.date === date);
+  if (current && current.mealPlanDay === mealPlanDay) return days;
+  if (mealPlanDay === null) {
+    if (!current) return { reason: "Choose a scheduled delivery to skip." };
+    let carry = current.mealPlanDay;
+    let last = date;
+    const shifted = days.map((day) => {
+      if (day.date === date) return { date, mealPlanDay: null, skipped: true };
+      if (day.date < date || day.mealPlanDay === null) return day;
+      const next = { ...day, mealPlanDay: carry };
+      carry = day.mealPlanDay;
+      last = day.date;
+      return next;
+    });
+    let next = calendarOffset(last, 1);
+    while (weekday(next) === 0 || days.some((d) => d.date === next && d.skipped))
+      next = calendarOffset(next, 1);
+    if (!validServiceDate(next)) return { reason: "No later service date is available." };
+    return [
+      ...shifted.filter((d) => d.date !== next),
+      { date: next, mealPlanDay: carry, skipped: false },
+    ].sort(byDate);
   }
-  if (day === null) {
-    if (date === start) start = adjacent(start, 1);
-    else if (date > start) skips.add(date);
-  } else {
-    if (!Number.isSafeInteger(day) || day < 1 || day > deliveryAllowance)
-      return { reason: `Enter a meal day from 1 to ${deliveryAllowance}.` };
-    skips.delete(date);
-    start = date;
-    for (let prior = 1; prior < day; prior++) start = adjacent(start, -1);
-  }
-  return {
-    ...identity,
-    firstServiceDate: start,
-    deliveryAllowance,
-    skippedDates: [...skips].filter((skip) => skip > start).sort(),
-    expectedRevision: revision,
-    allocationConfirmed: true,
-  };
+  if (
+    days.some(
+      (d) =>
+        d.mealPlanDay !== null &&
+        ((d.date < date && d.mealPlanDay >= mealPlanDay) ||
+          (d.date > date && d.mealPlanDay <= mealPlanDay)),
+    )
+  )
+    return { reason: "Meal days must increase in date order." };
+  return [...days.filter((d) => d.date !== date), { date, mealPlanDay, skipped: false }].sort(
+    byDate,
+  );
+}
+function byDate(a: ScheduleDay, b: ScheduleDay) {
+  return a.date.localeCompare(b.date);
 }

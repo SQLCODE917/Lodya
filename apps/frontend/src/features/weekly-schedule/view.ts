@@ -1,12 +1,19 @@
 import { escapeHtml as esc } from "../../shared/presentation/html.js";
 import { renderEditableCell } from "../../shared/presentation/editable-cell.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
-import type { projectWeek, projectResults, projectSchedule } from "./view-model.js";
+import type { WeekCell, projectWeek, projectResults, projectSchedule } from "./view-model.js";
+
+function renderDay(cell: WeekCell | null) {
+  if (!cell) return '<td aria-label="No Sunday service"></td>';
+  if (!cell.readOnly) return renderEditableCell(cell);
+  const warning = cell.warning ? ` <small>${esc(cell.warning)}</small>` : "";
+  return `<td data-history aria-label="${esc(cell.label)}">${esc(cell.value)}${warning}</td>`;
+}
 
 export function renderWeek(view: ReturnType<typeof projectWeek>) {
   const rows = view.rows.map(
     (row) =>
-      `<tr><th scope="row" title="${esc(row.title)}">${esc(row.name)}<small>${esc(row.detail)}</small></th>${row.cells.map((cell) => (cell ? (view.readOnly ? `<td>${esc(cell.warning ?? cell.value)}</td>` : renderEditableCell(cell)) : '<td aria-label="No Sunday service"></td>')).join("")}</tr>`,
+      `<tr><th scope="row" title="${esc(row.title)}">${esc(row.name)}<small>${esc(row.detail)}</small></th>${row.cells.map(renderDay).join("")}</tr>`,
   );
   if (!rows.length)
     rows.push(
@@ -41,12 +48,6 @@ export function renderSchedule(view: ReturnType<typeof projectSchedule>) {
         `<option data-customer value="${esc(c.customerId)}" ${c.customerId === selected ? "selected" : ""}>${esc(c.displayName)} (${esc(c.customerId)})</option>`,
     )
     .join("");
-  const allowance = view.days ?? view.schedule?.deliveryAllowance ?? "";
-  const confirm = view.conflict
-    ? `I reviewed the change from ${view.schedule?.deliveryAllowance ?? "unconfirmed"} to ${view.days} deliveries`
-    : view.allocate
-      ? `Confirm allocation for ${view.quantity} units`
-      : "";
   return `<fieldset><legend>${esc(view.order)}</legend>
   ${view.issue ? `<p data-issue>${esc(view.issue)}</p>` : ""}
   <label>Customer name<select required name="recipient">
@@ -54,13 +55,10 @@ export function renderSchedule(view: ReturnType<typeof projectSchedule>) {
     ${options ? `<optgroup label="From order">${options}</optgroup>` : ""}
     ${customers ? `<optgroup label="Link existing customer">${customers}</optgroup>` : ""}
   </select></label>
-  <label>First delivery<input required type="date" name="start" value="${esc(view.start)}"></label>
-  ${view.days === null ? `<label>Confirmed deliveries<input type="number" name="allowance" min="1" max="${view.limit}" value="${allowance}" placeholder="Unconfirmed"></label>` : `<strong>${view.days} deliveries</strong>`}
-  ${confirm ? `<label data-confirm><input type="checkbox" name="confirm" ${allowance !== "" ? "required" : ""}> ${esc(confirm)}</label>` : ""}
-  <details ${view.schedule?.skippedDates.length ? "open" : ""}><summary>Skipped dates</summary>
-    <label>Dates to skip<textarea name="skips" rows="2" placeholder="YYYY-MM-DD, one per line">${esc(view.schedule?.skippedDates.join("\n") ?? "")}</textarea></label>
-  </details>
-  <button type="submit">${view.schedule ? "Save schedule" : "Add to schedule"}</button>
-  ${view.schedule ? `<button type="button" data-jump>Show first week</button>` : ""}
-  </fieldset>`;
+<label>Delivery date<input required type="date" name="date" value="${esc(view.start)}"></label>
+<label>Meal day<input required type="number" min="1" max="${view.limit}" name="day"></label>
+${view.days !== null ? `<strong>${view.days} deliveries</strong>` : ""}
+<button type="submit">${view.schedule ? "Save schedule" : "Add to schedule"}</button>
+${view.schedule?.days.length ? `<button type="button" data-jump>Show first week</button>` : ""}
+</fieldset>`;
 }

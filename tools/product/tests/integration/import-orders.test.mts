@@ -443,17 +443,19 @@ it("keeps the app usable without Squarespace configuration", async () => {
   }
 });
 
-it("imports distinct purchases and payments and grants only verified service days from the chosen start", async () => {
+it("validates explicit meal days against verified purchases without projecting an allowance", async () => {
   expect(await run(["squarespace"], provider({ orderPages: ["packages.json"] }))).toBe(0);
   const rules = "tools/product/fixtures/package-rules.json";
+  let kitchenDate = "2027-01-04";
   using db = await openDatabase(dbPath);
   db.exec(`INSERT INTO customers (customer_id,display_name,first_source_row)
-    VALUES ('a','River',2), ('b','Lake',3)`);
+    VALUES ('a','Vale Birch',2), ('b','Nova Fern',3)`);
   const runtime = await startLodyaRuntime({
     databasePath: dbPath,
     port: 0,
     webRoot: dir,
     packageRules: await readPackageRules(rules),
+    today: () => kitchenDate,
   });
   try {
     async function preview(range: DemandRange) {
@@ -487,19 +489,22 @@ it("imports distinct purchases and payments and grants only verified service day
       ["PLAN-REVIEW", { kind: "unknown" }],
       ["PLAN-DAILY", { kind: "ambiguous" }],
     ]);
-    expect(lines.every((l) => l.schedule === null && l.entitlement.status !== "confirmed")).toBe(
-      true,
-    );
-    const save = async (sku: string, customerId: string, deliveryAllowance: number) => {
+    expect(lines.every((l) => l.schedule === null)).toBe(true);
+    const save = async (
+      sku: string,
+      customerId: string,
+      mealPlanDay: number,
+      date = "2027-01-04",
+      expectedRevision: number | null = null,
+    ) => {
       const line = lines.find((l) => l.sku === sku);
       if (!line) throw Error("Missing test purchase.");
       const request = SAVE_SERVICE_SCHEDULE_CONTRACT.encodeRequest({
         lineId: line.lineId,
         customerId,
-        deliveryAllowance,
-        firstServiceDate: "2027-01-04",
-        skippedDates: [],
-        expectedRevision: null,
+        mealPlanDay,
+        date,
+        expectedRevision,
       });
       return (await fetch(runtime.origin + request.path, request)).json();
     };
@@ -507,34 +512,45 @@ it("imports distinct purchases and payments and grants only verified service day
       outcome: "rejected",
       reason: "Balance payments grant no additional deliveries.",
     });
-    expect(await save("PLAN-REVIEW", "b", 7)).toEqual({
+    expect(await save("PLAN-RESERVE", "b", 1)).toEqual({
       outcome: "rejected",
-      reason: "Quantity allocation required for multiple purchased units",
+      reason: "Choose a recipient name from this Order.",
     });
-    expect(await save("PLAN-RESERVE", "a", 30)).toMatchObject({ outcome: "saved" });
+    expect(await save("PLAN-RESERVE", "a", 1)).toMatchObject({ outcome: "saved" });
     expect(await save("PLAN-DAILY", "b", 7)).toMatchObject({ outcome: "saved" });
+    expect(await save("PLAN-DAILY", "b", 8, "2027-01-05", 1)).toEqual({
+      outcome: "rejected",
+      reason: "Enter a meal day from 1 to 7.",
+    });
+    expect(await save("PLAN-RESERVE", "a", 30, "2027-02-06", 1)).toMatchObject({
+      outcome: "saved",
+    });
     const january = await preview({ from: "2027-01-01", through: "2027-01-31" });
     const february = await preview({ from: "2027-02-01", through: "2027-02-10" });
-    const deliveries = [...january.demand, ...february.demand].filter(
-      (d) => d.status === "delivery",
-    );
-    expect(deliveries).toHaveLength(37);
-    for (const [id, count, end] of [
-      ["a", 30, "2027-02-06"],
-      ["b", 7, "2027-01-11"],
-    ] as const) {
-      const rows = deliveries.filter((row) => row.customerId === id);
-      expect(rows[0]?.date).toBe("2027-01-04");
-      expect(rows.at(-1)?.date).toBe(end);
-      expect(rows.map((row) => row.mealPlanDay)).toEqual(
-        Array.from({ length: count }, (_, i) => i + 1),
-      );
-    }
-    expect(february.lines.filter((l) => l.schedule).map((l) => l.sku)).toEqual([
-      "PLAN-RESERVE",
-      "PLAN-DAILY",
+    expect(january.demand).toMatchObject([
+      { date: "2027-01-04", customerId: "a", mealPlanDay: 1 },
+      { date: "2027-01-04", customerId: "b", mealPlanDay: 7 },
     ]);
-    expect((await discover("  river ", "confirmed")).lines.map((line) => line.sku)).toEqual([
+    expect(february.demand).toMatchObject([
+      { date: "2027-02-06", customerId: "a", mealPlanDay: 30 },
+    ]);
+    expect(february.lines.map((l) => l.sku)).toEqual(["PLAN-RESERVE"]);
+    kitchenDate = "2027-01-05";
+    const afterMidnight = await preview({ from: "2027-01-01", through: "2027-01-31" });
+    expect(afterMidnight.lines).toEqual(january.lines);
+    expect(afterMidnight.demand).toEqual([]);
+    expect(await save("PLAN-RESERVE", "a", 2, "2027-01-04", 2)).toEqual({
+      outcome: "rejected",
+      reason: "Past deliveries are read-only.",
+    });
+    expect(await save("PLAN-RESERVE", "a", 2, "2027-01-05", 2)).toMatchObject({
+      outcome: "saved",
+      schedule: { revision: 3 },
+    });
+    expect((await preview({ from: "2027-01-04", through: "2027-01-06" })).demand).toMatchObject([
+      { date: "2027-01-05", mealPlanDay: 2 },
+    ]);
+    expect((await discover("  robin shore ", "confirmed")).lines.map((line) => line.sku)).toEqual([
       "PLAN-RESERVE",
     ]);
     expect((await discover("balance", "review")).lines.map((line) => line.sku)).toEqual([

@@ -20,6 +20,7 @@ export const PURCHASE_SCHEMA_VERSION = 11;
 
 export const ORDER_REVIEW_SCHEMA_VERSION = 12;
 export const REPORT_WINDOW_SCHEMA_VERSION = 13;
+export const SCHEDULE_DAYS_SCHEMA_VERSION = 14;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -286,6 +287,51 @@ const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX order_lines_tasting ON order_lines(sku,free_tasting_delivery_date,order_number)
         WHERE free_tasting_delivery_date IS NOT NULL;
     `,
+  },
+  {
+    version: SCHEDULE_DAYS_SCHEMA_VERSION,
+    name: "schedule_days",
+    sql: `
+      CREATE TABLE schedule_days (
+       line_id INTEGER NOT NULL REFERENCES service_schedules(line_id),
+       service_date TEXT NOT NULL CHECK(
+         length(service_date)=10 AND service_date >= '0001-01-01'
+         AND date(service_date,'+0 days') IS service_date AND strftime('%w',service_date)<>'0'
+       ),
+       meal_plan_day INTEGER CHECK(meal_plan_day BETWEEN 1 AND 40),
+       skipped INTEGER NOT NULL CHECK(skipped IN (0,1) AND (skipped=0 OR meal_plan_day IS NULL)),
+       PRIMARY KEY(line_id,service_date),
+       UNIQUE(line_id,meal_plan_day)
+      ) STRICT;
+      CREATE INDEX schedule_dates ON schedule_days(service_date,line_id);
+
+      INSERT INTO schedule_days
+      SELECT line_id,value,NULL,1 FROM service_schedules,json_each(skipped_dates);
+
+      -- Unconfirmed starts retain the date without claiming a delivery.
+      INSERT INTO schedule_days SELECT line_id,first_service_date,NULL,0
+      FROM service_schedules WHERE delivery_allowance IS NULL;
+
+      -- Freeze only the finite deliveries represented by each existing schedule.
+      WITH RECURSIVE calendar(line_id,day,allowance,ordinal) AS (
+       SELECT line_id,first_service_date,delivery_allowance,1 FROM service_schedules
+       WHERE delivery_allowance IS NOT NULL
+       UNION ALL
+       SELECT c.line_id,date(c.day,'+1 day'),c.allowance,
+         c.ordinal + CASE WHEN strftime('%w',c.day,'+1 day')='0' OR EXISTS (
+           SELECT 1 FROM schedule_days d WHERE d.line_id=c.line_id AND d.service_date=date(c.day,'+1 day')
+         ) THEN 0 ELSE 1 END
+       FROM calendar c
+       WHERE c.ordinal < c.allowance
+      )
+      INSERT INTO schedule_days SELECT line_id,day,ordinal,0 FROM calendar c
+      WHERE strftime('%w',day)<>'0' AND NOT EXISTS (
+       SELECT 1 FROM schedule_days d WHERE d.line_id=c.line_id AND d.service_date=c.day
+      );
+      ALTER TABLE service_schedules DROP COLUMN first_service_date;
+      ALTER TABLE service_schedules DROP COLUMN delivery_allowance;
+      ALTER TABLE service_schedules DROP COLUMN skipped_dates;
+      `,
   },
 ];
 

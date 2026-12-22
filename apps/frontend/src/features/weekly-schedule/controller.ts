@@ -2,25 +2,19 @@ import { orderRecipientId, type SaveServiceSchedule, type ScheduleLine } from "@
 
 type ScheduleEdit = Readonly<{
   recipient: { customerId: string } | { orderRecipient: string };
-  start: string;
-  allowance: string;
-  confirmed: boolean;
-  skips: string;
+  date: string;
+  mealPlanDay: number;
 }>;
 
 export function scheduleOrder(line: ScheduleLine, edit: ScheduleEdit): SaveServiceSchedule {
-  const { recipient, start, allowance, confirmed, skips } = edit;
-  const purchase = line.entitlement.evidence.purchase;
+  const { recipient, date, mealPlanDay } = edit;
   return {
     lineId: line.lineId,
     ...("customerId" in recipient
       ? recipient
       : { customerId: orderRecipientId(line.lineId), ...recipient }),
-    firstServiceDate: start,
-    deliveryAllowance:
-      "days" in purchase ? purchase.days : allowance === "" ? null : Number(allowance),
-    skippedDates: skips.split(/[\s,]+/).filter(Boolean),
+    date,
+    mealPlanDay,
     expectedRevision: line.schedule?.revision ?? null,
-    ...(confirmed ? { allocationConfirmed: true } : {}),
   };
 }

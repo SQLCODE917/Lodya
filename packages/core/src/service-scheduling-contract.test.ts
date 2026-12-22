@@ -9,17 +9,19 @@ import {
 const command = {
   lineId: 2,
   customerId: "synthetic-recipient",
-  firstServiceDate: "2027-01-08",
-  deliveryAllowance: 1,
-  skippedDates: [],
+  date: "2027-01-08",
+  mealPlanDay: 1,
   expectedRevision: null,
 };
 
 it("round-trips save and preview commands and outcomes", () => {
   const save = SAVE_SERVICE_SCHEDULE_CONTRACT;
   expect(save.parseRequest(save.encodeRequest(command))).toEqual({ ok: true, value: command });
-  const { expectedRevision: _, ...values } = command;
-  const result = { outcome: "saved", schedule: { ...values, revision: 1 } } as const;
+  const { expectedRevision: _, date, mealPlanDay, ...values } = command;
+  const result = {
+    outcome: "saved",
+    schedule: { ...values, days: [{ date, mealPlanDay, skipped: false }], revision: 1 },
+  } as const;
   expect(save.parseResponse(save.encodeResponse(result))).toEqual({ ok: true, value: result });
 
   const preview = SERVICE_PREVIEW_CONTRACT;
@@ -32,6 +34,8 @@ it("round-trips save and preview commands and outcomes", () => {
   const ready = {
     outcome: "ready",
     preview: {
+      today: "2027-01-08",
+      overlaps: [],
       customers: [{ customerId: command.customerId, displayName: "Recipient" }],
       lines: [
         {
@@ -42,10 +46,10 @@ it("round-trips save and preview commands and outcomes", () => {
           quantity: 1,
           entitlement: {
             evidence: { origin: "manual", quantity: 1, rule: null, purchase: { kind: "unknown" } },
-            requiresAllocation: false,
-            status: "confirmed",
-            days: 1,
-            reason: null,
+
+            status: "review",
+            days: null,
+            reason: "Package length unknown.",
           },
           orderName: "Test Buyer",
           schedule: result.schedule,
@@ -55,9 +59,8 @@ it("round-trips save and preview commands and outcomes", () => {
         {
           date: "2027-01-08",
           customerId: command.customerId,
-          lineIds: [2],
+          lineId: 2,
           mealPlanDay: 1,
-          status: "delivery",
         },
       ],
     },
@@ -70,7 +73,7 @@ it("round-trips save and preview commands and outcomes", () => {
     value: query,
   });
   const page = { ...ready.preview, total: 1, page: 0, selected: ready.preview.lines[0] };
-  const { demand: _demand, ...found } = page;
+  const { demand: _demand, today: _today, overlaps: _overlaps, ...found } = page;
   expect(discovery.parseResponse(discovery.encodeResponse(found))).toEqual({
     ok: true,
     value: found,
@@ -94,7 +97,7 @@ it("rejects malformed save requests and preview shapes with typed diagnostics", 
     [{ body: "null" }, "INVALID_REQUEST"],
     [{ body: JSON.stringify({ ...command, lineId: "2" }) }, "INVALID_REQUEST"],
     [{ body: JSON.stringify({ ...command, expectedRevision: undefined }) }, "INVALID_REQUEST"],
-    [{ body: JSON.stringify({ ...command, skippedDates: [1] }) }, "INVALID_REQUEST"],
+    [{ body: JSON.stringify({ ...command, mealPlanDay: "1" }) }, "INVALID_REQUEST"],
     [{ body: JSON.stringify({ ...command, unexpected: 1 }) }, "INVALID_REQUEST"],
   ] as const) {
     expect(save.parseRequest({ ...request, ...overrides })).toMatchObject({
@@ -105,7 +108,7 @@ it("rejects malformed save requests and preview shapes with typed diagnostics", 
   const preview = SERVICE_PREVIEW_CONTRACT;
   const response = preview.encodeResponse({
     outcome: "ready",
-    preview: { customers: [], lines: [], demand: [] },
+    preview: { today: "2027-01-08", overlaps: [], customers: [], lines: [], demand: [] },
   });
   expect(preview.parseResponse({ ...response, body: "{" })).toMatchObject({
     ok: false,
@@ -117,6 +120,8 @@ it("rejects malformed save requests and preview shapes with typed diagnostics", 
       body: JSON.stringify({
         outcome: "ready",
         preview: {
+          today: "2027-01-08",
+          overlaps: [],
           customers: [],
           lines: [],
           demand: [
@@ -138,19 +143,17 @@ it("rejects malformed save requests and preview shapes with typed diagnostics", 
   });
 });
 
-it("requires explicit allocation confirmation and validates the purchased day result", () => {
+it("rejects old allowance commands and invalid purchased days", () => {
   const save = SAVE_SERVICE_SCHEDULE_CONTRACT;
-  const confirmed = { ...command, allocationConfirmed: true } as const;
-  expect(save.parseRequest(save.encodeRequest(confirmed))).toEqual({ ok: true, value: confirmed });
   const wire = save.encodeRequest(command);
-  for (const allocationConfirmed of [false, 1, "yes"]) {
-    expect(
-      save.parseRequest({ ...wire, body: JSON.stringify({ ...command, allocationConfirmed }) }),
-    ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_REQUEST" } });
-  }
+  expect(
+    save.parseRequest({ ...wire, body: JSON.stringify({ ...command, deliveryAllowance: 30 }) }),
+  ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_REQUEST" } });
   const valid = SERVICE_PREVIEW_CONTRACT.encodeResponse({
     outcome: "ready",
     preview: {
+      today: "2027-01-08",
+      overlaps: [],
       customers: [],
       demand: [],
       lines: [
@@ -168,10 +171,10 @@ it("requires explicit allocation confirmation and validates the purchased day re
               rule: { kind: "fixed", days: 30 },
               purchase: { kind: "fixed", days: 30 },
             },
-            requiresAllocation: false,
-            status: "review",
-            days: null,
-            reason: "Review",
+
+            status: "confirmed",
+            days: 30,
+            reason: null,
           },
           schedule: null,
         },

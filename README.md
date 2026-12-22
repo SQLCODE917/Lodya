@@ -50,8 +50,9 @@ You can reload to keep practising.
    Search for `Indigo Moss`. Both orders 303 and 403 match.
    Searching for `Glen Bay`, `Nova Fern` or `Vale Birch` also finds both lines of 403.
 3. Choose **#403 · PLAN-DAILY** for seven deliveries.
-   The second line, `PLAN-REVIEW`, needs manual confirmation.
-   Choose **Nova Fern** under **Customer name**, keep April 6 as the first delivery and click **Add to schedule**.
+   The second line, `PLAN-REVIEW`, has no verified limit.
+   Choose **Nova Fern**, enter **1** for **Meal day** on April 6 and click **Add to schedule**.
+   Enter Days 2–6 in the April 7–11 cells, then Day 7 on Monday April 13.
 4. Monday April 13 shows day 7.
    Click Tuesday April 7, press **Delete**, then **Tab** to save.
    Wednesday April 8 now shows day 2 and Monday April 13 shows day 6.
@@ -333,17 +334,23 @@ Healthy Meals and Free Tastings load when opened and use the same line contacts 
 1. In **Weekly schedule**, search by an order name, order number, line ID, SKU or product.
    Billing, shipping and recipient names can all lead to the same purchase. **Needs review**
    includes unknown packages. The finder shows 25 matches at a time. Filtering leaves the sheet intact.
-2. Select the purchase line. Use a name from the order or link an existing customer by ID.
-   New recipients get separate IDs even if their names match. Choose the first delivery date.
-3. A verified package supplies the count. Otherwise confirm 1–40 deliveries from the receipt.
-   Confirm the allocation for multiple units. A blank count saves the line for review and excludes
-   it from demand. Reopen a saved line to correct skips or review a changed verified count.
-4. Edit a meal day directly on the sheet. Enter, Tab or leaving the cell saves. Escape cancels.
-   Clearing a cell skips that delivery and shifts later meals forward. Entering a number recalculates
-   the first delivery. Sundays are closed and previous weeks are read-only.
+2. Select a purchase line and a name on that order. Link an existing namesake by ID only for the same recipient.
+   Enter the **Delivery date** and **Meal day**, then click **Add to schedule**.
+   Day 23 can be the first entry. Only that date is filled.
+3. Enter each additional meal day in the grid. Enter, Tab or leaving the cell saves. Escape cancels.
+   On a week with no entries, find the same purchase and use **Save schedule** to continue it.
+   A verified package limits the day number. Unknown packages remain visible under **Needs review**.
+4. Clear a delivery to shift its number and subsequent numbers to the next scheduled dates.
+   The last one moves to the next open date. Sundays are closed.
+   Past dates are read-only delivery history as of kitchen midnight.
+   Both views of the shared Monday read the same entry.
 5. Finish or cancel edits and select **Plan**. Customer Menus shows the selected week and the
-   planner's response. The stub receives saved dated demand for the entire week. It makes no writes.
+   planner's response. The stub receives only eligible entries from today onward.
    Production List remains empty until the kitchen can approve a dated menu.
+
+The [Weekly Schedule design](docs/2026-12-22-persistent-weekly-schedule.md) defines persistence and validation.
+The first startup after upgrading converts previous finite schedules into dated entries in one transaction.
+Existing unconfirmed starts stay blank.
 
 ### Purchased days
 
@@ -366,7 +373,7 @@ Use `quantity` only when the checkout or receipt explicitly confirms that quanti
 The range then bounds the accepted quantity.
 Use `review` to flag out-of-range quantities while keeping every count manual.
 Balance payments cannot create additional deliveries.
-Without a file, operators confirm days manually.
+Without a file, the sheet marks packages for review and accepts explicit Meal Plan Days from 1 to 40.
 
 ## Healthy Meals flow
 

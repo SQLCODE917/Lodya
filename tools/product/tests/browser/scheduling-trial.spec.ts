@@ -21,15 +21,12 @@ function line(lineId: number, confirmed = false, quantity = 1, rule?: PackageRul
       ? {
           lineId,
           customerId: String(lineId),
-          firstServiceDate: date,
-          deliveryAllowance: 3,
-          skippedDates: [],
+          days: [{ date, mealPlanDay: 3, skipped: false }],
           revision: 1,
         }
       : null,
     entitlement: decideScheduleEntitlement(
       schedulePurchaseEvidence("squarespace", sku, quantity, new Map(rule ? [[sku, rule]] : [])),
-      confirmed ? { kind: "saved", allowance: 3 } : { kind: "unscheduled" },
     ),
   };
 }
@@ -59,19 +56,20 @@ async function showLines(page: Page, lines: ScheduleLine[]) {
   await page.getByRole("searchbox").fill("TEST");
 }
 
-test("keeps a delivery allowance while filtering other orders", async ({ page }) => {
-  await showLines(page, [line(2), line(3, true)]);
+test("keeps a meal day while filtering other orders", async ({ page }) => {
+  await showLines(page, [line(2), line(3, true, 1, { kind: "fixed", days: 3 })]);
   await page.locator('[data-line="2"]').click();
-  const allowance = page.getByLabel("Confirmed deliveries");
-  await allowance.fill("7");
+  const day = page.getByLabel("Meal day", { exact: true });
+  await day.fill("7");
   await expect(page.locator("[data-plan]")).toBeDisabled();
   await page.getByRole("searchbox").fill("missing");
   await expect(page.getByText("No matching orders.")).toBeVisible();
-  await expect(allowance).toHaveValue("7");
+  await expect(day).toHaveValue("7");
   await page.getByRole("searchbox").clear();
   await page.getByLabel("Schedule status").selectOption("confirmed");
   await page.locator('[data-line="3"]').click();
-  await expect(allowance).toHaveValue("3");
+  await expect(day).toHaveValue("");
+  await expect(day).toHaveAttribute("max", "3");
 });
 
 test("uses verified package days without guessing ambiguous allocations or counting a payment", async ({
@@ -92,13 +90,14 @@ test("uses verified package days without guessing ambiguous allocations or count
   await expect(page.getByText("30 deliveries", { exact: true })).toBeVisible();
   await select(3);
   await expect(page.getByText("7 deliveries", { exact: true })).toBeVisible();
-  const count = page.getByLabel("Confirmed deliveries");
+  const count = page.getByLabel("Meal day", { exact: true });
   await select(6);
   await expect(count).toHaveValue("");
   await select(4);
   await expect(count).toHaveValue("");
   await count.fill("7");
-  await expect(page.getByRole("checkbox")).toHaveJSProperty("required", true);
+  await expect(page.locator("[data-issue]")).toContainText("Quantity outside");
+  await expect(count).toHaveAttribute("max", "40");
   await page.getByRole("searchbox").fill("TEST-5");
   await expect(page.locator('[data-line="5"]')).toBeDisabled();
 });

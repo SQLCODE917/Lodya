@@ -468,13 +468,8 @@
   color: #284a32;
   font-weight: 600;
 }
-.application [data-week-add] label,
-.application [data-week-add] textarea {
+.application [data-week-add] label {
   min-width: 0;
-}
-.application [data-week-add] [data-confirm] {
-  display: flex;
-  align-items: center;
 }
 .application [data-week-add] [data-issue] {
   flex-basis: 100%;
@@ -523,11 +518,6 @@
 .application [data-week-add] select {
   max-width: 100%;
   margin: 0;
-}
-.application [data-week-add] input[type="checkbox"] {
-  width: auto;
-  min-width: 0;
-  min-height: 0;
 }
 .application [data-week-message]:not(:empty) {
   display: block;
@@ -583,6 +573,13 @@
 .application [data-week-grid] thead th[aria-current="date"] {
   background: #315b3d;
   color: white;
+}
+.application [data-week-grid] td[data-history] {
+  color: #495952;
+  background: #f2f5f3;
+}
+.application [data-week-add] input[name="day"] {
+  width: 6rem;
 }
 .application [data-week-grid] tbody td:nth-child(8) {
   background: #eeefec;

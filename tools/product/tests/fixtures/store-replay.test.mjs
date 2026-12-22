@@ -22,6 +22,7 @@ function snapshot(db) {
     orders: db.prepare("SELECT * FROM orders ORDER BY first_source_row").all(),
     lines: db.prepare("SELECT * FROM order_lines ORDER BY source_row").all(),
     archive: db.prepare("SELECT * FROM squarespace_responses ORDER BY id").all(),
+    days: db.prepare("SELECT * FROM schedule_days ORDER BY line_id,service_date").all(),
     schedules: db.prepare("SELECT * FROM service_schedules ORDER BY line_id").all(),
     customers: db.prepare("SELECT * FROM customers ORDER BY customer_id").all(),
     catalog: db.prepare("SELECT snapshot FROM squarespace_catalog").all(),
@@ -150,9 +151,10 @@ test("production intake preserves the complete fictional store, archive links an
           {
             lineId,
             customerId: `order-line:${lineId}`,
-            firstServiceDate: "2026-12-14",
-            deliveryAllowance: 30,
-            skippedDates: ["2026-12-15"],
+            days: [
+              { date: "2026-12-14", mealPlanDay: 1, skipped: false },
+              { date: "2026-12-15", mealPlanDay: null, skipped: true },
+            ],
             revision: 1,
           },
           null,

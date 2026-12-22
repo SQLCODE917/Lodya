@@ -54,7 +54,7 @@ The read-only CustomerDays import covers Monday through Sunday, then Next Monday
 
 Each Meal Plan Day is a positive integer or `null` for a skipped day.
 
-Imported weekday values can be nonsequential. Weekly schedule derives dated Meal Plan Days from Service Schedules.
+Imported weekday values can be nonsequential. Weekly schedule records explicit Meal Plan Days separately from the Workbook.
 
 The Workbook Seed requires one exact, unambiguous Customer display-name match for each Menu Position.
 

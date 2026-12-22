@@ -13,6 +13,7 @@ import {
   PURCHASE_SCHEMA_VERSION,
   ORDER_REVIEW_SCHEMA_VERSION,
   REPORT_WINDOW_SCHEMA_VERSION,
+  SCHEDULE_DAYS_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
   SERVICE_SCHEDULE_SCHEMA_VERSION,
@@ -76,6 +77,7 @@ describe("Recipe migrations", () => {
       { version: PURCHASE_SCHEMA_VERSION, name: "purchase_evidence" },
       { version: ORDER_REVIEW_SCHEMA_VERSION, name: "order_review" },
       { version: REPORT_WINDOW_SCHEMA_VERSION, name: "report_windows" },
+      { version: SCHEDULE_DAYS_SCHEMA_VERSION, name: "schedule_days" },
     ]);
     expect(
       database

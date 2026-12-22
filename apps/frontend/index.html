@@ -38,7 +38,7 @@
           <select aria-label="Schedule status" data-week-filter>
             <option value="all">All orders</option>
             <option value="review">Needs review</option>
-            <option value="confirmed">Confirmed</option>
+            <option value="confirmed">Verified package</option>
           </select>
           <button type="button" data-plan disabled>Plan</button>
         </div>
@@ -46,7 +46,7 @@
         <form data-week-add></form>
         <div data-week-grid></div>
         <output data-week-message aria-live="polite"></output>
-        <p data-week-help>Clear a cell to skip a delivery. Enter a meal day to move the start date. Sundays are closed.</p>
+        <p data-week-help>Enter a meal day on each delivery date. Clear a delivery to shift it and later meals forward. Past dates are read-only. Sundays are closed.</p>
       </section>
       <section id="customer-menus" data-application-section aria-labelledby="customer-menus-heading" hidden>
         <h2 id="customer-menus-heading" tabindex="-1">Customer Menus</h2>
