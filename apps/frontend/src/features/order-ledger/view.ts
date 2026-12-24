@@ -1,3 +1,4 @@
+import { renderButton } from "../../shared/presentation/button.js";
 import { renderEmptyState } from "../../shared/presentation/empty-state.js";
 import { escapeHtml as html } from "../../shared/presentation/html.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
@@ -39,7 +40,7 @@ export function renderOrderLedger({ phase, rows, filtered }: OrderLedgerViewMode
  <td><strong>${html(row.name)}</strong><small>${html(row.role)}</small>${html(row.phone)}</td>
  <td>${html(row.destination)}<small>${html(row.source)}</small></td>
  <td>${html(dates || "—")}${row.review ? `<strong data-review>${html(row.review)}</strong>` : ""}</td>
- <td><button type="button" data-open-line="${row.line}" aria-haspopup="dialog" aria-label="Details for order ${html(row.orderNumber)}, line ${row.line}">Details</button></td></tr>`;
+ <td>${renderButton("Details", { data: { "open-line": row.line }, compact: true, opensDialog: true, accessibleName: `Details for order ${row.orderNumber}, line ${row.line}` })}</td></tr>`;
       }),
     })
   );

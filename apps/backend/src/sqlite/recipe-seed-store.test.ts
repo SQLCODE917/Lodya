@@ -15,6 +15,7 @@ import {
   REPORT_WINDOW_SCHEMA_VERSION,
   SCHEDULE_DAYS_SCHEMA_VERSION,
   PENDING_PURCHASE_SCHEMA_VERSION,
+  SCHEDULE_CLOSURE_SCHEMA_VERSION,
   RECIPE_SCHEMA_VERSION,
   SETTINGS_SCHEMA_VERSION,
   SERVICE_SCHEDULE_SCHEMA_VERSION,
@@ -80,6 +81,7 @@ describe("Recipe migrations", () => {
       { version: REPORT_WINDOW_SCHEMA_VERSION, name: "report_windows" },
       { version: SCHEDULE_DAYS_SCHEMA_VERSION, name: "schedule_days" },
       { version: PENDING_PURCHASE_SCHEMA_VERSION, name: "pending_manual_purchases" },
+      { version: SCHEDULE_CLOSURE_SCHEMA_VERSION, name: "schedule_closure" },
     ]);
     expect(
       database

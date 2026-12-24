@@ -159,11 +159,93 @@
 }
 
 .application button {
-  padding-inline: 0.75rem;
-  border: 1px solid #315b3d;
-  color: #fff;
-  background: #315b3d;
+  position: relative;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #8da994;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #244e33;
+  font-weight: 600;
+  line-height: 1.25;
   cursor: pointer;
+}
+.application button[data-compact] {
+  min-height: 1.875rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.8125rem;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.application button:enabled:hover {
+  background: #e2f0e4;
+  border-color: #315b3d;
+}
+.application button:enabled:active {
+  background: #cde3d1;
+}
+.application button:focus-visible {
+  outline: 2px solid #245834;
+  outline-offset: 2px;
+}
+.application button:disabled {
+  background: #f2f3ef;
+  border-color: #d0d6ce;
+  color: #687368;
+  cursor: not-allowed;
+}
+.application button[aria-busy="true"] {
+  cursor: progress;
+  color: transparent;
+  background: #edf5ef;
+}
+.application button[aria-busy="true"] > * {
+  opacity: 0;
+}
+.application button[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid #a1bda8;
+  border-top-color: #244e33;
+  border-radius: 50%;
+  animation: button-spin 0.75s linear infinite;
+}
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .application button[aria-busy="true"]::after {
+    content: "•••";
+    animation: none;
+    color: #244e33;
+    border: 0;
+    width: fit-content;
+    height: fit-content;
+  }
+}
+.application [role="tooltip"] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: none;
+  border-radius: 0.4rem;
+  background: #183b28;
+  color: #fff;
+  padding: 0.55rem 0.7rem;
+  width: max-content;
+  max-width: min(19rem, 100vw - 1rem);
+  font:
+    0.875rem / 1.45 system-ui,
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 2px 8px #183b2833;
 }
 
 .application input {
@@ -272,21 +354,6 @@
 .application [data-order-fetch][data-attention] {
   background: #fff2d9;
   color: #694207;
-}
-
-.application [data-order-fetch] button {
-  min-height: 2.75rem;
-  border-radius: 0.3rem;
-  font-weight: 600;
-}
-
-.application [data-order-fetch] button:enabled:hover {
-  background: #21432a;
-}
-
-.application [data-order-fetch] button:disabled {
-  background: #566858;
-  cursor: progress;
 }
 
 .application [data-order-feedback] {
@@ -405,17 +472,6 @@
   margin: 0;
   font-size: 1.5rem;
 }
-.application [data-week-controls] button,
-.application [data-week-search] button {
-  background: white;
-  color: #315b3d;
-  border: 1px solid #bacbbe;
-  border-radius: 0.35rem;
-}
-.application [data-week-controls] button:hover,
-.application [data-week-search] button:hover {
-  background: #e3efe7;
-}
 .application [data-week-controls] button:not(:last-child) {
   font-size: 1.5rem;
   line-height: 1;
@@ -444,16 +500,6 @@
 .application [data-week-search] button[data-plan] {
   margin-left: auto;
   min-width: 6rem;
-  background: #315b3d;
-  color: white;
-  font-weight: 700;
-}
-.application [data-week-search] button[data-plan]:enabled:hover {
-  background: #234932;
-}
-.application [data-week-search] button[data-plan]:disabled {
-  opacity: 0.55;
-  cursor: default;
 }
 .application [data-planning-state] {
   margin-top: 1.5rem;
@@ -487,17 +533,8 @@
   align-items: center;
   padding: 0.5rem 0.75rem;
   text-align: left;
-  background: white;
-  color: #234932;
-  border: 1px solid #d8ded7;
   gap: 0.65rem;
-}
-.application [data-week-results] [data-line]:enabled:hover {
-  background: #edf5ed;
-}
-.application [data-week-results] button:disabled {
-  cursor: default;
-  color: #666;
+  margin-block: 0.15rem;
 }
 .application [id="week"] small {
   display: block;
@@ -555,13 +592,20 @@
   background: #fff;
 }
 .application [data-week-grid] th:first-child {
-  width: 20%;
+  width: 25%;
   position: sticky;
   left: 0;
   text-align: left;
   z-index: 1;
   padding-inline: 0.85rem;
   overflow-wrap: anywhere;
+}
+.application [data-week-grid] [data-row-heading] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem;
 }
 .application [data-week-grid] thead th {
   white-space: pre-line;
@@ -620,7 +664,7 @@
     flex-basis: 100%;
   }
   .application [data-week-grid] th:first-child {
-    width: 8.5rem;
+    width: 9.5rem;
     padding-inline: 0.5rem;
   }
   .application [data-week-grid] thead th {
@@ -672,15 +716,6 @@
 .application [data-ledger-search] output {
   color: #405c47;
   padding-block: 0.4rem;
-}
-.application [data-ledger-line] button,
-.application [data-order-dialog] button {
-  border-radius: 0.3rem;
-}
-.application [data-ledger-line] button {
-  background: transparent;
-  color: #315b3d;
-  min-height: 2rem;
 }
 .application [data-ledger-line]:hover {
   background: #edf3e9;
@@ -762,8 +797,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 1rem;
 }
-.application [data-purchases] thead th,
-.application [data-ledger-line] button {
+.application [data-purchases] thead th {
   white-space: nowrap;
 }
 .application [data-ledger-line] td:nth-child(2) {

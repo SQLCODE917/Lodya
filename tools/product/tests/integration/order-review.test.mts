@@ -98,6 +98,7 @@ it("reads all four views, confirms by exact line and keeps disputed answers off 
         customerId,
         days: [{ date: "2026-04-06", mealPlanDay: 1, skipped: false }],
         revision: 1,
+        closed: false,
       },
       null,
       "Nova Fern",

@@ -243,6 +243,8 @@ test("a failed startup sync keeps local orders available and coalesces retry cli
   await expect(page.getByRole("table")).toContainText("1001");
   const retry = page.getByRole("button", { name: "Retry sync" });
   await retry.click({ clickCount: 10 });
+  await expect(retry).toBeDisabled();
+  await expect(retry).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("progressbar")).toBeVisible();
   await expect.poll(() => calls).toBe(2);
   done();

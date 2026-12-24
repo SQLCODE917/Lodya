@@ -43,6 +43,7 @@ it("keeps namesakes and explicit numbers visible while marking overlaps and prot
       lineId,
       customerId: lineId === 9 ? "b" : "a",
       days: [{ date: range.from, mealPlanDay: lineId, skipped: false }],
+      closed: false,
       revision: 1,
     },
   }));

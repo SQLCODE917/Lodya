@@ -13,6 +13,7 @@ import {
   FETCH_ORDERS_CONTRACT,
   RUNTIME_STATUS_CONTRACT,
   SCHEDULE_DISCOVERY_CONTRACT,
+  SAVE_SERVICE_SCHEDULE_CONTRACT,
 } from "../../../../packages/core/dist/index.js";
 
 async function session(
@@ -375,6 +376,92 @@ test("a held search reply cannot replace a newer successful search", async ({ pa
       await expect(search).toHaveValue("403");
     } finally {
       release();
+    }
+  });
+});
+
+test("ending and resuming scheduling updates both tabs without losing saved meals", async ({
+  page,
+}) => {
+  await session("SIGTERM", async (url) => {
+    const address = url.replace("#orders", "#week");
+    await page.goto(address);
+    const week = page.locator("#week");
+    await expect(page.locator("#order-fetch-progress")).toBeHidden();
+    const search = week.getByRole("searchbox");
+    await search.fill("Indigo Moss");
+    await week.getByRole("button", { name: /#403.*PLAN-DAILY/ }).click();
+    await week.getByLabel("Customer name").selectOption({ label: "Nova Fern" });
+    await week.getByLabel("Meal day", { exact: true }).fill("1");
+    await week.getByRole("button", { name: "Add to schedule" }).click();
+    const row = week.getByRole("row", { name: /Nova Fern/ });
+    const first = row.locator('[data-field-key="2026-04-06"] [data-cell-value]');
+    await expect(first).toHaveText("1");
+    const second = await page.context().newPage();
+    try {
+      await second.goto(address);
+      const other = second.locator("#week").getByRole("row", { name: /Nova Fern/ });
+      await expect(other).toBeVisible();
+      const next = week.getByRole("button", { name: "Next week" });
+      await next.click();
+      await next.click();
+      await expect(week.locator("[data-week-range]")).toContainText("April 20");
+      await expect(row.locator("[data-cell-value]")).toHaveText(Array(7).fill(""));
+      const end = row.getByRole("button", { name: "End scheduling for Nova Fern" });
+      const tip = page.getByRole("tooltip");
+      await end.hover();
+      await expect(tip).toContainText("Scheduled meals and delivery history stay intact.");
+      await page.keyboard.press("Escape");
+      await expect(tip).toBeHidden();
+      await page.mouse.move(0, 0);
+      await end.focus();
+      await expect(tip).toBeVisible();
+      await expect(end).toHaveAccessibleDescription(/Scheduled meals/);
+      await tip.click();
+      await expect(end).toBeEnabled();
+      await expect(tip).toBeHidden();
+      let finish!: () => void;
+      const hold = new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      let attempts = 0;
+      await page.route(`**${SAVE_SERVICE_SCHEDULE_CONTRACT.path}`, async (route) => {
+        if (++attempts === 1) {
+          await hold;
+          return route.abort();
+        }
+        return route.continue();
+      });
+      await end.click();
+      await expect(end).toBeDisabled();
+      await expect(end).toHaveAttribute("aria-busy", "true");
+      await expect(end).toHaveCSS("cursor", "progress");
+      await expect(tip).toBeHidden();
+      await end.evaluate((b) => (b as HTMLButtonElement).click());
+      finish();
+      await expect(week.locator("[data-week-message]")).toContainText("Could not confirm");
+      await expect(end).toBeEnabled();
+      await expect(end).not.toHaveAttribute("aria-busy", "true");
+      expect(attempts).toBe(1);
+      await end.click();
+      await expect(row).toHaveCount(0);
+      await expect(other.getByRole("button", { name: /Resume scheduling/ })).toBeVisible();
+      await expect(other.locator('[data-field-key="2026-04-06"] [data-cell-value]')).toHaveText(
+        "1",
+      );
+      await page.reload();
+      await expect(first).toHaveText("1");
+      await next.click();
+      await expect(week.locator("[data-week-grid]")).toContainText("No scheduled deliveries");
+      await search.fill("403");
+      await week.getByRole("button", { name: /PLAN-DAILY.*Resume scheduling/ }).click();
+      await expect(row).toHaveCount(1);
+      await expect(row.locator("[data-cell-value]")).toHaveText(Array(7).fill(""));
+      await expect(other.getByRole("button", { name: /End scheduling/ })).toBeVisible();
+      await week.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(first).toHaveText("1");
+    } finally {
+      await second.close();
     }
   });
 });

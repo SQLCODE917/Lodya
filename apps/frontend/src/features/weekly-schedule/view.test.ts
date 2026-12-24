@@ -6,7 +6,7 @@ it("keeps order names and product text literal in the finder, recipient picker a
   const results = renderResults({
     previous: false,
     next: true,
-    matches: [{ id: 2, name, blocked: false, action: "Select", detail: "Plan" }],
+    matches: [{ id: 2, name, blocked: false, action: { label: "Select" }, detail: "Plan" }],
   });
   const form = renderSchedule({
     order: name,
@@ -28,6 +28,9 @@ it("keeps order names and product text literal in the finder, recipient picker a
     rows: [
       {
         name,
+        lineId: 2,
+        closed: false,
+        action: { label: "End scheduling", tooltip: "Keep existing meals." },
         detail: "Order 1",
         title: "Monthly",
         cells: [
@@ -51,4 +54,7 @@ it("keeps order names and product text literal in the finder, recipient picker a
   expect(form).not.toContain("allowance");
   expect(results).toContain("More matches");
   expect(grid).toContain('scope="row"');
+  expect(grid).toContain("End scheduling");
+  expect(grid).toContain('aria-description="');
+  expect(grid).not.toContain("Close row");
 });

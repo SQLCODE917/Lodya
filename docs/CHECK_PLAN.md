@@ -92,6 +92,11 @@
 - Check explicit mid-plan entries, unknown packages, order-backed names, shared Monday, cross-week skips and restart.
 - Verify [C4](2026-12-22-historical-schedules.md) with six manual purchases and one exact store line.
   Check all 33 entries, replay, rollback, unchanged future edits, empty planning demand and private diagnostics.
+- Verify [S1](2026-12-23-continuing-schedules.md) across empty weeks, past weeks and two tabs.
+  End scheduling and resume from the finder. Keep scheduled demand and history intact.
+  Check the tooltip on hover and keyboard focus. Dismiss it without saving.
+  Hold a save, check busy and disabled states, then fail it and retry. Check the same states on sync retry.
+  Check revision conflicts, migration from version 15 and restart on a disposable C4 copy.
 - Check kitchen midnight, same-week history, rejected stale edits, changed SKU limits and payment-only lines.
 - Verify migration, foreign keys, transactional rollback and preservation of imported weekdays.
 - Run `npx playwright test scheduling-trial.spec.ts schedule-discovery.spec.ts menu-planning.spec.ts` after building.

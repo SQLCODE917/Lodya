@@ -17,7 +17,7 @@ import { mapSchedule, type ScheduleRow } from "./service-schedules.js";
 
 const SELECT_LINE = `SELECT l.source_row AS source_row, l.order_number, ${ORDER_NAME} AS order_name,
   l.sku, l.product_name, l.quantity, o.origin, s.line_id, s.customer_id,
-  s.revision, (SELECT json_group_array(json_object(
+  s.closed, s.revision, (SELECT json_group_array(json_object(
     'date', service_date, 'mealPlanDay', meal_plan_day,
     'skipped', json(CASE skipped WHEN 1 THEN 'true' ELSE 'false' END)
   ) ORDER BY service_date) FROM schedule_days WHERE line_id = s.line_id) AS days`;
@@ -123,13 +123,16 @@ export class SqliteScheduleReads implements ScheduleReadPort {
     return { lines, total, page, selected };
   }
 
-  candidates(range: DemandRange): readonly ScheduleLine[] {
+  candidates(range: DemandRange, includeOpen = false): readonly ScheduleLine[] {
     const sql = `${SELECT_LINE} FROM service_schedules s
       JOIN order_lines l ON l.source_row = s.line_id
       JOIN orders o ON o.order_number = l.order_number
       WHERE s.line_id IN (SELECT line_id FROM schedule_days WHERE service_date BETWEEN ? AND ?)
+      OR (? AND s.closed=0 AND EXISTS (
+        SELECT 1 FROM schedule_days d WHERE d.line_id=s.line_id AND d.service_date<=?
+      ))
       ORDER BY s.line_id`;
-    return this.read(sql, [range.from, range.through]);
+    return this.read(sql, [range.from, range.through, Number(includeOpen), range.through]);
   }
 
   exact(lineIds: readonly number[]): readonly ScheduleLine[] {

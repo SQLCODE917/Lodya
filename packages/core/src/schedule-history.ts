@@ -139,6 +139,7 @@ export function initializeHistory(batch: ReturnType<typeof parseHistory>, port: 
         lineId: line.lineId,
         customerId: orderRecipientId(line.lineId),
         days: row.days,
+        closed: false,
         revision: 1,
       };
       if (!port.create(schedule, recipient))

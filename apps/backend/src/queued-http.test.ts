@@ -95,7 +95,7 @@ describe("Queued HTTP writes", () => {
       async () => {
         throw new Error("Unexpected order fetch");
       },
-      { save: () => false },
+      { save: () => false, setClosed: () => false },
       {
         discover: () => ({ lines: [], page: 0, total: 0, selected: null }),
         candidates: () => [],

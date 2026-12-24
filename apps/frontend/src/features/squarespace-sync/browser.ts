@@ -1,3 +1,4 @@
+import { setButtonState } from "../../adapters/browser/button.js";
 import { FETCH_ORDERS_CONTRACT, SYNC_CATALOG_CONTRACT } from "@lodya/core";
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
 import { INITIAL_SYNC, retrySync, finishSync } from "./controller.js";
@@ -19,11 +20,12 @@ export function mountSquarespaceSync(
     throw Error("Squarespace sync controls are missing.");
 
   let state = INITIAL_SYNC;
+  let retrying = false;
   const render = () => {
     const view = projectSync(state);
     banner.toggleAttribute("data-attention", view.attention);
-    button.disabled = !view.retry;
-    button.hidden = !view.retry;
+    setButtonState(button, { busy: retrying, disabled: !view.retry });
+    button.hidden = !view.retry && !retrying;
     status.textContent = view.message;
     progress.hidden = !view.pending;
     details.innerHTML = renderFetchDetails(view.errors, view.warnings);
@@ -35,6 +37,7 @@ export function mountSquarespaceSync(
       execute(SYNC_CATALOG_CONTRACT, {}).catch(() => null),
     ]);
     const next = finishSync(state, { report, catalog });
+    retrying = false;
     state = next.state;
     render();
     if (next.invalidate) invalidate(next.invalidate);
@@ -42,6 +45,7 @@ export function mountSquarespaceSync(
   button.addEventListener("click", () => {
     const next = retrySync(state);
     if (!next) return;
+    retrying = true;
     state = next;
     void sync();
   });

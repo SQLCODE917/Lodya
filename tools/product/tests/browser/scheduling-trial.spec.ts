@@ -22,6 +22,7 @@ function line(lineId: number, confirmed = false, quantity = 1, rule?: PackageRul
           lineId,
           customerId: String(lineId),
           days: [{ date, mealPlanDay: 3, skipped: false }],
+          closed: false,
           revision: 1,
         }
       : null,

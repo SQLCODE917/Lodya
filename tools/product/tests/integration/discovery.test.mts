@@ -61,6 +61,7 @@ it("matches workbook names through stored aliases while isolating manual purchas
       { date: "2027-01-09", mealPlanDay: null, skipped: true },
     ],
     revision: 1,
+    closed: false,
   };
   expect(store.save(schedule, null, "Ada Chan")).toBe(true);
   expect(store.save({ ...schedule, customerId: "orphan" }, null, "Another Person")).toBe(false);

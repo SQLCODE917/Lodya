@@ -20,7 +20,12 @@ it("round-trips save and preview commands and outcomes", () => {
   const { expectedRevision: _, date, mealPlanDay, ...values } = command;
   const result = {
     outcome: "saved",
-    schedule: { ...values, days: [{ date, mealPlanDay, skipped: false }], revision: 1 },
+    schedule: {
+      ...values,
+      days: [{ date, mealPlanDay, skipped: false }],
+      closed: false,
+      revision: 1,
+    },
   } as const;
   expect(save.parseResponse(save.encodeResponse(result))).toEqual({ ok: true, value: result });
 
@@ -187,5 +192,29 @@ it("rejects old allowance commands and invalid purchased days", () => {
       ...valid,
       body: valid.body.replace('"days":30', '"days":41'),
     }),
+  ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_RESPONSE" } });
+});
+
+it("requires a single explicit closure decision for a saved revision", () => {
+  const save = SAVE_SERVICE_SCHEDULE_CONTRACT;
+  const change = { lineId: 2, closed: true, expectedRevision: 1 };
+  const request = save.encodeRequest(change);
+  expect(save.parseRequest(request)).toEqual({ ok: true, value: change });
+  for (const invalid of [
+    { closed: 1 },
+    { expectedRevision: null },
+    { expectedRevision: 0 },
+    { ...command, expectedRevision: 1 },
+  ]) {
+    expect(
+      save.parseRequest({ ...request, body: JSON.stringify({ ...change, ...invalid }) }),
+    ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_REQUEST" } });
+  }
+  const response = save.encodeResponse({
+    outcome: "saved",
+    schedule: { lineId: 2, customerId: "recipient", days: [], closed: true, revision: 2 },
+  });
+  expect(
+    save.parseResponse({ ...response, body: response.body.replace('"closed":true', '"closed":1') }),
   ).toMatchObject({ ok: false, diagnostic: { code: "INVALID_RESPONSE" } });
 });

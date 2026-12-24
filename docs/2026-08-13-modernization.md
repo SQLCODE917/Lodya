@@ -8,11 +8,13 @@ per service date while respecting each customer's package, restrictions and pref
 1. Orders lists Squarespace and in-person purchases. The application synchronizes orders and the product catalog on load. Persisted changes refresh affected views. Orders reads whole purchases by page and the two delivery reports request candidates for their planning week.
 2. Weekly schedule owns the editable Monday-to-Monday sheet. Find purchases, choose the recipient,
    enter individual Meal Plan Days and adjust skips here. The two Monday cells across adjacent weeks represent the same date.
+   [Open purchases](2026-12-23-continuing-schedules.md) carry into later weeks without creating deliveries.
+   Closing a row hides it in empty weeks and preserves all recorded entries.
 3. **Plan** uses the selected week and its saved Dated Demand and opens **Customer Menus**.
    The Core function `planMenu` currently returns `"not implemented"`. It creates no draft or assignment.
-   Past dates become read-only delivery history at kitchen midnight. Plan requires a successfully loaded week with no pending edits.
-4. Once implemented, the kitchen will review the draft, adjust individual dishes and approve it in Customer Menus.
-5. **Production List** will total portions from approved dated placements only. It remains empty until approval exists.
+   The current schedule locks past dates at kitchen midnight. Plan requires a successfully loaded week with no pending edits.
+4. In the planned workflow, **Accept plan** in Customer Menus makes the reviewed draft actual.
+5. **Production List** will total portions from accepted dated placements only. It remains empty until the kitchen accepts a plan.
 
 Recipes, Orders, Healthy Meals and Free Tastings support the planning workflow.
 The selected planning week is local to an open tab and resets on reload. Browsing history preserves that selection.
@@ -107,9 +109,18 @@ The [Squarespace order fidelity package](2026-12-21-squarespace-order-fidelity.m
 [B3 · Automatic upgrade of existing purchases](2026-12-21-automatic-upgrade-of-existing-purchases.md) defines the offline upgrade and durable facts for new purchases.
 [B4 · Order Ledger, search and dependent reports](2026-12-21-order-ledger-search-and-dependent-reports.md) defines line contacts, delivery review and shared name search.
 
+## Next release · Prepare Weekly Schedule
+
+The [schedule backlog](2026-12-23-weekly-menu-planning.md#schedule-backlog) ends with a saved, reviewed week.
+The Kitchen User can stop with the pointer over **Plan**.
+Keep the current Plan action and stub intact throughout this release.
+Defer the planning query, generation, acceptance and all menu rules until the kitchen supplies its minimum rules.
+
 ## Future planning inputs
 
-These are design inputs for a later iteration. No generation or approval is implemented in the workflow yet.
+The [deferred menu backlog](2026-12-23-weekly-menu-planning.md#implementation-backlog) retains examples for later review.
+
+These are design inputs for a later iteration. No generation or acceptance is implemented in the workflow yet.
 
 The Menu Generator receives saved dated demand and the existing Recipe Catalog.
 It can reuse a menu by rule profile and service date while preserving each Customer's package and Meal Plan Day.
@@ -118,8 +129,8 @@ A full day has eleven slots: congee and egg; lunch rice, protein, and vegetables
 Package coverage and actual scheduled dates decide which slots the kitchen needs.
 When both meals are served, lunch and dinner use the same rice on a given date.
 Rice variety across dates is a preference, not a prohibition on repeats.
-Treat within-rotation variety and repeats against served history as separate rules.
-Compare selected, confirmed served menus separately, with independent protein and soup history controls.
+Treat within-rotation variety and repeats against accepted plans as separate rules.
+The kitchen will decide whether protein and soup history need separate controls.
 Match a repeat by Recipe identity, not a main ingredient or a similarly spelled name.
 An unresolved historic Recipe limits the repeat check; it does not prove there was no repeat.
 

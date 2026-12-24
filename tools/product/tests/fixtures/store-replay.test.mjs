@@ -156,6 +156,7 @@ test("production intake preserves the complete fictional store, archive links an
               { date: "2026-12-15", mealPlanDay: null, skipped: true },
             ],
             revision: 1,
+            closed: false,
           },
           null,
           "Vale Birch",

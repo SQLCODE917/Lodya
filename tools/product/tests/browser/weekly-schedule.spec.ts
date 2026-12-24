@@ -43,7 +43,10 @@ test("schedules an order by alternate name, edits one shared Monday and preserve
     });
     await week.getByLabel("Delivery date").fill("2026-12-16");
     await week.getByLabel("Meal day", { exact: true }).fill("1");
-    await week.getByRole("button", { name: "Add to schedule" }).click();
+    const submit = week.getByRole("button", { name: "Add to schedule" });
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await expect(submit).toHaveAttribute("aria-busy", "true");
     await expect(week.locator("[data-week-message]")).toHaveText("Saving schedule…");
     await expect(plan).toBeDisabled();
     release();

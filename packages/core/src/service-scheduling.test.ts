@@ -54,6 +54,12 @@ function fixture(seed: readonly ServiceSchedule[] = [], acceptWrites = true) {
   const records = new Map(seed.map((schedule) => [schedule.lineId, schedule]));
   const rules = new Map<string, PackageRule>();
   const store: ServiceSchedulePort = {
+    setClosed({ lineId, closed, expectedRevision }) {
+      const previous = records.get(lineId);
+      if (!acceptWrites || previous?.revision !== expectedRevision) return false;
+      records.set(lineId, { ...previous, closed, revision: expectedRevision + 1 });
+      return true;
+    },
     save(schedule, expectedRevision) {
       expect(expectedRevision).toBe(records.get(schedule.lineId)?.revision ?? null);
       if (acceptWrites) records.set(schedule.lineId, schedule);
@@ -102,6 +108,14 @@ function fixture(seed: readonly ServiceSchedule[] = [], acceptWrites = true) {
         store,
         today,
       ),
+    close: (lineId: number, expectedRevision: number, closed = true) =>
+      saveServiceSchedule(
+        { lineId, expectedRevision, closed },
+        { exact: (ids) => discover().filter((line) => ids.includes(line.lineId)) },
+        customers,
+        store,
+        "2027-01-06",
+      ),
     preview: (today = "2027-01-06", from = "2027-01-04", through = "2027-01-11") =>
       previewServiceDemand(
         { from, through },
@@ -120,6 +134,7 @@ it("records a mid-plan day with no package, no inferred dates and no separate hi
     schedule: {
       lineId: 2,
       customerId: "customer:2",
+      closed: false,
       revision: 1,
       days: [{ date: "2027-01-06", mealPlanDay: 23, skipped: false }],
     },
@@ -236,4 +251,40 @@ it("validates verified days, payment and changed rules without rewriting saved e
   expect(records.get(2)?.days[0]?.mealPlanDay).toBe(30);
   await save({ mealPlanDay: 7, expectedRevision: 1 });
   expect(await preview()).toMatchObject({ preview: { demand: [{ mealPlanDay: 7 }] } });
+});
+
+it("carries open lines by purchase, without inventing dates or changing demand", async () => {
+  const { save, preview, close, records } = fixture();
+  expect(await close(2, 1)).toEqual({
+    outcome: "rejected",
+    reason: "This purchase has no schedule.",
+  });
+  await save();
+  await save({ lineId: 3, customerId: "customer:3", date: "2027-01-07" });
+  const later = () => preview("2027-01-06", "2027-01-18", "2027-01-25");
+  expect(await later()).toMatchObject({
+    preview: { lines: [{ lineId: 2 }, { lineId: 3 }], demand: [] },
+  });
+  expect(await preview("2027-02-01", "2027-01-18", "2027-01-25")).toMatchObject({
+    preview: { lines: [] },
+  });
+  expect(await preview("2026-12-28", "2026-12-28", "2027-01-04")).toMatchObject({
+    preview: { lines: [] },
+  });
+  expect(await close(2, 1)).toMatchObject({ schedule: { closed: true, revision: 2 } });
+  expect(await later()).toMatchObject({ preview: { lines: [{ lineId: 3 }], demand: [] } });
+  expect(await preview()).toMatchObject({ preview: { demand: [{ lineId: 2 }, { lineId: 3 }] } });
+  expect(await save({ expectedRevision: 1, mealPlanDay: 24 })).toMatchObject({
+    outcome: "rejected",
+  });
+  expect(await save({ expectedRevision: 2, mealPlanDay: 24 })).toMatchObject({
+    schedule: { revision: 3, closed: true },
+  });
+  expect(await close(2, 2, false)).toMatchObject({ outcome: "rejected" });
+  const copy = fixture([...records.values()], false);
+  expect(await copy.close(2, 3, false)).toMatchObject({ outcome: "rejected" });
+  expect(await close(2, 3, false)).toMatchObject({ schedule: { closed: false, revision: 4 } });
+  expect(await later()).toMatchObject({
+    preview: { lines: [{ lineId: 2 }, { lineId: 3 }], demand: [] },
+  });
 });

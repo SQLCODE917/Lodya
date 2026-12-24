@@ -1,5 +1,6 @@
 import { PLANNING_WEEK_CONTRACT, planMenu } from "@lodya/core";
 
+import { mountButtonTooltips } from "../adapters/browser/button.js";
 import { createFetchExecutor } from "../adapters/http/fetch-executor.js";
 import { createPlanningCalendar } from "../adapters/browser/planning-calendar.js";
 import { createWorkflowRegistry } from "../adapters/browser/workflow-registry.js";
@@ -16,6 +17,7 @@ import styles from "./app.module.css";
 const applicationClass = styles.application;
 if (applicationClass === undefined) throw new Error("Frontend styles did not build.");
 document.documentElement.classList.add(applicationClass);
+mountButtonTooltips(document);
 
 const execute = createFetchExecutor(globalThis.fetch.bind(globalThis), (error) => {
   console.error(error);

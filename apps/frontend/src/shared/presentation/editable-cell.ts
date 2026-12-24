@@ -1,4 +1,5 @@
 import type { EditStatus } from "../editing/record-state.js";
+import { renderButton } from "./button.js";
 import { escapeHtml } from "./html.js";
 import { renderMissingMarker } from "./missing-marker.js";
 
@@ -20,5 +21,5 @@ export function renderEditableCell(cell: EditableCell): string {
 }
 
 export function renderEditStatus(): string {
-  return '<div data-edit-status><span role="status" aria-live="polite" data-edit-message>All changes saved.</span><button type="button" data-retry-edits hidden>Retry</button></div>';
+  return `<div data-edit-status><span role="status" aria-live="polite" data-edit-message>All changes saved.</span>${renderButton("Retry", { data: { "retry-edits": null }, hidden: true })}</div>`;
 }

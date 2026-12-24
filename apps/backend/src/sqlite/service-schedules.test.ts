@@ -20,6 +20,7 @@ const proposed: ServiceSchedule = {
     { date: "2027-01-08", mealPlanDay: 1, skipped: false },
     { date: "2027-01-09", mealPlanDay: null, skipped: true },
   ],
+  closed: false,
   revision: 1,
 };
 
@@ -69,6 +70,21 @@ it("upgrades an intake database and keeps references, revisions, and existing ro
     ).toThrow(/UNIQUE/);
     expect(reads.exact([2])[0]?.schedule).toEqual(updated);
     expect(reads.candidates({ from: "2027-01-12", through: "2027-01-15" })).toEqual([]);
+    const close = { lineId: 2, closed: true, expectedRevision: 2 };
+    expect(secondStore.setClosed({ ...close, expectedRevision: 1 })).toBe(false);
+    reopened.exec(
+      "CREATE TEMP TRIGGER fail_close AFTER UPDATE OF closed ON service_schedules BEGIN SELECT RAISE(ABORT,'failed closure'); END",
+    );
+    expect(() => secondStore.setClosed(close)).toThrow("failed closure");
+    expect(reads.exact([2])[0]?.schedule).toEqual(updated);
+    reopened.exec("DROP TRIGGER fail_close");
+    expect(secondStore.setClosed(close)).toBe(true);
+    using afterClose = await openDatabase(path);
+    expect(new SqliteScheduleReads(afterClose).exact([2])[0]?.schedule).toEqual({
+      ...updated,
+      revision: 3,
+      closed: true,
+    });
     expect(
       reopened.prepare("SELECT friday FROM customers WHERE customer_id = 'recipient'").get(),
     ).toEqual({ friday: 8 });
@@ -99,6 +115,7 @@ it("converts only an old finite calendar across Sunday, keeping unresolved start
   expect(reads.exact([2])[0]?.schedule).toEqual({
     lineId: 2,
     customerId: "local",
+    closed: false,
     revision: 6,
     days: [
       { date: "2026-12-18", mealPlanDay: 1, skipped: false },

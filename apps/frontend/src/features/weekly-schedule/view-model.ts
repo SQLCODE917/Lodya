@@ -56,6 +56,9 @@ export function projectWeek(range: DemandRange, preview: ServicePreview, readOnl
     return [
       {
         name,
+        lineId: schedule.lineId,
+        closed: schedule.closed,
+        action: schedule.closed ? resumeScheduling : endScheduling,
         detail,
         title: `${line.productName ?? "Package pending"} · line ${line.lineId}`,
         cells,
@@ -71,11 +74,22 @@ export function projectWeek(range: DemandRange, preview: ServicePreview, readOnl
   };
 }
 
-function resultAction(line: ScheduleLine) {
-  if (line.entitlement.status === "payment") return "Payment only";
-  if (!line.schedule) return "Select";
-  if (line.entitlement.status !== "confirmed") return "Needs review";
-  return "Scheduled";
+const resumeScheduling = {
+  label: "Resume scheduling",
+  tooltip: "Show this customer in future weeks, even without scheduled meals.",
+};
+const endScheduling = {
+  label: "End scheduling",
+  tooltip:
+    "Stop carrying this customer into future weeks. Scheduled meals and delivery history stay intact.",
+};
+
+function resultAction(line: ScheduleLine): { label: string; tooltip?: string } {
+  if (line.entitlement.status === "payment") return { label: "Payment only" };
+  if (!line.schedule) return { label: "Select" };
+  if (line.schedule.closed) return resumeScheduling;
+  if (line.entitlement.status !== "confirmed") return { label: "Needs review" };
+  return { label: "Scheduled" };
 }
 
 export function projectResults(page: ScheduleDiscoveryPage) {

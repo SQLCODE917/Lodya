@@ -4,7 +4,7 @@ import { jsonExchange } from "./network-contract.js";
 import {
   type DemandRange,
   type DemandRow,
-  type SaveServiceSchedule,
+  type ScheduleChange,
   type SaveServiceScheduleResult,
   SCHEDULE_PAGE_SIZE,
   type ScheduleDiscovery,
@@ -48,7 +48,15 @@ const literal =
 const mealDay: Validator = (value) =>
   typeof value === "number" && positiveInteger(value) && value <= MAX_SERVICE_DAYS;
 
-function isSaveCommand(value: unknown): value is SaveServiceSchedule {
+function isSaveCommand(value: unknown): value is ScheduleChange {
+  if (
+    fields(value, {
+      lineId: positiveInteger,
+      closed: (v) => typeof v === "boolean",
+      expectedRevision: positiveInteger,
+    })
+  )
+    return true;
   return fields(value, {
     lineId: positiveInteger,
     customerId: text,
@@ -66,6 +74,7 @@ export function isServiceSchedule(value: unknown): value is ServiceSchedule {
     lineId: positiveInteger,
     customerId: text,
     revision: positiveInteger,
+    closed: (flag) => typeof flag === "boolean",
     days: list(
       (day) =>
         fields(day, {

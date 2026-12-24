@@ -95,6 +95,45 @@ it("initializes one mixed week atomically and never rewrites a reorder, blank or
         SERVICE_PREVIEW_CONTRACT.parseResponse(SERVICE_PREVIEW_CONTRACT.encodeResponse(result)).ok,
       ).toBe(true);
       expect(db.prepare("SELECT count(*) AS n FROM schedule_days").get()).toEqual({ n: 33 });
+      const next = () =>
+        previewServiceDemand(
+          { from: "2027-01-04", through: "2027-01-11" },
+          customers,
+          reads,
+          today,
+        );
+      expect(await next()).toMatchObject({
+        outcome: "ready",
+        preview: { lines: result.preview.lines, demand: [] },
+      });
+      const first = result.preview.lines[0]?.schedule;
+      if (!first) throw Error("Missing schedule");
+      const toggle = (closed: boolean, expectedRevision: number) =>
+        saveServiceSchedule(
+          { lineId: first.lineId, closed, expectedRevision },
+          reads,
+          customers,
+          new SqliteServiceSchedules(db),
+          today,
+        );
+      db.exec(
+        "CREATE TEMP TRIGGER protect_days BEFORE DELETE ON schedule_days BEGIN SELECT RAISE(ABORT,'calendar rewritten'); END",
+      );
+      expect(await toggle(true, 1)).toMatchObject({
+        outcome: "saved",
+        schedule: { revision: 2, closed: true },
+      });
+      expect(await toggle(true, 1)).toMatchObject({ outcome: "saved", schedule: { revision: 2 } });
+      expect(await toggle(false, 1)).toMatchObject({
+        outcome: "rejected",
+        reason: "This schedule changed. Reload it before saving.",
+      });
+      expect(await next()).toMatchObject({
+        outcome: "ready",
+        preview: { lines: result.preview.lines.slice(1), demand: [] },
+      });
+      expect(await toggle(false, 2)).toMatchObject({ outcome: "saved", schedule: { revision: 3 } });
+      db.exec("DROP TRIGGER protect_days");
       const page = listOrderLedger(new SqliteOrderLedger(db), {
         search: "Indigo Moss",
         page: 0,

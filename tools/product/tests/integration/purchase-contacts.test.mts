@@ -249,6 +249,7 @@ it("preserves namesakes, local line IDs and the confirmed Customer after reorder
       { date: "2026-04-07", mealPlanDay: null, skipped: true },
     ],
     revision: 1,
+    closed: false,
   };
   const others = [exampleOrder(202), exampleOrder(203)];
   {

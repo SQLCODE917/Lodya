@@ -1,3 +1,4 @@
+import { setButtonState } from "../../adapters/browser/button.js";
 import { ORDER_LEDGER_CONTRACT } from "@lodya/core";
 import type { NetworkExecutor } from "../../adapters/http/fetch-executor.js";
 import { INITIAL_ORDER_LEDGER_STATE, reduceOrderLedger } from "./controller.js";
@@ -35,9 +36,10 @@ export function mountOrderLedger(
     const view = projectOrderLedgerView(state);
     const focus = container.querySelector<HTMLElement>("button:focus")?.dataset.openLine;
     container.innerHTML = renderOrderLedger(view);
-    previous.hidden = next.hidden = !view.range;
-    previous.disabled = !view.previous;
-    next.disabled = !view.next;
+    const paging = view.phase === "loading" && focusPage !== null;
+    previous.hidden = next.hidden = !view.range && !paging;
+    setButtonState(previous, { busy: paging && focusPage === previous, disabled: !view.previous });
+    setButtonState(next, { busy: paging && focusPage === next, disabled: !view.next });
     count.value =
       view.phase === "loading"
         ? "Loading orders…"

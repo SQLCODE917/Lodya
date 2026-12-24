@@ -534,7 +534,11 @@ it("validates explicit meal days against verified purchases without projecting a
     expect(february.demand).toMatchObject([
       { date: "2027-02-06", customerId: "a", mealPlanDay: 30 },
     ]);
-    expect(february.lines.map((l) => l.sku)).toEqual(["PLAN-RESERVE"]);
+    // An entered final day does not close the row or add demand to later weeks.
+    expect(february.lines.map((l) => l.sku)).toEqual(["PLAN-RESERVE", "PLAN-DAILY"]);
+    expect(february.lines[1]?.schedule?.days).toEqual([
+      { date: "2027-01-04", mealPlanDay: 7, skipped: false },
+    ]);
     kitchenDate = "2027-01-05";
     const afterMidnight = await preview({ from: "2027-01-01", through: "2027-01-31" });
     expect(afterMidnight.lines).toEqual(january.lines);

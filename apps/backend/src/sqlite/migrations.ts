@@ -22,6 +22,7 @@ export const ORDER_REVIEW_SCHEMA_VERSION = 12;
 export const REPORT_WINDOW_SCHEMA_VERSION = 13;
 export const SCHEDULE_DAYS_SCHEMA_VERSION = 14;
 export const PENDING_PURCHASE_SCHEMA_VERSION = 15;
+export const SCHEDULE_CLOSURE_SCHEMA_VERSION = 16;
 
 const MIGRATIONS: readonly Migration[] = [
   {
@@ -370,6 +371,11 @@ const MIGRATIONS: readonly Migration[] = [
         )
         BEGIN SELECT RAISE(ABORT,'Missing purchase terms'); END;
     `,
+  },
+  {
+    version: SCHEDULE_CLOSURE_SCHEMA_VERSION,
+    name: "schedule_closure",
+    sql: `ALTER TABLE service_schedules ADD COLUMN closed INTEGER NOT NULL DEFAULT 0 CHECK(closed IN (0,1));`,
   },
 ];
 

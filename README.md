@@ -63,6 +63,17 @@ You can reload to keep practising.
 You can also search for `PLAN-RESERVE` to see 30 deliveries on order 401.
 Order 402 is a balance payment and shows **Payment only**.
 
+### Carry a purchase forward
+
+In a fresh demo, follow **Schedule a gift** through adding Nova Fern on April 6.
+Leave the later dates blank and click **Next week** twice.
+Nova still appears with no meals on April 20–27.
+Hover over **End scheduling** or focus it with **Tab** to see which meals are preserved.
+Press **Escape** to dismiss the tooltip. Click **End scheduling** to hide this purchase in empty weeks.
+Reload and verify Day 1 remains on April 6.
+Advance two weeks, search for `403` and click the **PLAN-DAILY** result labeled **Resume scheduling**.
+Nova returns to the sheet with blank dates.
+
 Use this session for scheduling practice.
 **Plan** still reports “not implemented” and **Production List** has no approved menu.
 
@@ -371,7 +382,9 @@ Refresh Weekly schedule after a successful import.
    Enter the **Delivery date** and **Meal day**, then click **Add to schedule**.
    Day 23 can be the first entry. Only that date is filled.
 3. Enter each additional meal day in the grid. Enter, Tab or leaving the cell saves. Escape cancels.
-   On a week with no entries, find the same purchase and use **Save schedule** to continue it.
+   Open purchases carry into current and future weeks automatically. Enter the next meal in a blank cell.
+   **End scheduling** hides an open purchase in weeks without entries. Scheduled meals and history stay intact.
+   To resume, search for the same purchase and select **Resume scheduling**. A row with entries also offers **Resume scheduling** directly.
    A verified package limits the day number. Unknown packages remain visible under **Needs review**.
 4. Clear a delivery to shift its number and subsequent numbers to the next scheduled dates.
    The last one moves to the next open date. Sundays are closed.

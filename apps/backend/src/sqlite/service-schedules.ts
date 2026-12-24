@@ -1,10 +1,16 @@
-import { isServiceSchedule, type ServiceSchedule, type ServiceSchedulePort } from "@lodya/core";
+import {
+  isServiceSchedule,
+  type ServiceSchedule,
+  type SetScheduleClosed,
+  type ServiceSchedulePort,
+} from "@lodya/core";
 import type { DatabaseSync } from "node:sqlite";
 
 export type ScheduleRow = {
   line_id: number;
   customer_id: string;
   revision: number;
+  closed: number;
   days: string;
 };
 
@@ -13,6 +19,7 @@ export function mapSchedule(row: ScheduleRow): ServiceSchedule {
     lineId: row.line_id,
     customerId: row.customer_id,
     revision: row.revision,
+    closed: row.closed === 1,
     days: JSON.parse(row.days) as unknown,
   };
   if (!isServiceSchedule(schedule)) throw new Error("Stored Service Schedule is invalid.");
@@ -21,6 +28,16 @@ export function mapSchedule(row: ScheduleRow): ServiceSchedule {
 
 export class SqliteServiceSchedules implements ServiceSchedulePort {
   constructor(private readonly database: DatabaseSync) {}
+  setClosed({ lineId, closed, expectedRevision }: SetScheduleClosed): boolean {
+    return (
+      this.database
+        .prepare(
+          "UPDATE service_schedules SET closed=?, revision=revision+1 WHERE line_id=? AND revision=?",
+        )
+        .run(Number(closed), lineId, expectedRevision).changes === 1
+    );
+  }
+
   save(
     schedule: ServiceSchedule,
     expectedRevision: number | null,
@@ -56,9 +73,9 @@ export class SqliteServiceSchedules implements ServiceSchedulePort {
       expectedRevision === null
         ? db
             .prepare(
-              "INSERT INTO service_schedules(line_id,customer_id,revision) VALUES(?,?,?) ON CONFLICT(line_id) DO NOTHING",
+              "INSERT INTO service_schedules(line_id,customer_id,revision,closed) VALUES(?,?,?,?) ON CONFLICT(line_id) DO NOTHING",
             )
-            .run(lineId, customerId, revision)
+            .run(lineId, customerId, revision, Number(schedule.closed))
         : db
             .prepare(
               "UPDATE service_schedules SET revision=? WHERE line_id=? AND customer_id=? AND revision=?",

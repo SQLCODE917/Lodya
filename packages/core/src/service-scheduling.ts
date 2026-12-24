@@ -1,6 +1,11 @@
 import { searchText } from "./order-review.js";
 import { MAX_SERVICE_DAYS, type EntitlementDecision } from "./purchased-days.js";
-import { validServiceDate, editDelivery, type ScheduleDay } from "./weekly-schedule.js";
+import {
+  validServiceDate,
+  editDelivery,
+  serviceWeek,
+  type ScheduleDay,
+} from "./weekly-schedule.js";
 import type { CustomerDaysPort } from "./customer-days.js";
 
 export type ServiceSchedule = Readonly<{
@@ -8,6 +13,7 @@ export type ServiceSchedule = Readonly<{
   customerId: string;
   days: readonly ScheduleDay[];
   revision: number;
+  closed: boolean;
 }>;
 export type SaveServiceSchedule = Readonly<{
   lineId: number;
@@ -17,6 +23,14 @@ export type SaveServiceSchedule = Readonly<{
   expectedRevision: number | null;
   orderRecipient?: string;
 }>;
+
+export type SetScheduleClosed = Readonly<{
+  lineId: number;
+  closed: boolean;
+  expectedRevision: number;
+}>;
+
+export type ScheduleChange = SaveServiceSchedule | SetScheduleClosed;
 
 export type SaveServiceScheduleResult =
   | Readonly<{ outcome: "saved"; schedule: ServiceSchedule }>
@@ -66,6 +80,7 @@ export type ServicePreviewResult =
   | Readonly<{ outcome: "rejected"; reason: string }>;
 
 export interface ServiceSchedulePort {
+  setClosed(command: SetScheduleClosed): boolean;
   save(
     schedule: ServiceSchedule,
     expectedRevision: number | null,
@@ -87,19 +102,30 @@ export function matchesRecipient(line: ScheduleLine, customer: ScheduleCustomer)
 }
 
 export async function saveServiceSchedule(
-  command: SaveServiceSchedule,
+  command: ScheduleChange,
   reads: Pick<ScheduleReadPort, "exact">,
   customers: Pick<CustomerDaysPort, "find">,
   schedules: ServiceSchedulePort,
   today: string,
 ): Promise<SaveServiceScheduleResult> {
-  const { lineId, customerId, orderRecipient, expectedRevision, date, mealPlanDay } = command;
+  const { lineId, expectedRevision } = command;
   const reject = (reason: string): SaveServiceScheduleResult => ({ outcome: "rejected", reason });
   const [line] = reads.exact([lineId]);
   if (!line) return reject("Choose an existing Order Line.");
+  const previous = line.schedule;
+  if ("closed" in command) {
+    if (!previous) return reject("This purchase has no schedule.");
+    if (previous.closed === command.closed) return { outcome: "saved", schedule: previous };
+    if (previous.revision !== expectedRevision || !schedules.setClosed(command))
+      return reject(STALE_SCHEDULE);
+    return {
+      outcome: "saved",
+      schedule: { ...previous, closed: command.closed, revision: previous.revision + 1 },
+    };
+  }
+  const { customerId, orderRecipient, date, mealPlanDay } = command;
   if (line.entitlement.status === "payment") return reject(line.entitlement.reason);
   if (validServiceDate(date) && date < today) return reject("Past deliveries are read-only.");
-  const previous = line.schedule;
   if (previous) {
     if (previous.customerId !== customerId)
       return reject("This schedule belongs to a different Customer.");
@@ -123,7 +149,13 @@ export async function saveServiceSchedule(
   if ("reason" in days) return reject(days.reason);
   if (previous && orderRecipient !== undefined)
     return reject("This schedule already has a Customer.");
-  const schedule = { lineId, customerId, days, revision: (expectedRevision ?? 0) + 1 };
+  const schedule = {
+    lineId,
+    customerId,
+    days,
+    closed: previous?.closed ?? false,
+    revision: (expectedRevision ?? 0) + 1,
+  };
   return schedules.save(schedule, expectedRevision, orderRecipient, date)
     ? { outcome: "saved", schedule }
     : reject(STALE_SCHEDULE);
@@ -183,7 +215,7 @@ export type ScheduleDiscovery = ScheduleDiscoveryPage &
 
 export interface ScheduleReadPort {
   discover(query: ScheduleDiscoveryQuery): ScheduleDiscoveryPage;
-  candidates(range: DemandRange): readonly ScheduleLine[];
+  candidates(range: DemandRange, includeOpen: boolean): readonly ScheduleLine[];
   exact(lineIds: readonly number[]): readonly ScheduleLine[];
 }
 
@@ -220,7 +252,13 @@ export async function previewServiceDemand(
   if (days < 1 || days > MAX_PREVIEW_DAYS)
     return { outcome: "rejected", reason: "Choose an inclusive date range of 1 to 31 days." };
 
-  const lines = reads.candidates(range);
+  const includeOpen = range.from >= serviceWeek(today).from;
+  const lines = reads.candidates(range, includeOpen).filter(({ schedule }) => {
+    if (!schedule) return false;
+    const { days, closed } = schedule;
+    if (days.some((day) => day.date >= range.from && day.date <= range.through)) return true;
+    return includeOpen && !closed && days.some((day) => day.date <= range.through);
+  });
   return {
     outcome: "ready",
     preview: {

@@ -38,7 +38,7 @@ it("submits the exact entered date and meal day for a new or existing recipient"
     mealPlanDay: 23,
     expectedRevision: null,
   });
-  const schedule = { lineId: 11, customerId: "recipient", days: [], revision: 3 };
+  const schedule = { lineId: 11, customerId: "recipient", days: [], closed: false, revision: 3 };
   expect(
     scheduleOrder({ ...line, schedule }, { ...edit, recipient: { customerId: "recipient" } }),
   ).toEqual({

@@ -1,3 +1,4 @@
+import { setButtonState } from "./button.js";
 import {
   acknowledgeRecord,
   commitRecord,
@@ -41,6 +42,7 @@ export async function mountRecordWorkflow<T, V>(
   let editor: CellEditor | null = null;
   let localError: string | null = null;
   let loading = false;
+  let retrying = false;
   let generation = 0;
   let leaveWarning = false;
   container.dataset.inlineTable = "true";
@@ -65,8 +67,12 @@ export async function mountRecordWorkflow<T, V>(
       message.textContent =
         error ?? (saving ? "Saving changes…" : unsaved ? "Unsaved changes." : "All changes saved.");
     const retry = container.querySelector<HTMLButtonElement>("[data-retry-edits]");
-    if (retry !== null)
-      retry.hidden = !states.some((state) => ["failed", "unsaved"].includes(recordStatus(state)));
+    if (!saving) retrying = false;
+    if (retry !== null) {
+      setButtonState(retry, { busy: retrying });
+      retry.hidden =
+        !retrying && !states.some((state) => ["failed", "unsaved"].includes(recordStatus(state)));
+    }
     options.changed?.();
   }
   function sync() {
@@ -127,7 +133,8 @@ export async function mountRecordWorkflow<T, V>(
     void send(key, next);
   }
   const onRetry = (event: MouseEvent) => {
-    if (!(event.target as Element | null)?.closest("[data-retry-edits]")) return;
+    if (retrying || !(event.target as Element | null)?.closest("[data-retry-edits]")) return;
+    retrying = true;
     for (const [key, state] of records)
       if (["failed", "unsaved"].includes(recordStatus(state))) {
         const next = retryRecord(state);

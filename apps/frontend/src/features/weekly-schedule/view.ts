@@ -1,7 +1,18 @@
 import { escapeHtml as esc } from "../../shared/presentation/html.js";
 import { renderEditableCell } from "../../shared/presentation/editable-cell.js";
 import { renderTableFrame } from "../../shared/presentation/table-frame.js";
+import { renderButton } from "../../shared/presentation/button.js";
 import type { WeekCell, projectWeek, projectResults, projectSchedule } from "./view-model.js";
+
+function rowAction(row: ReturnType<typeof projectWeek>["rows"][number]) {
+  const { label, tooltip } = row.action;
+  return renderButton(label, {
+    compact: true,
+    data: { closure: row.lineId, closed: row.closed },
+    accessibleName: `${label} for ${row.name}`,
+    tooltip,
+  });
+}
 
 function renderDay(cell: WeekCell | null) {
   if (!cell) return '<td aria-label="No Sunday service"></td>';
@@ -13,7 +24,7 @@ function renderDay(cell: WeekCell | null) {
 export function renderWeek(view: ReturnType<typeof projectWeek>) {
   const rows = view.rows.map(
     (row) =>
-      `<tr><th scope="row" title="${esc(row.title)}">${esc(row.name)}<small>${esc(row.detail)}</small></th>${row.cells.map(renderDay).join("")}</tr>`,
+      `<tr><th scope="row"><span data-row-heading><span title="${esc(row.title)}">${esc(row.name)}</span>${view.readOnly ? "" : rowAction(row)}</span><small>${esc(row.detail)}</small></th>${row.cells.map(renderDay).join("")}</tr>`,
   );
   if (!rows.length)
     rows.push(
@@ -28,13 +39,19 @@ export function renderResults(view: ReturnType<typeof projectResults>) {
   if (!view.matches.length) return "<p>No matching orders.</p>";
   return (
     view.matches
-      .map(
-        (m) =>
-          `<button type="button" data-line="${m.id}" ${m.blocked ? "disabled" : ""}><span>${esc(m.name)}<small>${esc(m.detail)}</small></span>${esc(m.action)}</button>`,
+      .map((m) =>
+        renderButton(m.action.label, {
+          data: { line: m.id },
+          disabled: m.blocked,
+          context: { heading: m.name, detail: m.detail },
+          ...(m.action.tooltip && { tooltip: m.action.tooltip }),
+        }),
       )
       .join("") +
     (view.previous || view.next
-      ? `<button type="button" data-page="-1" ${view.previous ? "" : "disabled"}>Previous matches</button> <button type="button" data-page="1" ${view.next ? "" : "disabled"}>More matches</button>`
+      ? renderButton("Previous matches", { data: { page: -1 }, disabled: !view.previous }) +
+        " " +
+        renderButton("More matches", { data: { page: 1 }, disabled: !view.next })
       : "")
   );
 }
@@ -58,7 +75,7 @@ export function renderSchedule(view: ReturnType<typeof projectSchedule>) {
 <label>Delivery date<input required type="date" name="date" value="${esc(view.start)}"></label>
 <label>Meal day<input required type="number" min="1" max="${view.limit}" name="day"></label>
 ${view.days !== null ? `<strong>${view.days} deliveries</strong>` : ""}
-<button type="submit">${view.schedule ? "Save schedule" : "Add to schedule"}</button>
-${view.schedule?.days.length ? `<button type="button" data-jump>Show first week</button>` : ""}
+${renderButton(view.schedule ? "Save schedule" : "Add to schedule", { type: "submit" })}
+${view.schedule?.days.length ? renderButton("Show first week", { data: { jump: null } }) : ""}
 </fieldset>`;
 }
